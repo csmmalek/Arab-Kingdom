@@ -33,7 +33,25 @@ export function go(name = tab) {
   tab = name;
   closeAll();
   const body = { home, shop, leaders, clans }[tab]();
-  stage().replaceChildren(el('section', { class: `screen lobby ${tab}` }, topbar(), el('main', {}, body), navbar()));
+  const background = tab === 'home' ? el('video', {
+    class: 'home-video', src: 'assets/icy_castle_snowstorm.mp4',
+    autoplay: true, loop: true, muted: true, playsinline: true,
+    preload: 'metadata', 'aria-hidden': 'true', tabindex: '-1',
+    poster: 'assets/full_screens/home.webp',
+  }) : null;
+  stage().replaceChildren(el('section', { class: `screen lobby ${tab}` }, background, topbar(), el('main', {}, body), navbar()));
+  if (background) {
+    background.muted = true;
+    background.play().catch(() => { /* يبقى الملصق عند منع التشغيل التلقائي */ });
+    document.addEventListener('visibilitychange', function resume() {
+      if (!background.isConnected) {
+        document.removeEventListener('visibilitychange', resume);
+        return;
+      }
+      if (document.hidden) background.pause();
+      else background.play().catch(() => {});
+    });
+  }
 }
 setInterval(() => {
   const n = document.getElementById('lives');
