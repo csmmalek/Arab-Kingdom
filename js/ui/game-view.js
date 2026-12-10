@@ -1,0 +1,272 @@
+import { Game, N } from '../core/engine.js';
+import { generateLevel } from '../core/levels.js';
+import { BLOCKERS } from '../core/defs.js';
+import { CONFIG } from '../config/game.js';
+import { db, save, me, refreshLives, log } from './store.js';
+import { sound } from './sound.js';
+import { el, img, btn, modal, toast, closeAll } from './dom.js';
+import { t } from './i18n.js';
+
+const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
+const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
+const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
+export const goalArt = (type) => type === 'key' ? 'blockers/key' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export let current = null; // للوحة المطور
+
+export function startLevel(n, { onExit, test = false }) {
+  const level = generateLevel(n, db.overrides.levels?.[n]);
+  const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
+  const p = me();
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = false;
+
+  const board = el('div', { class: 'board', dir: 'ltr' });
+  const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
+  board.append(tiles, pieces, blocks, fxl);
+  const movesNum = el('b', {}, String(game.moves));
+  const goalBox = el('div', { class: 'goal-list' });
+  const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
+  const boosters = el('div', { class: 'boosters' });
+  const root = el('section', { class: 'screen game' },
+    el('header', { class: 'game-head' },
+      el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
+      el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
+      el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
+    el('div', { class: 'board-wrap' }, board), hint,
+    el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
+
+  const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
+  const pieceNodes = new Map();
+
+  function renderGoals(goals) {
+    goalBox.replaceChildren(...goals.map((g) => el('div', { class: 'goal' }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
+  }
+  function render(frame) {
+    movesNum.textContent = frame.moves;
+    renderGoals(frame.goals);
+    const alive = new Set();
+    frame.cells.forEach((cell, i) => {
+      const piece = cell.piece;
+      if (!piece) return;
+      alive.add(piece.id);
+      let node = pieceNodes.get(piece.id);
+      const look = `${piece.color}|${piece.special}|${piece.key}`;
+      if (!node) {
+        node = el('div', { class: 'cell piece' });
+        pos(node, frame.kind === 'fall' ? (i % N) - N : i);
+        pieces.append(node);
+        pieceNodes.set(piece.id, node);
+        if (frame.kind === 'fall') node.getBoundingClientRect();
+      }
+      if (node.dataset.look !== look) {
+        node.dataset.look = look;
+        const pic = img(piece.special ? SPECIAL_ART[piece.special] : `match3_gems/${piece.color}`, `gem ${piece.special || ''}`, piece.special || piece.color);
+        node.replaceChildren(pic, ...(piece.key ? [img('blockers/key', 'keymark', 'key')] : []));
+      }
+      if (node.dataset.at !== String(i)) {
+        const landed = node.dataset.at !== undefined;
+        node.dataset.at = i;
+        pos(node, i);
+        if (landed && frame.kind === 'fall') node.firstChild?.animate([{ scale: '1 1' }, { scale: '1.15 .82', offset: .75 }, { scale: '1 1' }], { duration: 330 });
+      }
+    });
+    for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
+
+    blocks.replaceChildren();
+    frame.cells.forEach((cell, i) => {
+      const b = cell.block || cell.over;
+      if (!b) return;
+      if (b.type === 'giant' && b.anchor !== i) return;
+      const closed = b.type !== 'gate' || b.closed;
+      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type), '', b.type));
+      if (b.max > 1 && b.type !== 'ice2') node.append(el('i', { class: 'hp' }, String(b.hp)));
+      // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
+      if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
+      else pos(node, i);
+      blocks.append(node);
+    });
+  }
+
+  function particles(i) {
+    for (let k = 0; k < 6; k++) {
+      const dot = el('i', { class: `shard ${k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
+      fxl.append(dot);
+      const a = (k / 6) * 6.28 + Math.random();
+      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 30}px,${Math.sin(a) * 30}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => dot.remove();
+    }
+  }
+  function effects(list) {
+    const flash = (css, ms = 320) => { const n = el('div', { class: 'flash', style: css }); fxl.append(n); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms }).onfinish = () => n.remove(); };
+    let shake = false;
+    for (const f of list) {
+      if (f.type === 'pop') { particles(f.cell); sound.play('match'); }
+      else if (f.type === 'crack') { particles(f.cell); sound.play('crack'); }
+      else if (f.type === 'create') sound.play('create');
+      else if (f.type === 'row') { flash(`left:0;width:100%;top:${f.r * 12.5}%;height:12.5%`); sound.play('rocket'); shake = true; }
+      else if (f.type === 'col') { flash(`top:0;height:100%;left:${f.c * 12.5}%;width:12.5%`); sound.play('rocket'); shake = true; }
+      else if (f.type === 'blast') { const r = Math.floor(f.cell / N), c = f.cell % N, d = f.radius * 2 + 1; flash(`left:${(c - f.radius) * 12.5}%;top:${(r - f.radius) * 12.5}%;width:${d * 12.5}%;height:${d * 12.5}%;border-radius:50%`, 420); sound.play('blast'); sound.vibrate(40); shake = true; }
+      else if (f.type === 'zap') { f.to.forEach((i) => flash(`left:${(i % N) * 12.5}%;top:${Math.floor(i / N) * 12.5}%;width:12.5%;height:12.5%;border-radius:50%`, 450)); sound.play('blast'); }
+      else if (f.type === 'fly') {
+        const prop = el('div', { class: 'cell flyer' }, img('boosters/propeller', 'gem'));
+        fxl.append(prop);
+        const at = (i) => `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`;
+        prop.animate([{ transform: at(f.from) }, { transform: at(f.to) }], { duration: 380, easing: 'ease-in-out' }).onfinish = () => prop.remove();
+        sound.play('rocket');
+      } else if (f.type === 'shuffle') toast(t('shuffled'));
+    }
+    if (shake) board.animate([{ translate: '0 0' }, { translate: '3px -2px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 140 });
+  }
+  async function run() {
+    busy = true;
+    for (const frame of game.takeFrames()) {
+      if (!root.isConnected) return;
+      effects(frame.fx);
+      render(frame);
+      await wait({ swap: 170, clear: 180, fall: 300, transform: 350, shuffle: 400 }[frame.kind] ?? 20);
+    }
+    busy = false;
+    drawBoosters();
+    armHint();
+    if (game.status !== 'playing') end();
+  }
+  function armHint() {
+    clearTimeout(hintTimer);
+    pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
+    if (!CONFIG.flags.idleHint) return;
+    // قطعتان خاصتان متجاورتان تتوهجان فوراً
+    pieces.querySelectorAll('.combo').forEach((n) => n.classList.remove('combo'));
+    game.cells.forEach((c, i) => {
+      for (const j of [i % N < N - 1 ? i + 1 : -1, i + N]) if (c.piece?.special && game.cells[j]?.piece?.special) {
+        pieceNodes.get(c.piece.id)?.classList.add('combo'); pieceNodes.get(game.cells[j].piece.id)?.classList.add('combo');
+      }
+    });
+    hintTimer = setTimeout(() => {
+      const [a, b] = game.possibleMoves()[0] || [];
+      for (const i of [a, b]) pieceNodes.get(game.cells[i]?.piece?.id)?.classList.add('hinting');
+    }, 5000);
+  }
+  function select(i) {
+    pieces.querySelectorAll('.selected').forEach((n) => n.classList.remove('selected'));
+    selected = i;
+    if (i !== null) pieceNodes.get(game.cells[i].piece?.id)?.classList.add('selected');
+  }
+  // أول حركة تستهلك قلباً، ويعود عند الفوز
+  function takeLife() {
+    if (started || test) return;
+    started = true;
+    refreshLives(p); p.lives = Math.max(0, p.lives - 1); refreshLives(p); save();
+  }
+  function trySwap(a, b) {
+    select(null);
+    if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
+    else if (a !== b) {
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
+        pieceNodes.get(game.cells[x].piece?.id)?.firstChild.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 220 });
+      }
+    }
+  }
+  const cellAt = (e) => {
+    const r = board.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) / r.width) * N), y = Math.floor(((e.clientY - r.top) / r.height) * N);
+    return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null;
+  };
+  let down = null;
+  board.addEventListener('pointerdown', (e) => {
+    const i = cellAt(e);
+    if (busy || i === null || game.status !== 'playing') return;
+    if (tool) {
+      if (game.booster(tool, i)) { spend(tool); run(); }
+      tool = null; hint.textContent = ''; drawBoosters();
+      return;
+    }
+    down = { i, x: e.clientX, y: e.clientY };
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!down || busy) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N / 3) return;
+    const horizontal = Math.abs(dx) > Math.abs(dy), a = down.i;
+    const r = Math.floor(a / N) + (horizontal ? 0 : Math.sign(dy)), c = (a % N) + (horizontal ? Math.sign(dx) : 0);
+    down = null;
+    if (r >= 0 && r < N && c >= 0 && c < N) trySwap(a, r * N + c);
+  });
+  board.addEventListener('pointerup', () => {
+    if (!down || busy) return;
+    const { i } = down;
+    down = null;
+    const piece = game.cells[i].piece;
+    if (selected !== null && selected !== i && game.adjacent(selected, i)) trySwap(selected, i);
+    else if (piece?.special && selected === i) trySwap(i, i);
+    else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
+  });
+
+  function spend(name) { takeLife(); p.boosters[name]--; save(); }
+  function drawBoosters() {
+    boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
+      const have = p.boosters[name] || 0;
+      return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
+        if (busy) return;
+        sound.play('click');
+        if (!have) return buyBooster(name);
+        if (name === 'shuffle') { if (game.booster('shuffle')) { spend(name); run(); } return; }
+        tool = tool === name ? null : name;
+        hint.textContent = tool ? `${t(name)} — ${t('pickTarget')}` : '';
+        drawBoosters();
+      } }, img(`boosters/${name}`, '', t(name)), el('i', {}, have ? String(have) : '+'), el('small', {}, t(name)));
+    }));
+  }
+  function buyBooster(name) {
+    if (p.coins < CONFIG.prices[name]) return toast(t('noCoins'));
+    modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => { p.coins -= CONFIG.prices[name]; p.boosters[name] = (p.boosters[name] || 0) + 1; save(); closeAll(); drawBoosters(); }, 'gold')]);
+  }
+  function exit(next) { clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function pause() {
+    const m = modal(t('paused'), [
+      btn(t('resume'), () => m.close(), 'gold'),
+      btn(t('quit'), () => exit(), 'blue'),
+    ]);
+  }
+  function end() {
+    if (finished) return;
+    clearTimeout(hintTimer);
+    if (game.status === 'won') {
+      finished = true;
+      sound.play('win');
+      const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
+      const coins = CONFIG.winCoins + game.moves * 5;
+      if (!test) {
+        p.coins += coins; p.stars += stars; p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
+        if (n >= p.level) p.level = Math.min(250, n + 1);
+        const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
+        save();
+      }
+      log(`win level ${n} stars ${stars}`);
+      modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
+        n < 250 && btn(t('next'), () => exit(n + 1), 'gold'), btn(t('lobby'), () => exit(), 'blue')], { closable: false });
+    } else {
+      sound.play('lose');
+      const price = CONFIG.prices.moves;
+      const m = modal(t('outMoves'), [img('ui_icons/icecube', 'hero'),
+        btn(`${t('more')} · 🪙 ${price}`, () => {
+          if (p.coins < price) return toast(t('noCoins'));
+          p.coins -= price; save(); m.close(); game.addMoves(5); game.snap([], 'end'); run();
+        }, 'gold'),
+        btn(t('retry'), () => exit(n), 'blue'), btn(t('giveUp'), () => exit(), 'blue')], { closable: false });
+    }
+  }
+
+  // البلاطات
+  game.cells.forEach((c, i) => { if (!c.void) { const tile = el('div', { class: 'cell tile' }); pos(tile, i); tiles.append(tile); } });
+  game.snap([], 'state');
+  render(game.takeFrames().at(-1));
+  drawBoosters();
+  armHint();
+  current = {
+    n, game,
+    win() { if (busy) return; game.status = 'won'; end(); },
+    lose() { if (busy) return; game.moves = 0; game.status = 'lost'; end(); },
+  };
+  return root;
+}

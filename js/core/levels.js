@@ -1,0 +1,87 @@
+// مولّد المراحل 1..250 (حتمي: نفس الرقم يعطي نفس المرحلة)
+import { BLOCKERS, COLORS } from './defs.js';
+import { makeRng } from './rng.js';
+import { MOVES } from './moves-table.js';
+
+export const TOTAL_LEVELS = 250;
+
+const SHAPES = [
+  [],
+  [[0,0],[0,7],[7,0],[7,7]],
+  [[0,0],[0,1],[1,0],[0,6],[0,7],[1,7],[6,0],[7,0],[7,1],[7,6],[7,7],[6,7]],
+  [[0,3],[0,4],[7,3],[7,4]],
+  [[3,0],[4,0],[3,7],[4,7]],
+  [[0,0],[0,7]],
+];
+
+export function generateLevel(n, override) {
+  n = Math.max(1, Math.min(TOTAL_LEVELS, Math.floor(n) || 1));
+  const rng = makeRng(n * 7919 + 13);
+  const colors = COLORS.slice(0, n <= 8 ? 4 : 5);
+  const voids = n <= 5 ? [] : SHAPES[rng.int(SHAPES.length)];
+  const used = new Set(voids.map(([r, c]) => `${r},${c}`));
+  const blockers = [];
+
+  const types = Object.keys(BLOCKERS).filter((t) => BLOCKERS[t].from <= n);
+  // العائق الجديد يظهر دائماً في أولى مراحله، ثم يختلط بالقديم
+  const fresh = [...types].reverse().find((t) => n - BLOCKERS[t].from < 5);
+  const mix = n < 26 ? 1 : n < 80 ? 2 : n < 150 ? 2 + rng.int(2) : 3;
+  const chosen = fresh ? [fresh] : [];
+  for (const t of rng.shuffle([...types])) {
+    if (chosen.length >= mix) break;
+    if (!chosen.includes(t)) chosen.push(t);
+  }
+  if (n <= 2) chosen.length = 0;
+
+  const ramp = Math.min(1, n / TOTAL_LEVELS);
+  const take = (r, c) => { used.add(`${r},${c}`); };
+  const free = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8 && !used.has(`${r},${c}`);
+
+  for (const type of chosen) {
+    const def = BLOCKERS[type];
+    if (type === 'giant') {
+      for (const c of (rng() < ramp - 0.5 ? [1, 5] : [3])) {
+        const r = 4;
+        if ([[r,c],[r,c+1],[r+1,c],[r+1,c+1]].every(([y,x]) => free(y,x))) {
+          [[r,c],[r,c+1],[r+1,c],[r+1,c+1]].forEach(([y,x]) => take(y,x));
+          blockers.push({ type, r, c });
+        }
+      }
+      continue;
+    }
+    let count = Math.round((def.kind === 'over' ? 8 : 5) + ramp * 6);
+    if (def.hp >= 3 || def.dmg === 'blast') count = Math.round(3 + ramp * 3);
+    if (type === 'glaze' || type === 'royallock') count = 4;
+    if (type === 'node') count = 2;
+    // توزيع متناظر في النصف السفلي؛ لا نغلق الصف العلوي حتى تبقى القطع تتساقط
+    const spots = [];
+    for (let r = 2; r < 8; r++) for (let c = 0; c < 4; c++) spots.push([r, c]);
+    rng.shuffle(spots);
+    spots.sort((a, b) => (def.kind === 'solid' ? b[0] - a[0] + (rng() - 0.5) * 3 : 0));
+    let placed = 0;
+    for (const [r, c] of spots) {
+      if (placed >= count) break;
+      for (const x of [c, 7 - c]) {
+        if (placed >= count || !free(r, x)) continue;
+        take(r, x); blockers.push({ type, r, c: x }); placed++;
+      }
+    }
+  }
+
+  const keys = blockers.some((b) => b.type === 'royallock') ? 3 : 0;
+  const counts = {};
+  for (const b of blockers) counts[b.type] = (counts[b.type] || 0) + 1;
+  const goals = Object.keys(counts).filter((t) => t !== 'royallock').map((t) => ({ type: t, count: counts[t] })).slice(0, 3);
+  if (keys) goals.push({ type: 'key', count: keys });
+  const gemGoals = goals.length === 0 ? 2 : goals.length < 2 ? 1 : 0;
+  for (const color of rng.shuffle([...colors]).slice(0, gemGoals)) {
+    goals.push({ type: color, count: 12 + Math.min(18, Math.floor(n / 4)) });
+  }
+
+  // قطع خاصة جاهزة أحياناً
+  const specials = [];
+  if (n > 12 && n % 10 === 0) specials.push({ type: 'tnt', r: 1, c: 3 });
+  if (n > 30 && n % 25 === 0) specials.push({ type: 'light', r: 1, c: 4 });
+
+  return { id: n, seed: n * 104729, moves: MOVES[n - 1] || 25, colors, voids, blockers, goals, keys, specials, ...(override || {}) };
+}

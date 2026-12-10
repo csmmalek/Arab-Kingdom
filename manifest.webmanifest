@@ -1,0 +1,3 @@
+{ "name": "Arab-Kingdom", "short_name": "Arab-Kingdom", "start_url": ".", "display": "standalone", "orientation": "portrait",
+  "background_color": "#0B2545", "theme_color": "#0B2545",
+  "icons": [{ "src": "assets/nav_icons/home.webp", "sizes": "160x160", "type": "image/webp" }] }
