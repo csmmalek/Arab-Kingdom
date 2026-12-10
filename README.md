@@ -16,7 +16,8 @@ Settings ← Pages ← Source: **Deploy from a branch** ← الفرع `main` و
 المستودع الخاص يحتاج خطة GitHub مدفوعة لتفعيل Pages، أو اجعله عاماً.
 
 ## تطبيق أندرويد (اختياري)
-غلّف المشروع بـ Capacitor: انسخ `index.html` و`manifest.webmanifest` و`css` و`js` و`assets` إلى `www/` ثم `npx cap add android`.
+يُبنى APK تلقائياً مع كل دفع إلى `main` (Actions ← Build Android APK ← Artifacts ← `Arab-Kingdom-apk`).
+هو إصدار تجريبي (debug) غير صالح للنشر على Google Play، وقد يلزم حذف النسخة القديمة قبل تثبيت بناء جديد.
 
 ## الهيكل
 | المسار | المحتوى |
