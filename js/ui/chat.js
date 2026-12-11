@@ -1,7 +1,7 @@
 // الدردشة: غرف الفريق والأصدقاء + إيموجي + مشاركة قلوب (محلية بلا خادم)
 import { db, save, me } from './store.js';
 import { sound } from './sound.js';
-import { el, btn, toast } from './dom.js';
+import { el, img, btn, toast } from './dom.js';
 import { t } from './i18n.js';
 import { EMOJIS, emojiArt } from '../config/emoji.js';
 import { avatar } from './avatar.js';
@@ -53,6 +53,11 @@ export function chatBody(nav = () => {}) {
 
   const draw = () => {
     box.replaceChildren(...(list.length ? list.map((m) => {
+      if (m.sys) return el('div', { class: 'msg sys' },
+        m.card
+          ? el('div', { class: 'sys-card' }, img('ui_icons/trophy', 'sys-ico'),
+            el('span', {}, el('b', {}, m.card.title), el('small', {}, m.card.sub), m.card.points ? el('i', {}, `+${m.card.points}`) : null))
+          : el('span', { class: 'sys-pill' }, m.text));
       const own = m.from === db.meId;
       const person = db.players.find((x) => x.id === m.from) || { name: m.name, avatar: m.avatar, frame: m.frame };
       return el('div', { class: `msg ${own ? 'own' : ''} ${m.heart ? 'heart-msg' : ''}` },
@@ -118,4 +123,13 @@ export function chatBody(nav = () => {}) {
       btn(t('myTeam'), () => { channel = 'clan'; nav(); }, `tab ${channel === 'clan' ? 'selected' : ''}`),
       btn(t('friends'), () => { db.friends = db.friends.length ? db.friends : db.players.filter((x) => x.demo).slice(0, 3).map((x) => x.id); save(); channel = 'friends'; nav(); }, `tab ${channel === 'friends' ? 'selected' : ''}`)),
     box, stickers, composer);
+}
+
+/** رسائل النظام في دردشة الفريق (فتح الصناديق، التقدم، التشجيع) */
+export function postClanSystem(text = '', card = null) {
+  const list = db.chats.clan;
+  list.push({ id: 'S-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), from: 'system', sys: true, text, card, at: new Date().toISOString() });
+  if (list.length > 140) list.splice(0, list.length - 140);
+  save();
+  document.dispatchEvent(new CustomEvent('chat:update'));
 }

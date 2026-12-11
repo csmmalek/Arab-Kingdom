@@ -7,6 +7,7 @@ import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
 import { bestMove } from '../core/ally.js';
+import { awardEventPoints } from './events.js';
 import { maxParticles, animOn } from './prefs.js';
 import { avatar } from './avatar.js';
 
@@ -256,6 +257,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       sound.play('win');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
+      let eventPts = 0;
       if (!test) {
         db.rescue = { level: n, count: 0 };
         if (n >= TOTAL_LEVELS) db.finishedAll = true;
@@ -263,9 +265,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         if (n >= p.level) p.level = Math.min(TOTAL_LEVELS, n + 1);
         const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
         save();
+        eventPts = awardEventPoints({ stars, moves: game.moves });
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
+        eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
         n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {

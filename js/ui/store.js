@@ -31,6 +31,7 @@ function fresh() {
     },
     overrides: { config: {}, sounds: {}, levels: {} },
     claimedGift: '', finishedAll: false,
+    events: { version: '', fetchedAt: 0, configs: [], progress: {}, meta: {}, cheer: { date: '', used: 0 } },
   };
 }
 
@@ -60,6 +61,13 @@ export function migrate(d) {
   d.coop ??= { date: '', used: 0 };
   d.rescue ??= { level: 0, count: 0 };
   d.finishedAll ??= false;
+  d.events ??= { version: '', fetchedAt: 0, configs: [], progress: {}, meta: {}, cheer: { date: '', used: 0 } };
+  d.events.version ??= '';
+  d.events.fetchedAt ??= 0;
+  d.events.configs ??= [];
+  d.events.progress ??= {};
+  d.events.meta ??= {};
+  d.events.cheer ??= { date: '', used: 0 };
   d.settings = {
     music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
     quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',

@@ -7,6 +7,7 @@ import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
 import { current } from './game-view.js';
 import { play, go } from './screens.js';
+import { syncEvents, liveEventList, openEventHub, awardEventPoints } from './events.js';
 
 const field = (value, label, type = 'text') => el('input', { class: 'field', type, value: String(value ?? ''), placeholder: label, 'aria-label': label });
 const row = (...k) => el('div', { class: 'row wrap' }, k);
@@ -118,6 +119,22 @@ function mailbox(box, redraw) {
   draw();
 }
 
+function eventsPage(box) {
+  const info = el('div', { class: 'note', dir: 'rtl' });
+  const area = el('pre', { class: 'field', dir: 'ltr', style: 'max-height:160px;overflow:auto' });
+  const draw = () => {
+    info.textContent = `النسخة: ${db.events.version || '—'} · الأحداث: ${liveEventList().map((e) => `${e.cfg.type} (${e.id})`).join(' · ') || 'لا شيء'}`;
+    area.textContent = JSON.stringify({ meta: db.events.meta, progress: db.events.progress }, null, 1).slice(0, 4000);
+  };
+  draw();
+  box.append(el('h3', {}, 'الأحداث السحابية'), info,
+    row(btn('تحديث من السحابة', async () => { await syncEvents({ force: true }); draw(); toast('✓ sync'); }, 'gold small'),
+      btn('فتح مركز الحدث', () => openEventHub(), 'blue small'),
+      btn('+500 نقطة اختبار', () => { awardEventPoints({ stars: 3, moves: 30 }); for (const k in db.events.progress) { const p = db.events.progress[k]; p.clan_total_points += 500; } save(); draw(); toast('✓ +500'); }, 'blue small'),
+      btn('تصفير تقدم الأحداث', () => { db.events.progress = {}; db.events.meta = {}; save(); draw(); toast('✓ reset'); }, 'blue small')),
+    area);
+}
+
 function data(box) {
   const area = el('textarea', { class: 'field', rows: 7, dir: 'ltr', 'aria-label': 'JSON' });
   const json = (label, getter, setter) => row(btn(`عرض ${label}`, () => { area.value = JSON.stringify(getter(), null, 2); area.dataset.target = label; }, 'blue small'),
@@ -137,7 +154,7 @@ function data(box) {
 export function openAdmin() {
   closeAll();
   const box = el('div', { class: 'admin' });
-  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, [`بريد المطور (${pendingOrders() + openReports()})`]: mailbox, 'الحظر': moderation, 'البيانات': data };
+  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, [`بريد المطور (${pendingOrders() + openReports()})`]: mailbox, 'الحظر': moderation, 'الأحداث': eventsPage, 'البيانات': data };
   let active = 'اللاعبون';
   const draw = () => {
     box.replaceChildren(el('div', { class: 'tabs' }, Object.keys(pages).map((k) => btn(k, () => { active = k; draw(); }, `tab ${k === active ? 'selected' : ''}`))));

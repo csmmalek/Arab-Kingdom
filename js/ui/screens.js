@@ -14,6 +14,7 @@ import { FREE_MS } from '../core/wheel.js';
 import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
+import { eventBadges, openEventHub } from './events.js';
 import { createOrder } from './store.js';
 
 const stage = () => document.getElementById('stage');
@@ -130,7 +131,8 @@ function home() {
       el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
         onclick: () => { sound.play('click'); openWheel(); } },
         img('ui_icons/wheel.svg', 'wheel-art'),
-        Date.now() - (db.wheel?.at || 0) >= FREE_MS ? el('i', { class: 'dot' }) : null)),
+        Date.now() - (db.wheel?.at || 0) >= FREE_MS ? el('i', { class: 'dot' }) : null),
+      eventBadges()),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => modal(t('gift'), [img('ui_icons/gift', 'hero'),
         db.claimedGift === today ? el('p', {}, t('claimed')) : btn(`${t('claim')} 🪙 100`, () => { p.coins += 100; db.claimedGift = today; save(); go(); }, 'gold')]), 'round', { 'aria-label': t('gift') }),
@@ -249,6 +251,7 @@ function clans() {
     const members = (clan?.members || []).map(byId).filter(Boolean).sort((a, b) => b.helped - a.helped);
     body = clan ? [
       el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${members.length}/50 · ${t('score')}: ${num(clan.score)}`)),
+      btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
       el('div', { class: 'clan-actions' },
         btn(`➕ ${t('invite')}`, () => {
           const cand = db.players.find((x) => !clan.members.includes(x.id));

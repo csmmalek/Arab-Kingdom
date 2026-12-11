@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "version": "2026.12.11.1",
+  "updated_utc": "2026-12-11T00:00:00Z",
+  "note": "أضف حدثاً جديداً هنا: انسخ ملف الإعداد إلى assets/events ثم أضف سطراً في events. اللعبة تجلب الفهرس تلقائياً عند التشغيل وتُظهر أيقونة دائرية جديدة بلا تحديث التطبيق.",
+  "events": [
+    { "file": "weekly.json", "enabled": true },
+    { "file": "monthly.json", "enabled": true }
+  ]
+}
