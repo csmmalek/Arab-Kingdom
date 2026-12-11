@@ -6,3 +6,7 @@ package-lock.json
 
 # Local tooling and preview scratch files
 .arena/
+
+!cloudflare-worker/package-lock.json
+cloudflare-worker/.wrangler/
+cloudflare-worker/.dev.vars

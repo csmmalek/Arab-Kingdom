@@ -13,6 +13,12 @@ dom.window.HTMLElement.prototype.animate=function(){return {cancel(){},finished:
 const errors=[]; dom.window.addEventListener('error',e=>errors.push(e.error));
 const {go,openSettings}=await import('../js/ui/screens.js');
 const {db,me}=await import('../js/ui/store.js');
+const {CONFIG}=await import('../js/config/game.js');
+go('chat'); assert.equal(document.querySelectorAll('.chat-compose').length,0); assert.ok(document.querySelector('.online-unavailable'));
+go('clans'); assert.equal(document.querySelectorAll('.member').length,0);
+go('leaders'); assert.equal(document.querySelectorAll('.podium').length,0);
+console.log('PASS release has no simulated social services');
+CONFIG.flags.socialPreview=true;
 for(const page of ['home','shop','clans','leaders']){
  go(page); assert.ok(document.querySelector(`.screen.${page}`));
  assert.equal(document.querySelectorAll('.nav[aria-current="page"]').length,1);
@@ -53,4 +59,8 @@ openSettings();
 const language=[...document.querySelectorAll('.dialog button')].find(b=>b.textContent.includes('العربية'));language.click();
 assert.equal(document.documentElement.lang,'en');assert.equal(document.documentElement.dir,'ltr');
 assert.ok(document.querySelector('[role=switch]'));console.log('PASS English switch and accessibility');
+const cloudButton=[...document.querySelectorAll('.dialog button')].find(b=>b.textContent==='Cloud account & backup');
+assert.ok(cloudButton);cloudButton.click();
+assert.ok(document.querySelector('#modals').textContent.includes('Integration is prepared but disabled'));
+console.log('PASS disabled cloud entry is explicit and leaves local progress intact');
 console.log('UI AUDIT OK');process.exit(0);

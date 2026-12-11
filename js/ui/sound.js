@@ -1,4 +1,4 @@
-// مدير الصوت: روابط خارجية مع بديل مولّد (WebAudio) عند فشل الشبكة
+// مؤثرات محلية مع بديل WebAudio، وبحد ثمانية أصوات متزامنة.
 import { SOUNDS } from '../config/sounds.js';
 import { db, log } from './store.js';
 
@@ -9,6 +9,7 @@ class SoundManager {
   last = {};
   ctx = null;
   music = null;
+  active = new Set();
   load(name) {
     const url = SOUNDS[name];
     if (!url) return null;
@@ -22,8 +23,8 @@ class SoundManager {
     }
     return e;
   }
-  preload() { Object.keys(TONES).forEach((n) => this.load(n)); }
-  play(name) {
+  preload() { Object.keys(SOUNDS).filter((n) => n !== 'music').forEach((n) => this.load(n)); }
+  play(name, { pitch = 1 } = {}) {
     if (!db.settings.sfx) return;
     const now = performance.now();
     if (now - (this.last[name] || 0) < 60) return;
@@ -31,8 +32,17 @@ class SoundManager {
     const e = this.load(name);
     if (e && !e.failed && e.audio.readyState >= 2) {
       const a = e.audio.cloneNode();
+      if (this.active.size >= 8) {
+        const oldest = this.active.values().next().value;
+        oldest.pause(); this.active.delete(oldest);
+      }
       a.volume = 0.6;
-      a.play().catch(() => this.synth(name));
+      a.playbackRate = Math.max(.7, Math.min(1.35, pitch));
+      this.active.add(a);
+      const release = () => this.active.delete(a);
+      a.addEventListener('ended', release, { once: true });
+      a.addEventListener('error', release, { once: true });
+      a.play().catch(() => { release(); this.synth(name); });
     } else this.synth(name);
   }
   synth(name) {
@@ -50,6 +60,8 @@ class SoundManager {
     } catch { /* لا صوت */ }
   }
   syncMusic() {
+    if (!document.hidden && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (document.hidden) { this.active.forEach((audio) => audio.pause()); this.active.clear(); }
     if (document.hidden || !db.settings.music || !SOUNDS.music) { this.music?.pause(); return; }
     if (!this.music) { this.music = new Audio(SOUNDS.music); this.music.loop = true; this.music.volume = .3; }
     this.music.play().catch(() => {});

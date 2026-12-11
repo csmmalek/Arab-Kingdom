@@ -115,7 +115,7 @@ h1,h2,h3{font-weight:800}
 .layer{position:absolute;inset:0;pointer-events:none}
 .cell{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center}
 .tile{background:url(../assets/hud_elements/tile.webp) center/102% 102%;opacity:.9}
-.piece{transition:transform .26s cubic-bezier(.4,.1,.6,1.1)}
+.piece{transition:none;will-change:transform}
 .gem{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 2px 2px #0B2545aa)}
 .gem.rocketH{rotate:45deg}.gem.rocketV{rotate:-45deg}
 .gem.rocketH,.gem.rocketV,.gem.light,.gem.tnt,.gem.propeller{filter:drop-shadow(0 0 5px var(--gold))}
@@ -266,3 +266,78 @@ button{touch-action:manipulation}
 .toggle{min-height:44px;min-width:78px;font-size:.85rem}
 .toast{max-width:calc(100% - 24px);white-space:normal;text-align:center;overflow-wrap:anywhere;box-shadow:0 6px 20px #020e2588}
 @media(max-width:350px){.shop-card{padding:8px;gap:6px}.shop-card .ico{width:40px;height:40px}.shop-card > span{font-size:.83rem}.shop-card .btn{min-width:72px}.member .avatar{width:34px;height:34px}.member .btn{font-size:.67rem}.member small{font-size:.66rem}}
+
+/* طبقات انفجار مصوّرة من Relics، فوق الموجة الإجرائية لا بدلاً من توقيتها. */
+.boost-sprite{aspect-ratio:1;mix-blend-mode:screen;pointer-events:none}
+.boost-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.boost-sprite-ice_burst{filter:hue-rotate(325deg) saturate(.8) brightness(1.5)}
+
+/* وضوح المساعدات: جسم صاروخ أكبر، دوران مروحة مقروء، وحطام حسب المادة. */
+.boost-rocket{width:16%;filter:drop-shadow(0 2px 2px #0b254599)}
+.boost-rocket img{filter:none}
+.boost-propeller{width:18%;filter:drop-shadow(0 6px 3px #0b254566);z-index:3}
+.boost-propeller img{animation:boost-spin .26s linear infinite}
+.rotor-hub{position:absolute;left:39%;top:39%;width:22%;height:22%;border-radius:50%;border:2px solid #fff3aa;background:radial-gradient(circle at 30% 25%,white,#fbbf24 45%,#a96517);box-shadow:0 1px 3px #0b254577}
+.boost-orb{width:17%;aspect-ratio:1;z-index:3}
+.material-chip{position:absolute;width:8px;height:10px;background:linear-gradient(135deg,white,#7dd3fc 45%,#167bb1);clip-path:polygon(5% 0,100% 15%,75% 100%,0 65%);pointer-events:none}
+.material-wood{width:5px;height:17px;background:linear-gradient(90deg,#6c361d,#f5b85d,#9f5c28)}
+.material-stone{background:linear-gradient(135deg,#d2d0f1,#6c6c98 45%,#343754)}
+.material-metal,.material-chain{background:linear-gradient(135deg,#f3f4ff,#8b9abb 45%,#343b5d);width:10px;height:8px}
+.material-chain{border:2px solid #d2d9eb;border-radius:50%;background:none;clip-path:none}
+.material-gold{background:linear-gradient(135deg,#fff4ae,#fbbf24,#ad5a15)}
+.material-wax{background:linear-gradient(#fff3c1,#e5a34a);border-radius:50%;clip-path:none}
+.impact-dust{position:absolute;width:18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse,#a5a4bb88,transparent 70%);pointer-events:none}
+.dust-wood{background:radial-gradient(ellipse,#b9894e99,transparent 70%)}
+.dust-ice{background:radial-gradient(ellipse,#d5f4ff99,transparent 70%)}
+.dust-wax{background:radial-gradient(ellipse,#6f6c7777,transparent 70%)}
+.obstacle-rubble{position:absolute;width:12.5%;aspect-ratio:1;pointer-events:none}
+.obstacle-rubble img{width:100%;height:100%;object-fit:contain}
+.blocker.b-armored{opacity:1}.blocker.b-ice1,.blocker.b-ice2{opacity:.78}
+.blocker.b-candle::after{content:'';position:absolute;left:38%;top:4%;width:24%;height:30%;border-radius:50%;background:radial-gradient(#fff2a7aa,transparent 70%);animation:candle-flicker .8s ease-in-out infinite alternate;pointer-events:none}
+.blocker.b-portal img{animation:portal-breathe 2.2s ease-in-out infinite alternate}
+.blocker.b-powder img{animation:powder-tick 1.4s ease-in-out infinite}
+@keyframes candle-flicker{to{transform:scale(.8,1.15);opacity:.55}}
+@keyframes portal-breathe{to{transform:scale(.96);opacity:.85}}
+@keyframes powder-tick{0%,80%,100%{transform:rotate(0)}87%{transform:rotate(-3deg)}94%{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.boost-propeller img,.blocker.b-portal img,.blocker.b-powder img,.blocker.b-candle::after{animation:none}}
+/* تبقى القطعة تحت السلاسل قابلة للتمييز لأنها طبقة قابلة للمطابقة. */
+.blocker.b-chain{opacity:.68}
+
+/* الجولة الثانية: وضوح الاتجاه والارتفاع، دون حجب القطع بوميض كثيف. */
+.boost-rocket img{position:relative;z-index:1}
+.rocket-plume{position:absolute;left:-36%;top:73%;width:82%;height:24%;transform:rotate(-45deg);transform-origin:100% 50%;border-radius:70% 10% 10% 70%;background:linear-gradient(90deg,transparent,#38bdf877 25%,#a9eeff 65%,#fff4b8);animation:rocket-thrust .14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes rocket-thrust{to{scale:.8 .75;opacity:.75}}
+.boost-tnt-prime{width:15%;aspect-ratio:1;z-index:3}
+.propeller-shadow{width:12%;height:3.5%;border-radius:50%;background:radial-gradient(ellipse,#06162aaa,transparent 72%);pointer-events:none}
+.zap-target{width:12%;aspect-ratio:1;border-radius:28%;border:2px solid #d9f9ff;background:radial-gradient(transparent 35%,#9ceaff77 80%);pointer-events:none}
+.blocker.wounded .hp{background:#392840;color:#fff0ab;border:1px solid #e7ce89}
+.blocker .hp{font-size:10px;min-width:16px;min-height:16px;line-height:14px;right:1px;bottom:1px;border:1px solid #c5ebff99;box-shadow:0 1px 3px #071b35aa;z-index:1}
+.boost-ring{border-width:2px;box-shadow:0 0 7px #38bdf877,inset 0 0 5px #fbbf2466}
+.boost-beam{height:2px;box-shadow:0 0 4px #e0f2fe,0 0 7px #38bdf888}
+@media(prefers-reduced-motion:reduce){.rocket-plume{animation:none}}
+
+/* دليل اللعب داخل النوافذ: نصوص فعلية قابلة للترجمة والتمرير. */
+.help-guide{display:flex;flex-direction:column;gap:10px;text-align:start}
+.guide-tabs{display:flex;gap:8px;position:sticky;top:0;z-index:2;padding:5px;border-radius:15px;background:#092c4ef5}
+.guide-tabs .guide-tab{flex:1;border:1px solid #9bdcff66;border-image:none;border-radius:11px;background:#16456a;color:#d9f2ff;padding:7px 10px}
+.guide-tabs .guide-tab.active{color:#fff2b0;background:linear-gradient(#397ea2,#20597e);border-color:#ffe29b}
+.guide-tip{font-size:.85rem;color:#c9eaff;padding:8px 10px;border-inline-start:3px solid #fbbf24;border-radius:8px;background:#071f3b77;line-height:1.7}
+.guide-card{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #a6ddff44;border-radius:15px;background:#123e60}
+.guide-card>img{width:54px;height:54px;object-fit:contain;flex-shrink:0}
+.guide-card>div{min-width:0;flex:1}.guide-card strong{color:#fff0b5;display:block;font-size:1rem}
+.guide-card p{font-size:.85rem;line-height:1.7;color:#e0f2fe;margin-top:3px}
+.guide-unlock{display:block;font-size:.73rem;color:#9fdcff}
+
+/* الموارد الثلاثة على خط واحد وبنفس القالب، بلا شريحة جواهر عائمة. */
+.topbar .res{height:38px;isolation:isolate}
+.topbar .res img.bg{height:100%;object-fit:fill}
+.topbar .res.bar_gem .resource-gem{position:absolute;left:-1%;top:0;width:31%;height:100%;object-fit:contain;background:#123c60;border-radius:50%;padding:1px}
+.topbar .res span{z-index:1}
+.chat-panel{display:flex;flex-direction:column;gap:10px;min-height:280px}
+.chat-messages{display:flex;flex-direction:column;gap:8px;max-height:44dvh;overflow:auto;padding:5px}
+.chat-bubble{background:linear-gradient(135deg,#205779,#153952);border:1px solid #94d9ef55;border-radius:16px;padding:10px 13px;overflow-wrap:anywhere}
+.chat-bubble strong{color:#ffe19a;font-size:.8rem}.chat-bubble p{margin:5px 0}
+.chat-compose{display:flex;gap:6px}.chat-compose input{min-width:0;flex:1}
+.level-tip{margin:4px 10px;display:flex;gap:5px;align-items:center;padding:6px 8px;background:#123c5cee;border:1px solid #92ddff88;border-radius:12px;flex-shrink:0}
+.level-tip p{flex:1;margin:0;font-size:.75rem}.level-tip .btn{padding:5px;font-size:.7rem;min-height:32px}
+.resume-round{align-self:center;font-size:.8rem;min-height:32px;padding:5px 14px}

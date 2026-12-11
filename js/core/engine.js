@@ -139,13 +139,14 @@ export class Game {
     ctx.hit.add(obj.id);
     obj.hp -= obj.type === 'armored' && source === 'blast' ? 2 : 1;
     obj.last = this.turn;
-    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type });
+    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type, hp: Math.max(0, obj.hp), max: obj.max, destroyed: obj.hp <= 0 });
     if (obj.type === 'node') ctx.nodes.push(i);
     if (obj.hp <= 0) {
       for (const cell of this.cells) {
         if (cell.block === obj) cell.block = null;
         if (cell.over === obj) cell.over = null;
       }
+      if (obj.type === 'powder') ctx.queue.push({ i, special: 'powder' });
       if (obj.type === 'glaze') this.glazeBroken = true;
       this.goal(obj.type);
     }
@@ -179,7 +180,7 @@ export class Game {
     this.keysLeft--;
     if (this.keysLeft <= 0) for (const c of this.cells) if (c.block?.type === 'royallock') {
       c.block = null;
-      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock' });
+      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock', hp: 0, max: 1, destroyed: true });
     }
   }
   newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [] }; }
@@ -217,6 +218,7 @@ export class Game {
     switch (item.special) {
       case 'rocketH': ctx.fx.push({ type: 'row', r, from: item.i }); blast(this.line(r, c, true)); break;
       case 'rocketV': ctx.fx.push({ type: 'col', c, from: item.i }); blast(this.line(r, c, false)); break;
+      case 'powder': ctx.fx.push({ type: 'blast', cell: item.i, radius: 1 }); blast(this.area(r, c, 1)); break;
       case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
       case 'light': {
         const color = this.commonColor();

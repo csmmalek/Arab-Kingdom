@@ -20,4 +20,9 @@ export const BLOCKERS = {
   trap:     { kind: 'solid', hp: 3, dmg: 'adj',   from: 156, ar: 'فخ متجدد', en: 'Regen Trap' },
   node:     { kind: 'solid', hp: 2, dmg: 'adj',   from: 171, ar: 'عقدة العاصفة', en: 'Blizzard Node' },
   royallock:{ kind: 'solid', hp: 1, dmg: 'key',   from: 191, ar: 'قفل ملكي', en: 'Royal Lock' },
+  stone:    { kind: 'solid', hp: 2, dmg: 'adj', from: 201, ar: 'حجر متشقق', en: 'Stone' },
+  candle:   { kind: 'solid', hp: 3, dmg: 'adj', from: 211, ar: 'شمعة ملكية', en: 'Royal Candle' },
+  powder:   { kind: 'solid', hp: 2, dmg: 'adj', from: 221, ar: 'قنبلة بارود', en: 'Powder Bomb' },
+  portal:   { kind: 'solid', hp: 2, dmg: 'blast', from: 231, ar: 'بوابة طاقة مغلقة', en: 'Sealed Portal' },
+  seal:     { kind: 'solid', hp: 2, dmg: 'blast', from: 241, ar: 'كرة بلورية مسلسلة', en: 'Chained Orb' },
 };

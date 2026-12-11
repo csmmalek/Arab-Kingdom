@@ -23,7 +23,7 @@ test('كل المراحل الـ250 تُولَّد وفيها حركة صالح�
   }
 });
 
-test('كل العوائق الخمسة عشر تظهر ضمن المراحل', () => {
+test('كل العوائق المعرفة تظهر ضمن المراحل', () => {
   const seen = new Set();
   for (let n = 1; n <= 250; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
   assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).sort());

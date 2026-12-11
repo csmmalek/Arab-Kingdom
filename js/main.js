@@ -3,6 +3,8 @@ import { sound } from './ui/sound.js';
 import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
 import { go } from './ui/screens.js';
+import { OBSTACLE_ASSETS } from './ui/obstacle-art.js';
+import { BURST_ASSETS } from './ui/booster-fx.js';
 
 document.documentElement.lang = db.settings.lang;
 document.documentElement.dir = db.settings.lang === 'en' ? 'ltr' : 'rtl';
@@ -10,7 +12,7 @@ const stage = document.getElementById('stage');
 const bar = document.getElementById('progress');
 
 const assets = [
-  ...['lion', 'diamond', 'pearl', 'crown', 'ice1', 'ice2', 'rocket', 'lightball', 'hexagon'].map((x) => `match3_gems/${x}`),
+  ...['lion', 'diamond', 'pearl', 'crown', 'ice1', 'ice2', 'rocket', 'hexagon'].map((x) => `match3_gems/${x}`),
   ...['hammer', 'arrow', 'cannon', 'shuffle', 'tnt', 'propeller'].map((x) => `boosters/${x}`),
   ...['shop', 'home', 'leaders', 'clans'].map((x) => `nav_icons/${x}`),
   'full_screens/lobby_castle', 'hud_elements/tile',
@@ -21,6 +23,7 @@ const one = (path) => new Promise((done) => {
   i.onload = i.onerror = () => { bar.style.width = `${(++loaded / assets.length) * 100}%`; done(); };
   i.src = A(path);
 });
+[...BURST_ASSETS, ...OBSTACLE_ASSETS, 'assets/specials/light.svg', 'assets/boosters/tnt.svg'].forEach((src) => { const image = new Image(); image.src = src; });
 sound.preload();
 // لا ننتظر الشبكة أكثر من 6 ثوانٍ
 await Promise.race([Promise.all(assets.map(one)), new Promise((r) => setTimeout(r, 6000))]);

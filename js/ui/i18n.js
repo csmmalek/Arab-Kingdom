@@ -1,5 +1,24 @@
 import { db } from './store.js';
 const D = {
+  serviceNotReady: ['الخدمة غير متاحة بعد؛ ربط الخادم لم يكتمل.', 'Service is not available yet; server integration is incomplete.'],
+  noSimulation: ['لا توجد رسائل أو تحالفات أو نتائج وهمية في هذه النسخة. اللعب وحفظ التقدم يعملان على جهازك.', 'This build does not show simulated messages, teams, or rankings. Gameplay and progress saving work on your device.'],
+
+  localBackup: ['نسخة احتياطية يدوية', 'Manual backup'],
+  deleteMessage: ['حذف محلي', 'Delete locally'], blockLocal: ['كتم على هذا الجهاز', 'Mute on this device'], reportLocal: ['بلاغ محلي', 'Local report'],
+  chatWait: ['انتظر ثانيتين بين الرسائل', 'Wait two seconds between messages'], chatInvalid: ['اكتب رسالة من 1 إلى 240 حرفًا', 'Write a message of 1–240 characters'],
+
+  resumeRound: ['استئناف الجولة المحفوظة', 'Resume saved round'],
+  noGems: ['الجواهر لا تكفي', 'Not enough gems'],
+  gems: ['الجواهر', 'Gems'], chat: ['الدردشة', 'Chat'], world: ['العالم', 'World'], clanChat: ['دردشة التحالف', 'Clan chat'],
+  message: ['رسالتك', 'Your message'], localChat: ['دردشة محلية تجريبية؛ الرسائل لا تصل إلى لاعبين آخرين حتى ربط الخادم.', 'Local chat preview; messages are not delivered to other players until the server is connected.'],
+  chatEmpty: ['لا توجد رسائل بعد', 'No messages yet'],
+
+  howToPlay: ['دليل اللعب', 'How to play'], leaveLevel: ['العودة للرئيسية', 'Return home'],
+  pausingSoon: ['سيتوقف اللعب بعد اكتمال الحركة الحالية', 'Pausing after the current move finishes'],
+  invalidBalance: ['بيانات الرصيد غير صالحة؛ لم يتم الشراء', 'Invalid balance; nothing was purchased'],
+
+  tnt: ['ديناميت TNT', 'TNT'], light: ['كرة الضوء', 'Light Ball'], rocketH: ['صاروخ أفقي', 'Horizontal Rocket'], rocketV: ['صاروخ عمودي', 'Vertical Rocket'], propeller: ['مروحة', 'Propeller'],
+  cloudAccount: ['الحساب والحفظ السحابي', 'Cloud account & backup'],
   localAccount: ['هذا ملف محلي على الجهاز، وليس حسابًا سحابيًا بعد.', 'This is a local profile, not a cloud account yet.'],
   livesFull: ['القلوب ممتلئة، لا تحتاج إلى تعبئة', 'Lives are already full'], full: ['ممتلئة', 'Full'],
   shopHint: ['طوّر مساعداتك بعملات اللعبة', 'Boost your game with in-game coins'],

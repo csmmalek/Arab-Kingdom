@@ -1,15 +1,20 @@
-// روابط الأصوات الخارجية — عدّلها بحرية (mp3 أو ogg).
-// الافتراضي من حزمة ion-sound (رخصة MIT) عبر jsDelivr. إن تعذّر التحميل يُشغَّل صوت مولّد بديل.
-const CDN = 'https://cdn.jsdelivr.net/npm/ion-sound@3.0.7/sounds/';
+// مؤثرات محلية من Relics؛ المصدر والرخص موثّقان في assets/relics/.
+const AUDIO = 'assets/relics/audio/';
 export const SOUNDS = {
-  click:  CDN + 'button_click.mp3',
-  swap:   CDN + 'tap.mp3',
-  match:  CDN + 'water_droplet.mp3',
-  create: CDN + 'pop_cork.mp3',
-  rocket: CDN + 'camera_flashing.mp3',
-  blast:  CDN + 'door_bump.mp3',
-  crack:  CDN + 'glass.mp3',
-  win:    CDN + 'bell_ring.mp3',
-  lose:   CDN + 'computer_error.mp3',
-  music: 'assets/audio/Winter_season.mp3', // موسيقى محلية مضمّنة في APK
+  click: AUDIO + 'sfx_ui_click.wav',
+  swap: AUDIO + 'sfx_valid_swap.wav',
+  invalid: AUDIO + 'sfx_invalid_swap.wav',
+  match: AUDIO + 'sfx_match_3.wav',
+  create: AUDIO + 'sfx_match_5.wav',
+  rocket: AUDIO + 'sfx_lightning.wav',
+  blast: AUDIO + 'sfx_bomb.wav',
+  crack: AUDIO + 'sfx_ice_break.wav',
+  win: AUDIO + 'sfx_victory.wav',
+  lose: AUDIO + 'sfx_defeat.wav',
+  hammer: AUDIO + 'sfx_hammer.wav',
+  zap: AUDIO + 'sfx_lightning.wav',
+  reward: AUDIO + 'sfx_reward.wav',
+  land: AUDIO + 'sfx_piece_land.wav',
+  combo: AUDIO + 'sfx_cascade_combo.wav',
+  music: 'assets/audio/Winter_season.mp3',
 };

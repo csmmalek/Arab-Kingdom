@@ -1,0 +1,60 @@
+import { chromium as playwright } from '../.arena/browser/node_modules/playwright-core/index.mjs';
+import chromium from '../.arena/browser/node_modules/@sparticuz/chromium/build/index.js';
+import { inflate } from '../.arena/browser/node_modules/@sparticuz/chromium/build/lambdafs.js';
+const libs = await inflate(new URL('../.arena/browser/node_modules/@sparticuz/chromium/bin/al2023.tar.br', import.meta.url).pathname);
+const browser = await playwright.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true,env:{...process.env,LD_LIBRARY_PATH:libs+'/lib'+(process.env.LD_LIBRARY_PATH?':'+process.env.LD_LIBRARY_PATH:'')}});
+const page = await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1});
+await page.addInitScript(() => {
+ window.__fxPeak=0;
+ new MutationObserver(() => {
+  for(const layer of document.querySelectorAll('.layer.fx'))window.__fxPeak=Math.max(window.__fxPeak,layer.childElementCount);
+ }).observe(document,{childList:true,subtree:true});
+});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const failed=[];page.on('response',r=>{if(r.status()>=400)failed.push([r.status(),r.url()]);});
+await page.goto('http://localhost:8080/fx-preview.html');
+await page.getByRole('button',{name:'صاروخ أفقي',exact:true}).click();
+await page.waitForTimeout(400);await page.screenshot({path:'.arena/rocket.png'});
+await page.waitForTimeout(1700);
+await page.getByRole('button',{name:'مروحة',exact:true}).click();
+await page.waitForTimeout(600);
+const targetVisible=await page.locator('.demo-gem').nth(14).locator('img').evaluate(n=>Number(getComputedStyle(n).opacity)>.9);
+if(!targetVisible)errors.push('Propeller target vanished before impact');
+await page.screenshot({path:'.arena/propeller.png'});
+await page.waitForTimeout(1800);
+await page.getByRole('button',{name:'قنبلة',exact:true}).click();
+await page.waitForTimeout(420);await page.screenshot({path:'.arena/blast.png'});
+await page.waitForTimeout(1800);
+await page.getByRole('button',{name:'خشب',exact:true}).click();
+await page.waitForTimeout(600);await page.screenshot({path:'.arena/wood.png'});
+await page.waitForTimeout(1800);
+await page.goto('http://localhost:8080/index.html');
+await page.waitForSelector('.living-king');
+await page.getByRole('button',{name:'ابدأ',exact:true}).click();
+await page.waitForSelector('.screen.game');await page.screenshot({path:'.arena/game.png'});
+await page.evaluate(async()=>{
+ const {db}=await import('/js/ui/store.js');
+ const {play}=await import('/js/ui/screens.js');
+ db.overrides.levels[1]={blockers:['stone','chain','crate','crystal','ice2','powder','portal','candle','armored','seal'].map((type,i)=>({type,r:3+Math.floor(i/5),c:1+i%5})),goals:[{type:'stone',count:1}],specials:[{type:'tnt',r:1,c:2},{type:'light',r:1,c:4},{type:'propeller',r:1,c:6}]};
+ play(1,{test:true});
+});
+await page.waitForTimeout(200);await page.screenshot({path:'.arena/obstacles.png'});
+// Verify new blockers and special art are rendered with distinct source files.
+const tntSrc=await page.locator('.piece[data-at="10"] img').first().getAttribute('src');
+const lightSrc=await page.locator('.piece[data-at="12"] img').first().getAttribute('src');
+if(tntSrc===lightSrc||!lightSrc.endsWith('/light.svg'))errors.push('Special artwork mismatch');
+const loaded=await page.locator('.blocker img').evaluateAll(images=>images.every(i=>i.complete&&i.naturalWidth>0));
+if(!loaded)errors.push('Obstacle image failed to decode');
+// Execute TNT in the real gameplay presenter, not only the isolated FX preview.
+await page.locator('.piece[data-at="10"]').click({force:true});
+await page.locator('.piece[data-at="10"]').click({force:true});
+await page.waitForTimeout(500);await page.screenshot({path:'.arena/game-blast.png'});
+await page.waitForTimeout(5000);
+const maxNodes=await page.evaluate(()=>window.__fxPeak);
+await page.evaluate(async()=>{const {go}=await import('/js/ui/screens.js');go('home');});
+await page.waitForTimeout(250);
+if(await page.locator('.boost-fx').count())errors.push('FX remained after leaving gameplay');
+if(maxNodes>140)errors.push('FX budget exceeded');
+console.log(JSON.stringify({errors,failed,maxNodes,obstacleImagesDecoded:loaded}));
+await browser.close();
+if(errors.length||failed.length)process.exit(1);

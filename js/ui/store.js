@@ -1,5 +1,6 @@
-// الحفظ المحلي (localStorage). لا يوجد خادم: كل البيانات على هذا الجهاز.
+// الحفظ المحلي أساس اللعب؛ النسخ السحابي الاختياري منفصل في cloud-client.js.
 import { CONFIG } from '../config/game.js';
+import { calculateLives } from '../core/lives.js';
 import { SOUNDS } from '../config/sounds.js';
 
 const KEY = 'arab-kingdom-v1';
@@ -9,7 +10,7 @@ window.addEventListener('error', (e) => log(`ERROR ${e.message}`));
 window.addEventListener('unhandledrejection', (e) => log(`PROMISE ${e.reason}`));
 
 const uid = () => 'P-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-const player = (name, extra = {}) => ({ id: uid(), name, email: '', coins: CONFIG.startCoins, stars: 0, level: 1, lives: CONFIG.maxLives, lifeAt: 0, boosters: { ...CONFIG.startBoosters }, helped: 0, demo: false, ...extra });
+const player = (name, extra = {}) => ({ id: uid(), name, email: '', coins: CONFIG.startCoins, gems: 50, stars: 0, level: 1, lives: CONFIG.maxLives, lifeAt: 0, boosters: { ...CONFIG.startBoosters }, helped: 0, demo: false, ...extra });
 const bot = (name, avatar, stars, level, helped, role) => player(name, { demo: true, avatar, stars, level, helped, role });
 
 function fresh() {
@@ -33,11 +34,14 @@ export let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
 if (!db || !db.players?.length) db = fresh();
 
+function migrateLocal(d) { for (const p of d.players) p.gems ??= p.demo ? 0 : 50; }
+migrateLocal(db);
+
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { log('save failed ' + e.message); } }
 export function importData(json) {
   const d = JSON.parse(json);
   if (!Array.isArray(d.players) || !d.players.some((p) => p.id === d.meId) || !d.settings || !d.overrides) throw new Error('invalid data');
-  db = d; save(); applyOverrides();
+  db = d; migrateLocal(db); save(); applyOverrides();
 }
 export function resetAll() { db = fresh(); save(); }
 
@@ -52,12 +56,11 @@ export const me = () => db.players.find((p) => p.id === db.meId);
 
 /** تجديد القلوب مع الوقت. يعيد النص المعروض بجانب القلب */
 export function refreshLives(p = me()) {
-  const step = CONFIG.lifeMinutes * 60000;
-  while (p.lives < CONFIG.maxLives && p.lifeAt && Date.now() >= p.lifeAt) { p.lives++; p.lifeAt += step; save(); }
-  if (p.lives >= CONFIG.maxLives) { p.lifeAt = 0; return null; }
-  if (!p.lifeAt) p.lifeAt = Date.now() + step;
-  const s = Math.max(0, Math.round((p.lifeAt - Date.now()) / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const next = calculateLives(p, CONFIG);
+  if (p.lives !== next.lives || p.lifeAt !== next.lifeAt) {
+    p.lives = next.lives; p.lifeAt = next.lifeAt; save();
+  }
+  return next.timer;
 }
 export function activeBan() {
   const p = me();

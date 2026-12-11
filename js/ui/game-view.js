@@ -1,27 +1,37 @@
+import { checkpoint, restoreCheckpoint } from '../core/checkpoint.js';
 import { Game, N } from '../core/engine.js';
 import { generateLevel } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
 import { CONFIG } from '../config/game.js';
+import { purchase, spendCoins, winReward } from '../core/economy.js';
+import { levelTip } from './level-tip.js';
+import { openHelp } from './help.js';
 import { db, save, me, refreshLives, log } from './store.js';
 import { sound } from './sound.js';
-import { el, img, btn, modal, toast, closeAll } from './dom.js';
+import { el, img, btn, modal, toast, closeAll, A } from './dom.js';
 import { t } from './i18n.js';
 import { boosterFX } from './booster-fx.js';
-import { planEffects } from './fx-timeline.js';
+import { planEffects, FX_TIME } from './fx-timeline.js';
 import { scenery } from './scenery.js';
+import { PIECE_TIME, travelFrames } from './piece-motion.js';
+import { removalFrames } from './impact-motion.js';
+import { obstacleLook } from './obstacle-art.js';
 
-const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
+const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'specials/light.svg' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
-const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
+const art = (type, hp, max) => obstacleLook(type, hp, max) || BLOCK_ART[type] || `blockers/${type}`;
 export const goalArt = (type) => type === 'key' ? 'blockers/key' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // للوحة المطور
 
-export function startLevel(n, { onExit, test = false }) {
-  const level = generateLevel(n, db.overrides.levels?.[n]);
-  const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
+export function startLevel(n, { onExit, test = false, resume = false }) {
   const p = me();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = false;
+  const restored = resume && !test ? restoreCheckpoint(db.activeRound, p.id) : null;
+  const level = restored?.game.level ?? generateLevel(n, db.overrides.levels?.[n]);
+  const game = restored?.game ?? new Game(level, (Date.now() % 1e9) ^ level.seed);
+  let paused = false, pendingPause = false;
+  const lifetime = new AbortController();
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = restored?.started ?? false;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
@@ -37,7 +47,7 @@ export function startLevel(n, { onExit, test = false }) {
       el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
-    el('div', { class: 'board-wrap' }, board), hint,
+    levelTip(level, test), el('div', { class: 'board-wrap' }, board), hint,
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
@@ -61,18 +71,29 @@ export function startLevel(n, { onExit, test = false }) {
         pos(node, frame.kind === 'fall' ? (i % N) - N : i);
         pieces.append(node);
         pieceNodes.set(piece.id, node);
-        if (frame.kind === 'fall') node.getBoundingClientRect();
+
       }
       if (node.dataset.look !== look) {
         node.dataset.look = look;
-        const pic = img(piece.special ? SPECIAL_ART[piece.special] : `match3_gems/${piece.color}`, `gem ${piece.special || ''}`, piece.special || piece.color);
+        const pic = img(piece.special ? SPECIAL_ART[piece.special] : `match3_gems/${piece.color}`, `gem ${piece.special || ''}`, piece.special ? t(piece.special) : piece.color);
         node.replaceChildren(pic, ...(piece.key ? [img('blockers/key', 'keymark', 'key')] : []));
       }
       if (node.dataset.at !== String(i)) {
-        const landed = node.dataset.at !== undefined;
+        const old = node.dataset.at === undefined ? null : Number(node.dataset.at);
         node.dataset.at = i;
+        node.getAnimations().forEach((animation) => animation.cancel());
         pos(node, i);
-        if (landed && frame.kind === 'fall') node.firstChild?.animate([{ scale: '1 1' }, { scale: '1.15 .82', offset: .75 }, { scale: '1 1' }], { duration: 330 });
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && (old !== null || frame.kind === 'fall')) {
+          const from = old ?? i - N * 3;
+          node.animate(travelFrames(from, i, frame.kind, N), {
+            duration: PIECE_TIME[frame.kind] ?? PIECE_TIME.swap,
+            easing: frame.kind === 'fall' ? 'cubic-bezier(.32,0,.7,1)' : 'cubic-bezier(.2,.75,.25,1)',
+          });
+          if (frame.kind === 'fall') node.firstChild?.animate([
+            { scale: '1 1' }, { scale: '1.14 .85', offset: .45 }, { scale: '1 1' },
+          ], { delay: PIECE_TIME.fall * .82, duration: 130 });
+        }
       }
     });
     for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
@@ -83,9 +104,11 @@ export function startLevel(n, { onExit, test = false }) {
       if (!b) return;
       if (b.type === 'giant' && b.anchor !== i) return;
       const closed = b.type !== 'gate' || b.closed;
-      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type), '', b.type));
+      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type, b.hp, b.max), '', b.type));
       node.dataset.at = i;
       node.dataset.hp = b.hp;
+      node.style.setProperty('--hp-ratio', b.hp / b.max);
+      node.classList.toggle('wounded', b.hp < b.max);
       if (b.max > 1 && b.type !== 'ice2') node.append(el('i', { class: 'hp' }, String(b.hp)));
       // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
       if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
@@ -107,16 +130,17 @@ export function startLevel(n, { onExit, test = false }) {
     for (const f of list) {
       duration = Math.max(duration, specialFX.effect(f));
       if (f.type === 'pop' || f.type === 'crack') {
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
+        if (f.type === 'pop' && fxl.childElementCount < 48 && !matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
         sound.play(f.type === 'pop' ? 'match' : 'crack');
       } else if (f.type === 'create') sound.play('create');
-      else if (['row', 'col', 'fly'].includes(f.type)) sound.play('rocket');
-      else if (['blast', 'zap'].includes(f.type)) { sound.play('blast'); sound.vibrate(35); }
+      else if (['row', 'col', 'fly'].includes(f.type)) { /* الصوت مع انطلاق المؤثر نفسه */ }
+      else if (['blast', 'zap'].includes(f.type)) { /* الصوت مع لحظة الاصطدام */ }
       else if (f.type === 'shuffle') toast(t('shuffled'));
     }
     return duration;
   }
   async function present(frame) {
+    specialFX.beginFrame();
     const plan = planEffects(frame.fx, N);
     const timers = [];
     const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
@@ -128,19 +152,19 @@ export function startLevel(n, { onExit, test = false }) {
     for (const [id, node] of pieceNodes) {
       if (nextPieces.has(id)) continue;
       const cell = Number(node.dataset.at);
-      const impact = plan.hits.get(cell) ?? (plan.scheduled.length ? 130 : 0);
+      const impact = plan.hits.get(cell) ?? (plan.scheduled.length ? FX_TIME.charge : 0);
       last = Math.max(last, impact);
       const gem = node.firstElementChild;
       if (gem) {
         // تشحن القطعة أولاً، ثم تتفتت بالضبط عند مرور الضربة.
         gem.animate([
-          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' },
-          { transform: 'scale(1.13,.9)', opacity: 1, filter: 'brightness(1.8)', offset: .45 },
-          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)', offset: .99 },
+          { transform: 'scale(1)', opacity: 1 },
+          { transform: 'scale(1.13,.9)', opacity: 1, offset: .45 },
+          { transform: 'scale(1)', opacity: 1, offset: .99 },
         ], { duration: Math.max(1, impact * speed), fill: 'forwards' });
         later(() => {
           gem.getAnimations().forEach((a) => a.cancel());
-          gem.animate([{ transform: 'scale(1.12)', opacity: 1 }, { transform: 'scale(.15) rotate(24deg)', opacity: 0 }],
+          gem.animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : removalFrames(plan.impacts.get(cell), cell, N),
             { duration: 150 * speed, fill: 'forwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
         }, impact * speed);
       }
@@ -154,10 +178,17 @@ export function startLevel(n, { onExit, test = false }) {
       later(() => {
         const pic = node.firstElementChild;
         if (!pic) return;
+        if (after) {
+          pic.src = A(art(after.type, after.hp, after.max));
+          const badge = node.querySelector('.hp');
+          if (badge) badge.textContent = after.hp;
+          node.style.setProperty('--hp-ratio', after.hp / after.max);
+          node.classList.toggle('wounded', after.hp < after.max);
+        }
         pic.animate([
-          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' },
-          { transform: 'scale(1.13)', opacity: 1, filter: 'brightness(2)', offset: .3 },
-          { transform: after ? 'scale(1)' : 'scale(1.35) rotate(8deg)', opacity: after ? 1 : 0, filter: 'brightness(1)' },
+          { transform: 'scale(1)', opacity: 1 },
+          { transform: 'scale(1.13)', opacity: 1, offset: .3 },
+          { transform: after ? 'scale(1)' : 'scale(1.35) rotate(8deg)', opacity: after ? 1 : 0 },
         ], { duration: 160 * speed, fill: 'forwards', easing: 'ease-out' });
       }, impact * speed);
     }
@@ -170,23 +201,31 @@ export function startLevel(n, { onExit, test = false }) {
       if (!root.isConnected) { timers.forEach(clearTimeout); return false; }
     }
     render(frame);
-    await wait(({ swap: 170, clear: 50, fall: 300, transform: 240, shuffle: 400 }[frame.kind] ?? 20) * speed);
+    await wait(((PIECE_TIME[frame.kind] ?? 20) + (frame.kind === 'fall' ? 90 : 0)) * speed);
     return root.isConnected;
   }
   async function run() {
+    // المحاكاة اكتملت قبل العرض؛ نحفظ نتيجتها والرصيد معًا قبل أول انتظار.
+    if (!test) { db.activeRound = checkpoint(game, p.id, started); save(); }
     busy = true;
     clearTimeout(hintTimer);
     pieces.querySelectorAll('.hinting,.selected,.combo').forEach((node) => node.classList.remove('hinting', 'selected', 'combo'));
+    let cascade = 0;
     for (const frame of game.takeFrames()) {
-      if (!root.isConnected || !await present(frame)) return;
+      if (!root.isConnected) return;
+      if (frame.kind === 'clear' && ++cascade > 1) sound.play('combo', { pitch: Math.min(1.3, 1 + cascade * .04) });
+      if (!await present(frame)) return;
+      if (frame.kind === 'fall') sound.play('land');
     }
     busy = false;
     drawBoosters();
     armHint();
-    if (game.status !== 'playing') end();
+    if (game.status !== 'playing') { pendingPause = false; end(); }
+    else if (pendingPause) { pendingPause = false; pause(); }
   }
   function armHint() {
     clearTimeout(hintTimer);
+    if (paused || busy || finished) return;
     pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
     if (!CONFIG.flags.idleHint) return;
     // قطعتان خاصتان متجاورتان تتوهجان فوراً
@@ -213,9 +252,11 @@ export function startLevel(n, { onExit, test = false }) {
     refreshLives(p); p.lives = Math.max(0, p.lives - 1); refreshLives(p); save();
   }
   function trySwap(a, b) {
+    if (busy || paused || finished || game.status !== 'playing') return;
     select(null);
     if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
     else if (a !== b) {
+      sound.play('invalid');
       for (const [x, y] of [[a, b], [b, a]]) {
         const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
         pieceNodes.get(game.cells[x].piece?.id)?.firstChild.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 220 });
@@ -230,12 +271,13 @@ export function startLevel(n, { onExit, test = false }) {
   let down = null;
   board.addEventListener('pointerdown', async (e) => {
     const i = cellAt(e);
-    if (busy || i === null || game.status !== 'playing') return;
+    if (busy || paused || i === null || game.status !== 'playing') return;
     if (tool) {
       const name = tool;
       tool = null;
       if (game.booster(name, i)) {
         busy = true; clearTimeout(hintTimer); spend(name);
+        if (name === 'hammer') sound.play('hammer');
         await specialFX.tool(name, i);
         if (root.isConnected) run();
       }
@@ -246,7 +288,7 @@ export function startLevel(n, { onExit, test = false }) {
     board.setPointerCapture(e.pointerId);
   });
   board.addEventListener('pointermove', (e) => {
-    if (!down || busy) return;
+    if (!down || busy || paused) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N / 3) return;
     const horizontal = Math.abs(dx) > Math.abs(dy), a = down.i;
@@ -255,7 +297,7 @@ export function startLevel(n, { onExit, test = false }) {
     if (r >= 0 && r < N && c >= 0 && c < N) trySwap(a, r * N + c);
   });
   board.addEventListener('pointerup', () => {
-    if (!down || busy) return;
+    if (!down || busy || paused) return;
     const { i } = down;
     down = null;
     const piece = game.cells[i].piece;
@@ -264,12 +306,12 @@ export function startLevel(n, { onExit, test = false }) {
     else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
   });
 
-  function spend(name) { takeLife(); p.boosters[name]--; save(); }
+  function spend(name) { takeLife(); p.boosters[name]--; if (!test) db.activeRound = checkpoint(game, p.id, started); save(); }
   function drawBoosters() {
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
       return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: async () => {
-        if (busy) return;
+        if (busy || paused || game.status !== 'playing') return;
         sound.play('click');
         if (!have) return buyBooster(name);
         if (name === 'shuffle') {
@@ -288,39 +330,65 @@ export function startLevel(n, { onExit, test = false }) {
   }
   function buyBooster(name) {
     if (p.coins < CONFIG.prices[name]) return toast(t('noCoins'));
-    modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => { p.coins -= CONFIG.prices[name]; p.boosters[name] = (p.boosters[name] || 0) + 1; save(); closeAll(); drawBoosters(); }, 'gold')]);
+    let bought = false;
+    const dialog = modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => {
+      if (bought || !root.isConnected || game.status !== 'playing') return;
+      const result = purchase(p, name, CONFIG);
+      if (result !== 'ok') return toast(t(result === 'funds' ? 'noCoins' : 'invalidBalance'));
+      bought = true; save(); dialog.close(); drawBoosters(); sound.play('reward');
+    }, 'gold')]);
   }
-  function exit(next) { clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) { if (!test) { delete db.activeRound; save(); } lifetime.abort(); board.getAnimations({ subtree: true }).forEach((animation) => animation.cancel()); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
   function pause() {
+    if (finished || paused || !root.isConnected) return;
+    if (busy) { pendingPause = true; toast(t('pausingSoon')); return; }
+    paused = true; down = null; select(null); clearTimeout(hintTimer);
+    const pausedAnimations = board.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+    pausedAnimations.forEach((animation) => animation.pause());
     const m = modal(t('paused'), [
       btn(t('resume'), () => m.close(), 'gold'),
-      btn(t('quit'), () => exit(), 'blue'),
-    ]);
+      btn(t('howToPlay'), openHelp, 'blue'),
+      btn(started ? t('quit') : t('leaveLevel'), () => exit(), 'blue'),
+    ], { closable: false, onClose: () => {
+      paused = false;
+      if (root.isConnected) { pausedAnimations.forEach((animation) => { if (animation.playState === 'paused') animation.play(); }); armHint(); }
+    } });
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && root.isConnected && game.status === 'playing') pause();
+  }, { signal: lifetime.signal });
+  board.addEventListener('pointercancel', () => { down = null; });
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
+    if (!test) delete db.activeRound;
     if (game.status === 'won') {
       finished = true;
       sound.play('win');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
-      const coins = CONFIG.winCoins + game.moves * 5;
+      const previousStars = p.levelStars?.[n] ?? (n < p.level ? 3 : 0);
+      const reward = winReward(previousStars, stars, game.moves, CONFIG);
+      const coins = reward.coins;
       if (!test) {
-        p.coins += coins; p.stars += stars; p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
+        p.coins += coins; p.stars += reward.stars; p.levelStars ??= {}; p.levelStars[n] = Math.max(previousStars, stars); if (started) p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
+        refreshLives(p);
         if (n >= p.level) p.level = Math.min(250, n + 1);
-        const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
+        const clan = db.clans.find((c) => c.joined); if (clan) clan.score += reward.stars * 10;
         save();
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
         n < 250 && btn(t('next'), () => exit(n + 1), 'gold'), btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
+      if (!test) save();
       sound.play('lose');
       const price = CONFIG.prices.moves;
+      let continued = false;
       const m = modal(t('outMoves'), [img('ui_icons/icecube', 'hero'),
         btn(`${t('more')} · 🪙 ${price}`, () => {
-          if (p.coins < price) return toast(t('noCoins'));
-          p.coins -= price; save(); m.close(); game.addMoves(5); game.snap([], 'end'); run();
+          if (continued || !root.isConnected || game.status !== 'lost') return;
+          if (!spendCoins(p, price)) return toast(t('noCoins'));
+          continued = true; save(); m.close(); game.addMoves(5); game.snap([], 'end'); run();
         }, 'gold'),
         btn(t('retry'), () => exit(n), 'blue'), btn(t('giveUp'), () => exit(), 'blue')], { closable: false });
     }
@@ -337,5 +405,6 @@ export function startLevel(n, { onExit, test = false }) {
     win() { if (busy) return; game.status = 'won'; end(); },
     lose() { if (busy) return; game.moves = 0; game.status = 'lost'; end(); },
   };
+  if (restored && game.status !== 'playing') queueMicrotask(end);
   return root;
 }

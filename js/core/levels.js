@@ -5,6 +5,21 @@ import { MOVES } from './moves-table.js';
 
 export const TOTAL_LEVELS = 250;
 
+// مراجعة مسح 30 بذرة: تخفيف تكدس العوائق الثقيلة، لا إعطاء 50–75 حركة.
+const BALANCE_CAPS = {
+  153: { safe: 3, shield: 3, gate: 3 },
+  201: { stone: 6, giant: 1, trap: 3 },
+  208: { snow: 6, glaze: 2, crystal: 3 },
+  212: { candle: 3, trap: 3, shield: 3 },
+  216: { trap: 3, armored: 3, crystal: 3 },
+};
+
+// بداية تعليمية قصيرة ثم ضغط أكبر، بلا مراحل ذات 50–75 حركة.
+export function moveBudget(n) {
+  const base = MOVES[n - 1] || 25;
+  return n <= 5 ? Math.min(base, 18) : Math.max(15, Math.min(34, Math.floor(base * (n <= 20 ? .94 : .86))));
+}
+
 const SHAPES = [
   [],
   [[0,0],[0,7],[7,0],[7,7]],
@@ -40,7 +55,7 @@ export function generateLevel(n, override) {
   for (const type of chosen) {
     const def = BLOCKERS[type];
     if (type === 'giant') {
-      for (const c of (rng() < ramp - 0.5 ? [1, 5] : [3])) {
+      for (const c of (rng() < ramp - 0.5 && BALANCE_CAPS[n]?.giant !== 1 ? [1, 5] : [3])) {
         const r = 4;
         if ([[r,c],[r,c+1],[r+1,c],[r+1,c+1]].every(([y,x]) => free(y,x))) {
           [[r,c],[r,c+1],[r+1,c],[r+1,c+1]].forEach(([y,x]) => take(y,x));
@@ -53,6 +68,7 @@ export function generateLevel(n, override) {
     if (def.hp >= 3 || def.dmg === 'blast') count = Math.round(3 + ramp * 3);
     if (type === 'glaze' || type === 'royallock') count = 4;
     if (type === 'node') count = 2;
+    if (BALANCE_CAPS[n]?.[type]) count = Math.min(count, BALANCE_CAPS[n][type]);
     // توزيع متناظر في النصف السفلي؛ لا نغلق الصف العلوي حتى تبقى القطع تتساقط
     const spots = [];
     for (let r = 2; r < 8; r++) for (let c = 0; c < 4; c++) spots.push([r, c]);
@@ -83,5 +99,5 @@ export function generateLevel(n, override) {
   if (n > 12 && n % 10 === 0) specials.push({ type: 'tnt', r: 1, c: 3 });
   if (n > 30 && n % 25 === 0) specials.push({ type: 'light', r: 1, c: 4 });
 
-  return { id: n, seed: n * 104729, moves: MOVES[n - 1] || 25, colors, voids, blockers, goals, keys, specials, ...(override || {}) };
+  return { id: n, seed: n * 104729, moves: moveBudget(n), colors, voids, blockers, goals, keys, specials, ...(override || {}) };
 }
