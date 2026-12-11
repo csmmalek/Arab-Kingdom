@@ -184,7 +184,7 @@ gh workflow run "Build Android APK" --ref <الفرع>
 ## حقوق
 الأصوات الافتراضية من [ion-sound](https://www.npmjs.com/package/ion-sound) (MIT).
 
-## خادم أحداث التحالف (Cloudflare)
-Worker `arab-kingdom-events` مع قاعدة D1 بنفس الاسم. الكود في `cloudflare/worker.js` والجداول في `cloudflare/schema.sql`، والعنوان في `js/config/server.js`.
-عند تغيير أهداف الصناديق في `assets/events/*.json` عدّل `EVENTS` في الخادم وأعد نشره (الاختبار `tests/cloudflare.test.mjs` ينبّه لعدم التطابق).
-التحقق من النقاط محدود: الخادم يضبط الحدود والتكرار لكنه لا يعيد تشغيل الجولة، فمن يعدّل الكود يستطيع إرسال نتائج وهمية.
+## خادم أحداث التحالف (Netlify)
+مشروع Netlify باسم `arab-kingdom-events`. الكود في `netlify-server/`، والبيانات في Netlify Blobs، وعنوانه في `js/config/server.js`.
+النشر: اربط هذا المستودع بالمشروع من لوحة Netlify واجعل Base directory هو `netlify-server`.
+عند تغيير أهداف الصناديق في `assets/events/*.json` عدّل `EVENTS` في الخادم (الاختبار `tests/netlify.test.mjs` ينبّه لعدم التطابق).

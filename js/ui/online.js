@@ -1,4 +1,4 @@
-// ربط أحداث التحالف بخادم Cloudflare: ننسخ حالة الخادم إلى db بنفس الشكل الذي تقرؤه الشاشات
+// ربط أحداث التحالف بخادم Netlify: ننسخ حالة الخادم إلى db بنفس الشكل الذي تقرؤه الشاشات
 import { SERVER_URL } from '../config/server.js';
 import { db, save, me } from './store.js';
 import { t } from './i18n.js';
