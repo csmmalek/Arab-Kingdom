@@ -1,0 +1,2 @@
+# User-supplied icy boosters
+Cropped from the image attached by the user in this session (`1796994042034.png`, 1276×768). Connected black background was removed; internal dark detail was retained. No external asset library was used. Propeller rotor/body masks are rough animation-study separations, not original artist layers. Original layered transparent artwork would improve occlusion and edge quality. These assets are used only by `/new-assets-preview.html` and have not replaced the game's shipped assets. Rights/ownership were not independently verified.
