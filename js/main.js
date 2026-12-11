@@ -2,9 +2,11 @@ import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
 import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
+import { applyPrefs } from './ui/prefs.js';
 import { go } from './ui/screens.js';
 
 document.documentElement.dir = db.settings.lang === 'en' ? 'ltr' : 'rtl';
+applyPrefs();
 const stage = document.getElementById('stage');
 const bar = document.getElementById('progress');
 

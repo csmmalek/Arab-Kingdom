@@ -3,7 +3,7 @@ import { CONFIG } from '../config/game.js';
 import { SOUNDS } from '../config/sounds.js';
 import { db, save, me, logs, log, importData, resetAll, applyOverrides, pendingOrders, openReports } from './store.js';
 import { el, btn, modal, toast, closeAll } from './dom.js';
-import { generateLevel } from '../core/levels.js';
+import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
 import { current } from './game-view.js';
 import { play, go } from './screens.js';
@@ -22,7 +22,7 @@ function players(box) {
       for (const k of ['coins', 'gems', 'lives', 'stars', 'level']) f[k] = field(p[k] ?? 0, k, 'number');
       return el('details', {}, el('summary', {}, `${p.name} · ${p.id}${p.demo ? ' (demo)' : ''}`),
         Object.entries(f).map(([k, input]) => el('label', {}, k, input)),
-        row(btn('حفظ', () => { for (const k in f) p[k] = Math.max(k === 'level' ? 1 : 0, Math.min(k === 'level' ? 250 : 1e9, Number(f[k].value) || 0)); done('player ' + p.id); }, 'gold small'),
+        row(btn('حفظ', () => { for (const k in f) p[k] = Math.max(k === 'level' ? 1 : 0, Math.min(k === 'level' ? TOTAL_LEVELS : 1e9, Number(f[k].value) || 0)); done('player ' + p.id); }, 'gold small'),
           btn('تصفير', () => { const backup = { ...p, backup: undefined, boosters: { ...p.boosters } }; Object.assign(p, { coins: CONFIG.startCoins, gems: CONFIG.startGems, stars: 0, level: 1, lives: CONFIG.maxLives, boosters: { ...CONFIG.startBoosters }, frame: '', frames: [], backup }); done('reset ' + p.id); draw(); }, 'blue small'),
           p.backup && btn('استعادة', () => { Object.assign(p, p.backup, { backup: undefined }); done('restore ' + p.id); draw(); }, 'blue small')));
     }));
@@ -31,14 +31,14 @@ function players(box) {
   box.append(q, list); draw();
 }
 function levels(box) {
-  const n = field(me().level, 'رقم المرحلة 1..250', 'number');
-  const pick = () => Math.max(1, Math.min(250, Number(n.value) || 1));
+  const n = field(me().level, `رقم المرحلة 1..${TOTAL_LEVELS}`, 'number');
+  const pick = () => Math.max(1, Math.min(TOTAL_LEVELS, Number(n.value) || 1));
   const type = el('select', { class: 'field', 'aria-label': 'عائق' }, Object.entries(BLOCKERS).map(([k, v]) => el('option', { value: k }, `${v.ar} (${v.from}+)`)));
   box.append(n,
     row(btn('اختبار المرحلة', () => play(pick(), { test: true }), 'gold small'),
       btn('الانتقال إليها', () => { me().level = pick(); done('jump ' + pick()); }, 'blue small'),
-      btn('فتح كل المراحل', () => { me().level = 250; done('unlock all'); }, 'blue small')),
-    type, btn('اختبار هذا العائق', () => { for (let i = 1; i <= 250; i++) if (generateLevel(i).blockers.some((b) => b.type === type.value)) return play(i, { test: true }); }, 'blue small'),
+      btn('فتح كل المراحل', () => { me().level = TOTAL_LEVELS; done('unlock all'); }, 'blue small')),
+    type, btn('اختبار هذا العائق', () => { for (let i = 1; i <= TOTAL_LEVELS; i++) if (generateLevel(i).blockers.some((b) => b.type === type.value)) return play(i, { test: true }); }, 'blue small'),
     row(btn('فوز فوري', () => { if (!current) return toast('ابدأ مرحلة أولاً'); closeAll(); current.win(); }, 'gold small'),
       btn('خسارة فورية', () => { if (!current) return toast('ابدأ مرحلة أولاً'); closeAll(); current.lose(); }, 'blue small')));
 }

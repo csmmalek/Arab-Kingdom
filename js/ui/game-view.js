@@ -1,11 +1,14 @@
 import { Game, N } from '../core/engine.js';
-import { generateLevel } from '../core/levels.js';
+import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, refreshLives, log } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
+import { bestMove } from '../core/ally.js';
+import { maxParticles, animOn } from './prefs.js';
+import { avatar } from './avatar.js';
 
 const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
@@ -15,11 +18,12 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // للوحة المطور
 
-export function startLevel(n, { onExit, test = false }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], ally = null, free = false }) {
   const level = generateLevel(n, db.overrides.levels?.[n]);
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
+  if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = false;
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = false, allyTimer = 0;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
@@ -31,6 +35,8 @@ export function startLevel(n, { onExit, test = false }) {
   const root = el('section', { class: 'screen game' },
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
+      ally ? el('div', { class: 'ally-banner' }, avatar(ally, 'ally-avatar'),
+        el('span', {}, `${ally.name} · ${t('playsWithYou')}`), el('i', { class: 'live' })) : null,
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     el('div', { class: 'board-wrap' }, board), hint,
@@ -89,10 +95,12 @@ export function startLevel(n, { onExit, test = false }) {
   }
 
   function particles(i) {
-    for (let k = 0; k < 6; k++) {
+    if (!animOn()) return;
+    const count = maxParticles();
+    for (let k = 0; k < count; k++) {
       const dot = el('i', { class: `shard ${k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
       fxl.append(dot);
-      const a = (k / 6) * 6.28 + Math.random();
+      const a = (k / count) * 6.28 + Math.random();
       dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 30}px,${Math.sin(a) * 30}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => dot.remove();
     }
   }
@@ -153,7 +161,7 @@ export function startLevel(n, { onExit, test = false }) {
   }
   // أول حركة تستهلك قلباً، ويعود عند الفوز
   function takeLife() {
-    if (started || test) return;
+    if (started || test || free) return;
     started = true;
     refreshLives(p); p.lives = Math.max(0, p.lives - 1); refreshLives(p); save();
   }
@@ -222,7 +230,18 @@ export function startLevel(n, { onExit, test = false }) {
     if (p.coins < CONFIG.prices[name]) return toast(t('noCoins'));
     modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => { p.coins -= CONFIG.prices[name]; p.boosters[name] = (p.boosters[name] || 0) + 1; save(); closeAll(); drawBoosters(); }, 'gold')]);
   }
-  function exit(next) { clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function stopAlly() { clearInterval(allyTimer); allyTimer = 0; }
+  function exit(next) { clearTimeout(hintTimer); stopAlly(); current = null; closeAll(); onExit(next); }
+  // دور الصديق المساعد في اللعب التعاوني (حركة كل ~6.5 ثانية)
+  if (ally && !test) {
+    allyTimer = setInterval(() => {
+      if (busy || finished || game.status !== 'playing' || document.hidden) return;
+      const mv = bestMove(game);
+      if (!mv) return;
+      if (mv[0] === mv[1]) { if (game.swap(mv[0], mv[1])) { sound.play('create'); run(); } }
+      else trySwap(mv[0], mv[1]);
+    }, 6500);
+  }
   function pause() {
     const m = modal(t('paused'), [
       btn(t('resume'), () => m.close(), 'gold'),
@@ -238,23 +257,45 @@ export function startLevel(n, { onExit, test = false }) {
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
       if (!test) {
+        db.rescue = { level: n, count: 0 };
         p.coins += coins; p.stars += stars; p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
-        if (n >= p.level) p.level = Math.min(250, n + 1);
+        if (n >= p.level) p.level = Math.min(TOTAL_LEVELS, n + 1);
         const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
         save();
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
-        n < 250 && btn(t('next'), () => exit(n + 1), 'gold'), btn(t('lobby'), () => exit(), 'blue')], { closable: false });
+        n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
+        btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
       sound.play('lose');
-      const price = CONFIG.prices.moves;
-      const m = modal(t('outMoves'), [img('ui_icons/icecube', 'hero'),
-        btn(`${t('more')} · 🪙 ${price}`, () => {
-          if (p.coins < price) return toast(t('noCoins'));
-          p.coins -= price; save(); m.close(); game.addMoves(5); game.snap([], 'end'); run();
+      finished = true;
+      stopAlly();
+      // مساعدة متصاعدة عند تكرار الخسارة في نفس المرحلة
+      if (db.rescue.level !== n) db.rescue = { level: n, count: 0 };
+      db.rescue.count += 1;
+      const streak = db.rescue.count;
+      const bonus = streak >= 3 ? ['rocketH', 'propeller', 'light'] : streak === 2 ? ['propeller', 'rocketH'] : [];
+      save();
+      const label = streak >= 3 ? t('rescue3') : streak === 2 ? t('rescue2') : t('rescue1');
+      const m = modal(t('outMoves'), [
+        img('ui_icons/icecube', 'hero'),
+        el('b', { class: 'rescue' }, label),
+        bonus.length ? el('div', { class: 'rescue-pieces' }, bonus.map((s) => img(SPECIAL_ART[s], '', s))) : null,
+        btn(t('continue'), () => {
+          m.close();
+          finished = false;
+          game.status = 'playing';
+          game.addMoves(5);
+          game.addSpecials(bonus);
+          save();
+          game.snap([], 'end');
+          run();
         }, 'gold'),
-        btn(t('retry'), () => exit(n), 'blue'), btn(t('giveUp'), () => exit(), 'blue')], { closable: false });
+        btn(`🤝 ${t('coop')}`, () => { m.close(); exit(); import('./coop.js').then((mo) => mo.openCoop(n)); }, 'blue'),
+        btn(t('retry'), () => exit(n), 'blue'),
+        btn(t('giveUp'), () => exit(), 'blue'),
+      ], { closable: false });
     }
   }
 

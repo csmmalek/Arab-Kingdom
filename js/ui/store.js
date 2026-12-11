@@ -9,7 +9,7 @@ window.addEventListener('error', (e) => log(`ERROR ${e.message}`));
 window.addEventListener('unhandledrejection', (e) => log(`PROMISE ${e.reason}`));
 
 const uid = () => 'P-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-const player = (name, extra = {}) => ({ id: uid(), name, email: '', coins: CONFIG.startCoins, gems: CONFIG.startGems, stars: 0, level: 1, lives: CONFIG.maxLives, lifeAt: 0, boosters: { ...CONFIG.startBoosters }, frames: [], frame: '', helped: 0, demo: false, ...extra });
+const player = (name, extra = {}) => ({ id: uid(), name, email: '', coins: CONFIG.startCoins, gems: CONFIG.startGems, stars: 0, level: 1, lives: CONFIG.maxLives, lifeAt: 0, boosters: { ...CONFIG.startBoosters }, frames: [], frame: '', helped: 0, demo: false, helpers: { rocket: 2, propeller: 2, light: 1 }, ...extra });
 const bot = (name, avatar, stars, level, helped, role, extra = {}) => player(name, { demo: true, avatar, stars, level, helped, role, ...extra });
 
 function fresh() {
@@ -23,8 +23,12 @@ function fresh() {
             { id: 'C-2', name: 'SNOW LIONS', score: 41250, rank: 2, members: [], joined: false },
             { id: 'C-3', name: 'FROST FALCONS', score: 30900, rank: 3, members: [], joined: false }],
     friends: [], reports: [], bans: [], punishLog: [], orders: [],
+    chats: { clan: [], friends: [] }, coop: { date: '', used: 0 }, rescue: { level: 0, count: 0 },
     wheel: { at: 0, spins: 0 },
-    settings: { music: true, sfx: true, vibration: true, notifications: false, lang: 'ar' },
+    settings: {
+      music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
+      quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
+    },
     overrides: { config: {}, sounds: {}, levels: {} },
     claimedGift: '',
   };
@@ -42,6 +46,7 @@ export function migrate(d) {
     p.gems ??= p.demo ? 0 : CONFIG.startGems;
     p.frames ??= [];
     p.frame ??= '';
+    p.helpers = { rocket: 2, propeller: 2, light: 1, ...(p.helpers || {}) };
     p.boosters = { ...CONFIG.startBoosters, ...(p.boosters || {}) };
   }
   d.orders ??= [];
@@ -50,7 +55,15 @@ export function migrate(d) {
   d.punishLog ??= [];
   d.friends ??= [];
   d.wheel ??= { at: 0, spins: 0 };
-  d.settings = { music: true, sfx: true, vibration: true, notifications: false, lang: 'ar', ...(d.settings || {}) };
+  d.chats ??= { clan: [], friends: [] };
+  d.chats.clan ??= []; d.chats.friends ??= [];
+  d.coop ??= { date: '', used: 0 };
+  d.rescue ??= { level: 0, count: 0 };
+  d.settings = {
+    music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
+    quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
+    ...(d.settings || {}),
+  };
   d.overrides ??= { config: {}, sounds: {}, levels: {} };
   return d;
 }

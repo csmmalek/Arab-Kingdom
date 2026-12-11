@@ -243,3 +243,97 @@ h1,h2,h3{font-weight:800}
 .b-tray{opacity:1}
 .b-tray img{animation:trayGlisten 3.4s ease-in-out infinite}
 @keyframes trayGlisten{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.2) saturate(1.12)}}
+
+/* ===== الأوضاع والتفضيلات ===== */
+html[data-theme="royal"]{--deep:#2A1A05;--sapphire:#5B3A0E;--ice:#FBBF24;--sky:#FCD34D;--frost:#FEF3C7;--snow:#FFFBEB;--gold:#FFD75E;--amber:#B45309}
+html[data-theme="night"]{--deep:#0B0718;--sapphire:#241047;--ice:#A78BFA;--sky:#C4B5FD;--frost:#EDE9FE;--snow:#F5F3FF;--gold:#F0ABFC;--amber:#7E22CE}
+html[data-contrast="high"] .gem{filter:contrast(1.25) saturate(1.4) drop-shadow(0 0 3px #0B2545)}
+html[data-contrast="high"] .blocker img{filter:contrast(1.2) saturate(1.25)}
+html[data-quality="low"] .gem,html[data-quality="low"] .avatar-frame,html[data-quality="low"] .pack-art{filter:none!important}
+html[data-quality="low"] .dialog,html[data-quality="low"] .board-wrap{box-shadow:none!important}
+html[data-quality="low"] .screen::before{display:none}
+html[data-power="on"] .screen::before{display:none}
+html[data-power="on"] .confetti,html[data-power="on"] .shard{display:none}
+html[data-anim="off"] *{animation:none!important;transition-duration:.1s!important}
+html[data-anim="off"] .wheel{transition-duration:1.4s!important}
+html[data-anim="reduced"] .avatar-wrap.has-frame::before,
+html[data-anim="reduced"] .wheel-fab .wheel-art,
+html[data-anim="reduced"] .b-tray img,
+html[data-anim="reduced"] .frame-card .avatar-wrap::before,
+html[data-anim="reduced"] .screen::before{animation:none!important}
+html[data-anim="reduced"] .spin-btn,html[data-anim="reduced"] .shine{animation:none!important}
+
+.settings{display:flex;flex-direction:column;gap:6px}
+.settings h3{color:var(--gold);font-size:.86rem;text-align:start;margin-top:2px}
+.seg{display:flex;gap:3px;flex-wrap:wrap}
+.btn.seg-btn{min-height:26px;font-size:.66rem;padding:0 8px;border-width:6px 10px;border-image:url(../assets/buttons/pill.webp) 20 32 fill/6px 10px;opacity:.65}
+.btn.seg-btn.on{opacity:1;color:var(--gold);filter:brightness(1.2)}
+.settings .row{padding:5px 8px;margin-bottom:2px}
+
+/* ===== تجهيز المرحلة وقطع المساعدة ===== */
+.prep-level{text-align:center;color:var(--gold);font-weight:800;font-size:1.1rem}
+.prep-goals{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.prep-goal{display:flex;align-items:center;gap:4px;background:var(--frost);color:var(--deep);border:2px solid var(--gold);border-radius:10px;padding:1px 7px;font-size:.8rem;font-weight:800}
+.prep-goal .goal-ico{width:24px;height:24px;object-fit:contain}
+.helpers-row{display:flex;justify-content:center;gap:8px}
+.helper{position:relative;width:31%;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 3px 5px;border-radius:14px;border:2px solid var(--sky);background:linear-gradient(#134074,#0B2545)}
+.helper-art{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 5px #38BDF866)}
+.helper b{font-size:.66rem}
+.helper i{position:absolute;top:-6px;inset-inline-end:-4px;font-style:normal;font-size:.68rem;font-weight:800;background:var(--gold);color:var(--deep);border-radius:9px;min-width:18px;padding:0 4px}
+.helper.picked{border-color:var(--gold);box-shadow:0 0 12px #FBBF2477;transform:translateY(-2px)}
+.helper.empty{opacity:.45;filter:grayscale(.7)}
+.helper:active{transform:scale(.95)}
+
+/* ===== عند الخسارة ===== */
+.rescue{color:var(--gold);font-size:1rem;line-height:1.3}
+.rescue-pieces{display:flex;justify-content:center;gap:8px}
+.rescue-pieces img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 6px #FBBF2466)}
+.soon-note{color:#86EFAC;font-size:.95rem;text-align:center}
+
+/* ===== مساعدة صديق ===== */
+.friend-list{max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.friend-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:12px;border:2px solid #38BDF855;background:#13407455;text-align:start}
+.friend-row.picked{border-color:var(--gold);background:#134074aa;box-shadow:0 0 10px #FBBF2444}
+.friend-row>span{flex:1;min-width:0}
+.friend-row small{display:block;font-size:.66rem;opacity:.8}
+.friend-avatar{width:44px;height:44px}
+.pick{font-style:normal;color:var(--gold);font-weight:800}
+.coop-head{display:flex;flex-direction:column;gap:2px}
+.coop-head small{font-size:.7rem;opacity:.85}
+.coop-left{color:var(--gold);font-size:.8rem;font-weight:800}
+.ally-banner{grid-column:1/-1;display:flex;align-items:center;gap:6px;justify-content:center;font-size:.72rem;font-weight:800;color:var(--gold);padding:2px 0 4px}
+.ally-avatar{width:34px;height:34px}
+.ally-banner .live{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 8px #22C55E;animation:dotPulse 1.4s infinite}
+
+/* ===== الدردشة ===== */
+.lobby.chat main{overflow:hidden;display:flex;flex-direction:column;padding-bottom:4px}
+.screen.chat::before{display:none}
+.chat-body{flex:1;display:flex;flex-direction:column;min-height:0;gap:5px}
+.chat-tabs{margin-bottom:0}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:6px 2px;scroll-behavior:smooth}
+.msg{display:flex;gap:6px;align-items:flex-end;max-width:90%;align-self:flex-start}
+.msg-avatar{width:36px;height:36px}
+.msg.own{align-self:flex-end;flex-direction:row-reverse}
+.bubble{background:linear-gradient(#155A9A,#0B2545);border:1px solid #38BDF866;border-radius:14px 14px 14px 4px;padding:5px 10px 7px;text-align:start;box-shadow:0 3px 8px #0B254555}
+.msg.own .bubble{background:linear-gradient(#B45309,#7C2D12);border-color:#FBBF2488;border-radius:14px 14px 4px 14px}
+.msg-meta{display:flex;gap:8px;align-items:baseline;font-size:.6rem;opacity:.9}
+.msg-meta b{color:var(--gold);font-size:.68rem}
+.bubble p{font-size:.82rem;overflow-wrap:anywhere;line-height:1.35}
+.msg-sticker{width:86px;height:86px;object-fit:contain;display:block;margin:2px auto}
+.msg-heart{font-size:2rem;text-align:center;animation:framePulse 1.6s infinite}
+.chat-empty{margin:auto;text-align:center;display:flex;flex-direction:column;gap:3px;opacity:.9}
+.chat-empty b{color:var(--gold)}
+.chat-empty small{font-size:.72rem}
+.stickers{display:none;grid-template-columns:repeat(6,1fr);gap:4px;max-height:148px;overflow-y:auto;background:#0B2545cc;border:2px solid var(--sky);border-radius:12px;padding:5px}
+.stickers.open{display:grid}
+.sticker{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;background:#FFFFFF08}
+.sticker img{width:100%;height:100%;object-fit:contain}
+.sticker:active{transform:scale(.88)}
+.chat-composer{display:flex;gap:4px;align-items:center;padding:2px 0 4px}
+.chat-input{flex:1;min-width:0;padding:9px 12px;border-radius:18px;border:2px solid var(--sky);background:var(--deep)}
+.chat-tool{width:40px;height:40px;flex:none;border-radius:50%;background:#134074;border:2px solid var(--sky);font-size:1rem;display:grid;place-items:center;line-height:1}
+.chat-tool.send{background:linear-gradient(#FBBF24,#D97706);color:#0B2545;border-color:#FDE68A}
+.chat-tool.heart{color:#F43F5E;font-size:1.1rem}
+.chat-tool:active{transform:scale(.9)}
+.clan-actions{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.clan-actions .btn{flex:1}

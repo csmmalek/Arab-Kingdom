@@ -4,10 +4,14 @@ import { db, save, me, refreshLives, pendingOrders, openReports } from './store.
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
-import { startLevel } from './game-view.js';
+import { startLevel, goalArt } from './game-view.js';
+import { generateLevel } from '../core/levels.js';
+import { chatBody } from './chat.js';
+import { openCoop, coopLeft } from './coop.js';
 import { FRAMES, FRAME_MAP } from '../config/frames.js';
 import { PACKS, usd } from '../core/pricing.js';
 import { FREE_MS } from '../core/wheel.js';
+import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
 import { createOrder } from './store.js';
@@ -48,26 +52,70 @@ function topbar() {
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
+function navIcon(k) { return k === 'chat' ? 'nav_icons/chat.svg' : `nav_icons/${k}`; }
 function navbar() {
-  const items = [['shop', CONFIG.flags.shop], ['home', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
+  const items = [['shop', CONFIG.flags.shop], ['home', true], ['chat', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
   return el('nav', { class: 'navbar' }, items.filter(([, on]) => on).map(([k]) =>
-    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click'); go(k); } }, img(`nav_icons/${k}`, '', t(k)), el('span', {}, t(k)))));
+    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click'); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
 }
 export function go(name = tab) {
   tab = name;
   closeAll();
-  const body = { home, shop, leaders, clans }[tab]();
+  const body = { home, shop, chat, leaders, clans }[tab]();
   stage().replaceChildren(el('section', { class: `screen lobby ${tab}` }, topbar(), el('main', {}, body), navbar()));
 }
+function chat() { return [chatBody(() => go('chat'))]; }
 setInterval(() => {
   const n = document.getElementById('lives');
   if (n) { const p = me(), timer = refreshLives(p); n.textContent = timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`; }
 }, 1000);
 
+const HELPERS = [
+  { key: 'rocket', piece: 'rocketH', art: 'match3_gems/rocket' },
+  { key: 'propeller', piece: 'propeller', art: 'boosters/propeller' },
+  { key: 'light', piece: 'light', art: 'match3_gems/lightball' },
+];
+const helperName = { rocket: 'rocketPiece', propeller: 'propeller', light: 'lightball' };
+
+function preGame(n) {
+  const p = me();
+  const level = generateLevel(n, db.overrides.levels?.[n]);
+  const picked = new Set();
+  const start = () => {
+    const pieces = [];
+    for (const h of HELPERS) if (picked.has(h.key) && (p.helpers?.[h.key] || 0) > 0) { p.helpers[h.key] -= 1; pieces.push(h.piece); }
+    save();
+    play(n, { skipPrep: true, startPieces: pieces });
+  };
+  const cards = HELPERS.map((h) => {
+    const have = p.helpers?.[h.key] || 0;
+    const card = el('button', { class: `helper ${have ? '' : 'empty'}`, type: 'button', 'aria-label': t(helperName[h.key]),
+      onclick: () => {
+        if (!have) return toast(t('noHelpers'));
+        if (picked.has(h.key)) picked.delete(h.key); else picked.add(h.key);
+        card.classList.toggle('picked', picked.has(h.key));
+        sound.play('click');
+      } },
+      img(h.art, 'helper-art', t(helperName[h.key])), el('b', {}, t(helperName[h.key])), el('i', {}, String(have)));
+    return card;
+  });
+  modal(t('prepare'), [
+    el('div', { class: 'prep-level' }, `${t('level')} ${n}`),
+    el('div', { class: 'prep-goals' }, level.goals.map((g) => el('div', { class: 'prep-goal' }, img(goalArt(g.type), 'goal-ico'), el('b', {}, String(g.count))))),
+    el('h3', { class: 'section-title' }, `🧩 ${t('helpers')}`),
+    el('div', { class: 'helpers-row' }, cards),
+    el('small', { class: 'note' }, t('helperNote')),
+    btn(t('start'), start, 'gold'),
+    btn(`🤝 ${t('coop')} · ${coopLeft()}/5`, () => { closeAll(); openCoop(n); }, 'blue'),
+    btn(t('cancel'), () => closeAll(), 'blue small'),
+  ]);
+}
+
 export function play(n, opts = {}) {
   const p = me();
   refreshLives(p);
-  if (!opts.test && p.lives <= 0) { toast(t('noLives')); return go('shop'); }
+  if (!opts.test && !opts.free && p.lives <= 0) { toast(t('noLives')); return go('shop'); }
+  if (!opts.test && !opts.skipPrep) return preGame(n);
   closeAll();
   stage().replaceChildren(startLevel(n, { ...opts, onExit: (next) => (next ? play(next, opts) : go('home')) }));
 }
@@ -87,7 +135,7 @@ function home() {
       btn(img('ui_icons/gift', '', t('gift')), () => modal(t('gift'), [img('ui_icons/gift', 'hero'),
         db.claimedGift === today ? el('p', {}, t('claimed')) : btn(`${t('claim')} 🪙 100`, () => { p.coins += 100; db.claimedGift = today; save(); go(); }, 'gold')]), 'round', { 'aria-label': t('gift') }),
       btn([el('b', {}, t('play')), el('small', {}, `${t('level')} ${p.level}`)], () => play(p.level), 'big play'),
-      btn(img('ui_icons/trophy', '', t('quests')), () => modal(t('quests'), [[10, 25, 50, 100, 250].map((g) => el('div', { class: 'row' }, el('span', {}, `${t('level')} ${g}`), el('b', {}, p.level > g || (g === 250 && p.level === 250) ? '✓' : `${Math.min(p.level, g)}/${g}`)))]), 'round', { 'aria-label': t('quests') })),
+      btn(img('ui_icons/trophy', '', t('quests')), () => modal(t('quests'), [[10, 25, 50, 100, 250, 500].map((g) => el('div', { class: 'row' }, el('span', {}, `${t('level')} ${g}`), el('b', {}, p.level > g || (g === 500 && p.level === 500) ? '✓' : `${Math.min(p.level, g)}/${g}`)))]), 'round', { 'aria-label': t('quests') })),
   ];
 }
 
@@ -199,7 +247,15 @@ function clans() {
   let body;
   if (clanTab === 'myTeam') {
     const members = (clan?.members || []).map(byId).filter(Boolean).sort((a, b) => b.helped - a.helped);
-    body = clan ? [el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${members.length}/50 · ${t('score')}: ${num(clan.score)}`)),
+    body = clan ? [
+      el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${members.length}/50 · ${t('score')}: ${num(clan.score)}`)),
+      el('div', { class: 'clan-actions' },
+        btn(`➕ ${t('invite')}`, () => {
+          const cand = db.players.find((x) => !clan.members.includes(x.id));
+          if (!cand) return toast(t('noInvite'));
+          clan.members.push(cand.id); save(); toast(`✓ ${cand.name}`); go('clans');
+        }, 'gold small'),
+        btn(`🚪 ${t('leaveClan')}`, () => { clan.joined = false; clan.members = clan.members.filter((id) => id !== db.meId); save(); go('clans'); }, 'blue small')),
       members.map((m, i) => memberRow(m, i, m.id === db.meId ? null : sendLife(m)))] : el('p', { class: 'note' }, t('search'));
   } else if (clanTab === 'friends') {
     body = db.players.filter((x) => x.id !== db.meId).map((x, i) => memberRow(x, i,
@@ -230,16 +286,52 @@ function leaders() {
   ];
 }
 
+const OPT = {
+  quality: [['low', 'low'], ['medium', 'medium'], ['high', 'high']],
+  anim: [['off', 'off'], ['reduced', 'reduced'], ['full', 'full']],
+  fps: [[30, '30'], [60, '60']],
+  theme: [['ice', 'themeIce'], ['royal', 'themeRoyal'], ['night', 'themeNight']],
+};
+
 export function openSettings() {
   const s = db.settings, p = me();
+  const body = el('div', { class: 'settings' });
+  const line = (label, control) => el('div', { class: 'row' }, el('span', {}, label), control);
+  const rebuild = () => body.replaceChildren(...sections());
+
   const toggle = (k) => {
-    const b = btn(s[k] ? 'ON' : 'OFF', () => { s[k] = !s[k]; save(); sound.syncMusic(); if (k === 'music') refreshMusicBtn(); b.textContent = s[k] ? 'ON' : 'OFF'; b.classList.toggle('on', s[k]); }, `toggle ${s[k] ? 'on' : ''}`, { 'aria-label': t(k) });
-    return el('div', { class: 'row' }, el('span', {}, t(k)), b);
+    const b = btn(s[k] ? 'ON' : 'OFF', () => {
+      s[k] = !s[k]; save(); sound.syncMusic();
+      if (k === 'music') refreshMusicBtn();
+      if (k === 'power' || k === 'contrast') { setPref(k, s[k]); rebuild(); return; }
+      b.textContent = s[k] ? 'ON' : 'OFF'; b.classList.toggle('on', s[k]);
+    }, `toggle ${s[k] ? 'on' : ''}`, { 'aria-label': t(k) });
+    return b;
   };
-  const inGame = !!document.querySelector('.screen.game');
-  const m = modal(t('settings'), [
-    ['music', 'sfx', 'vibration', 'notifications'].map(toggle),
-    !inGame && btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
+  const seg = (key) => {
+    const wrap = el('div', { class: 'seg' });
+    const paint = () => OPT[key].forEach(([v], i) => wrap.children[i].classList.toggle('on', String(db.settings[key]) === String(v)));
+    OPT[key].forEach(([v, label]) => wrap.append(btn(t(label), () => { setPref(key, v); paint(); if (key === 'theme') go(); }, 'seg-btn', { 'aria-label': t(key) })));
+    paint();
+    return wrap;
+  };
+
+  const sections = () => [
+    el('h3', {}, `🔊 ${t('audio')}`),
+    line(t('music'), toggle('music')),
+    line(t('sfx'), toggle('sfx')),
+    line(t('vibration'), toggle('vibration')),
+    el('h3', {}, `🎛 ${t('display')}`),
+    line(t('quality'), seg('quality')),
+    line(t('animations'), seg('anim')),
+    line(t('fps'), seg('fps')),
+    line(t('theme'), seg('theme')),
+    line(t('contrast'), toggle('contrast')),
+    line(t('powerSave'), toggle('power')),
+    el('h3', {}, `🔔 ${t('notifications')}`),
+    line(t('notifications'), toggle('notifications')),
+    el('small', { class: 'note' }, t('prefsNote')),
+    btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
     btn(t('support'), () => {
       const area = el('textarea', { class: 'field', rows: 3, 'aria-label': t('reason') });
       const f = modal(t('reason'), [area, btn(t('send'), () => { if (!area.value.trim()) return; db.reports.push({ id: 'R-' + Date.now().toString(36), from: p.id, reason: area.value.trim().slice(0, 500), status: 'open', at: Date.now() }); save(); f.close(); toast('✓'); }, 'gold')]);
@@ -251,7 +343,11 @@ export function openSettings() {
     // لا يوجد أي أثر للوحة المطور لغير حساب المطور بعد تحققه
     dev && p.email === DEV_ACCOUNT.email && btn(`🛠 Admin${pendingOrders() + openReports() ? ` · ${pendingOrders() + openReports()}` : ''}`, async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'),
     el('small', { class: 'note' }, `v${CONFIG.version}`),
-  ]);
+  ];
+
+  rebuild();
+  const m = modal(t('settings'), body);
+  return m;
 }
 
 async function sha256(text) {

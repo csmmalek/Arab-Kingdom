@@ -108,6 +108,15 @@ export class Game {
     return out;
   }
 
+  /** يضيف قطعاً خاصة جاهزة على اللوحة (قطع المساعدة) */
+  addSpecials(list = []) {
+    if (!list.length) return 0;
+    const free = this.cells.filter((c) => c.piece && !c.piece.special && !c.over && !c.block);
+    const picked = this.rng.shuffle(free).slice(0, list.length);
+    picked.forEach((c, k) => { c.piece.special = list[k]; });
+    return picked.length;
+  }
+
   // ---------- اللقطات للعرض ----------
   snap(fx = [], kind = 'state') {
     this.frames.push({

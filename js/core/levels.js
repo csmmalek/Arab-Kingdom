@@ -1,9 +1,9 @@
-// مولّد المراحل 1..250 (حتمي: نفس الرقم يعطي نفس المرحلة)
+// مولّد المراحل 1..500 (حتمي: نفس الرقم يعطي نفس المرحلة)
 import { BLOCKERS, COLORS } from './defs.js';
 import { makeRng } from './rng.js';
 import { MOVES } from './moves-table.js';
 
-export const TOTAL_LEVELS = 250;
+export const TOTAL_LEVELS = 500;
 
 const SHAPES = [
   [],
@@ -17,7 +17,9 @@ const SHAPES = [
 export function generateLevel(n, override) {
   n = Math.max(1, Math.min(TOTAL_LEVELS, Math.floor(n) || 1));
   const rng = makeRng(n * 7919 + 13);
-  const colors = COLORS.slice(0, n <= 8 ? 4 : 5);
+  // 4 ألوان أساسية في أغلب المراحل، والخامس يظهر في المراحل الأصعب فقط
+  const five = n >= 420 || (n >= 80 && n % 10 === 0);
+  const colors = COLORS.slice(0, five ? 5 : 4);
   const voids = n <= 5 ? [] : SHAPES[rng.int(SHAPES.length)];
   const used = new Set(voids.map(([r, c]) => `${r},${c}`));
   const blockers = [];
@@ -25,7 +27,7 @@ export function generateLevel(n, override) {
   const types = Object.keys(BLOCKERS).filter((t) => BLOCKERS[t].from <= n);
   // العائق الجديد يظهر دائماً في أولى مراحله، ثم يختلط بالقديم
   const fresh = [...types].reverse().find((t) => n - BLOCKERS[t].from < 5);
-  const mix = n < 26 ? 1 : n < 80 ? 2 : n < 150 ? 2 + rng.int(2) : 3;
+  const mix = n < 40 ? 1 : n < 120 ? 2 : n < 270 ? 2 + rng.int(2) : 3;
   const chosen = fresh ? [fresh] : [];
   for (const t of rng.shuffle([...types])) {
     if (chosen.length >= mix) break;
@@ -33,7 +35,7 @@ export function generateLevel(n, override) {
   }
   if (n <= 2) chosen.length = 0;
 
-  const ramp = Math.min(1, n / TOTAL_LEVELS);
+  const ramp = Math.min(1, n / 350);
   const take = (r, c) => { used.add(`${r},${c}`); };
   const free = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8 && !used.has(`${r},${c}`);
 
