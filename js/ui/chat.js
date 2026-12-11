@@ -16,6 +16,21 @@ let channel = 'clan';
 let dmTargetUid = '';
 let stickerOpen = false;
 let unsubChat = null;
+let lastChatUid = null;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('firebase:auth', (e) => {
+    const nextUid = e.detail?.user?.uid || null;
+    if (!nextUid || nextUid !== lastChatUid) {
+      if (unsubChat) {
+        try { unsubChat(); } catch { /* ignore */ }
+        unsubChat = null;
+      }
+      dmTargetUid = '';
+    }
+    lastChatUid = nextUid;
+  });
+}
 
 const hhmm = (v) => {
   if (!v) return '';

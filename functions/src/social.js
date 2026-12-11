@@ -1,17 +1,25 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isValidId } from './catalog.js';
-import { requireAuth, assertNotBanned, serverTimestamp } from './db.js';
+import { requireAuth, assertNotBanned, enforceRateLimit, serverTimestamp } from './db.js';
 
 function requestDocId(fromUid, toUid) {
   return `${fromUid}__${toUid}`;
 }
 
-export async function sendFriendRequest(db, auth, data = {}) {
+export async function sendFriendRequest(db, auth, data = {}, { nowMs = Date.now(), skipRateLimit = false } = {}) {
   const uid = requireAuth(auth);
   const targetUid = String(data.targetUid || '');
   if (!isValidId(targetUid) || targetUid === uid) {
     throw new HttpsError('invalid-argument', 'Valid targetUid is required.');
   }
+
+  await enforceRateLimit(db, uid, 'sendFriendRequest', {
+    windowMs: 60_000,
+    maxCalls: 15,
+    minIntervalMs: 500,
+    nowMs,
+    skipRateLimit,
+  });
 
   return db.runTransaction(async (tx) => {
     const [meSnap, targetSnap, blockedByTarget, blockedByMe, existingFriend, forwardReq, reverseReq] = await Promise.all([

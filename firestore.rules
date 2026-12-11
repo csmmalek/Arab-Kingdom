@@ -198,6 +198,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /level_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /rate_limits/{key} {
+      allow read, write: if false;
+    }
+
     match /idempotency/{key} {
       allow read, write: if false;
     }

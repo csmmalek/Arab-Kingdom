@@ -10,7 +10,7 @@ import { awardEventPoints } from './events.js';
 import { maxParticles, animOn } from './prefs.js';
 import { openAccount } from './account.js';
 import { getFirebaseState } from '../firebase/client.js';
-import { buyBooster as buyBoosterServer, recordLevelResult, consumeInGameItem } from '../firebase/economy.js';
+import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelResult, consumeInGameItem } from '../firebase/economy.js';
 import { newRequestId } from '../firebase/validators.js';
 import { friendlyFirebaseError } from '../firebase/errors.js';
 
@@ -166,6 +166,26 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
   const winReqId = newRequestId('win');
   const lifeReqId = newRequestId('life');
+  let levelSessionId = '';
+  let levelSessionPromise = null;
+
+  function ensureLevelSession() {
+    if (test || levelSessionId || levelSessionPromise) return levelSessionPromise;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return null;
+    levelSessionPromise = startLevelSessionServer(n)
+      .then((res) => {
+        levelSessionId = res?.sessionId || '';
+        return levelSessionId;
+      })
+      .catch((err) => {
+        toast(friendlyFirebaseError(err, db.settings.lang));
+        return '';
+      });
+    return levelSessionPromise;
+  }
+
+  ensureLevelSession();
 
   function takeLife() {
     if (started || test || free) return;
@@ -297,7 +317,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         save();
         const fb = getFirebaseState();
         if (fb.configured && fb.user) {
-          recordLevelResult({ level: n, won: true, stars, movesLeft: game.moves }, winReqId)
+          Promise.resolve(levelSessionId || ensureLevelSession())
+            .then((sessionId) => {
+              if (!sessionId) throw new Error('Level session unavailable.');
+              return recordLevelResult({ level: n, won: true, stars, movesLeft: game.moves, sessionId }, winReqId);
+            })
             .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
             .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
         }

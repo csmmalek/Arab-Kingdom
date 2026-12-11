@@ -12,11 +12,23 @@ import {
   WHEEL_FULL_LIVES_COINS,
   WHEEL_PRIZES,
   CHESTS,
+  LEVEL_SESSION_TTL_MS,
+  LEVEL_MIN_WIN_MS,
+  getLevelMaxMoves,
+  isValidId,
   pickWeighted,
   sanitizeName,
   computeRegeneratedLives,
 } from './catalog.js';
-import { requireAuth, requireRequestId, runIdempotentTx, makeTxRecord, serverTimestamp, assertNotBanned } from './db.js';
+import {
+  requireAuth,
+  requireRequestId,
+  runIdempotentTx,
+  enforceRateLimit,
+  makeTxRecord,
+  serverTimestamp,
+  assertNotBanned,
+} from './db.js';
 
 function randomFloat() {
   return crypto.randomInt(0, 1_000_000_000) / 1_000_000_000;
@@ -455,81 +467,209 @@ export async function openChest(db, auth, data = {}, { nowMs = Date.now(), rand 
   });
 }
 
-export async function recordLevelResult(db, auth, data = {}, { nowMs = Date.now() } = {}) {
+export async function startLevelSession(db, auth, data = {}, { nowMs = Date.now(), skipRateLimit = false } = {}) {
   const uid = requireAuth(auth);
-  const requestId = requireRequestId(data);
   const levelNum = Math.trunc(Number(data.level));
-  const won = data.won === true;
-  const stars = won ? Math.max(1, Math.min(3, Math.trunc(Number(data.stars) || 1))) : 0;
-  const movesLeft = won ? Math.max(0, Math.min(60, Math.trunc(Number(data.movesLeft) || 0))) : 0;
-
   if (!Number.isInteger(levelNum) || levelNum < 1 || levelNum > 500) {
     throw new HttpsError('invalid-argument', 'Invalid level number.');
   }
 
-  return runIdempotentTx(db, uid, 'recordLevelResult', requestId, async ({ tx, userRef, user }) => {
-    const regen = computeRegeneratedLives(user, nowMs);
-    let nextLives = regen.lives;
-    let nextLifeAt = regen.lifeAt;
-    let nextCoins = user.coins || 0;
-    let nextStars = user.stars || 0;
-    let nextLevel = user.level || 1;
-    let earnedCoins = 0;
+  await enforceRateLimit(db, uid, 'startLevelSession', {
+    windowMs: 60_000,
+    maxCalls: 25,
+    minIntervalMs: 500,
+    nowMs,
+    skipRateLimit,
+  });
 
-    if (levelNum > nextLevel + 1) {
+  const maxMoves = getLevelMaxMoves(levelNum);
+  const expiresAtMs = nowMs + LEVEL_SESSION_TTL_MS;
+
+  return db.runTransaction(async (tx) => {
+    const userRef = db.doc(`users/${uid}`);
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) {
+      throw new HttpsError('failed-precondition', 'Player profile not initialized.');
+    }
+    const user = userSnap.data();
+    assertNotBanned(user, nowMs);
+
+    const unlockedLevel = Math.max(1, Math.trunc(Number(user.level || 1)));
+    if (levelNum > unlockedLevel) {
       throw new HttpsError('failed-precondition', 'Cannot skip locked levels.');
     }
 
-    if (won) {
-      earnedCoins = GAME_DEFAULTS.winCoins + movesLeft * 5;
-      nextCoins += earnedCoins;
-      nextStars += stars;
-      if (levelNum >= nextLevel) {
-        nextLevel = Math.min(500, levelNum + 1);
-      }
-      nextLives = Math.min(GAME_DEFAULTS.maxLives, nextLives + 1);
-      if (nextLives >= GAME_DEFAULTS.maxLives) nextLifeAt = 0;
-    } else if (data.lostLife === true && nextLives > 0) {
-      nextLives -= 1;
-      if (!nextLifeAt) nextLifeAt = nowMs + GAME_DEFAULTS.lifeMinutes * 60000;
-    }
-
-    const updated = {
-      ...user,
-      coins: nextCoins,
-      stars: nextStars,
-      level: nextLevel,
-      lives: nextLives,
-      lifeAt: nextLifeAt,
-    };
-
-    tx.update(userRef, {
-      coins: nextCoins,
-      stars: nextStars,
-      level: nextLevel,
-      lives: nextLives,
-      lifeAt: nextLifeAt,
+    const sessionRef = db.collection('level_sessions').doc();
+    tx.set(sessionRef, {
+      uid,
+      level: levelNum,
+      maxMoves,
+      status: 'active',
+      won: null,
+      stars: 0,
+      movesLeft: 0,
+      earnedCoins: 0,
+      settledRequestId: '',
+      createdAtMs: nowMs,
+      expiresAtMs,
+      settledAtMs: 0,
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
 
-    if (won) {
-      const txRef = db.collection('transactions').doc();
-      tx.set(
-        txRef,
-        makeTxRecord({
-          uid,
-          type: 'level_win',
-          deltaCoins: earnedCoins,
-          deltaGems: 0,
-          refId: `level-${levelNum}`,
-          requestId,
-          summary: `Won level ${levelNum} (${stars} stars)`,
-        }),
-      );
-    }
-
-    return { response: { ok: true, earnedCoins, wallet: walletView(updated) } };
+    return {
+      ok: true,
+      sessionId: sessionRef.id,
+      level: levelNum,
+      maxMoves,
+      expiresAtMs,
+    };
   });
+}
+
+export async function recordLevelResult(
+  db,
+  auth,
+  data = {},
+  { nowMs = Date.now(), minDurationMs = LEVEL_MIN_WIN_MS, skipRateLimit = false } = {},
+) {
+  const uid = requireAuth(auth);
+  const requestId = requireRequestId(data);
+  const sessionId = String(data.sessionId || '');
+  const levelNum = Math.trunc(Number(data.level));
+  const won = data.won === true;
+
+  if (!isValidId(sessionId)) {
+    throw new HttpsError('invalid-argument', 'Valid level sessionId is required.');
+  }
+  if (!Number.isInteger(levelNum) || levelNum < 1 || levelNum > 500) {
+    throw new HttpsError('invalid-argument', 'Invalid level number.');
+  }
+
+  return runIdempotentTx(
+    db,
+    uid,
+    'recordLevelResult',
+    requestId,
+    async ({ tx, userRef, user }) => {
+      const sessionRef = db.doc(`level_sessions/${sessionId}`);
+      const sessionSnap = await tx.get(sessionRef);
+      if (!sessionSnap.exists) {
+        throw new HttpsError('not-found', 'Level session not found.');
+      }
+      const session = sessionSnap.data();
+      if (session.uid !== uid) {
+        throw new HttpsError('permission-denied', 'Level session does not belong to player.');
+      }
+      if (Number(session.level) !== levelNum) {
+        throw new HttpsError('invalid-argument', 'Level session mismatch.');
+      }
+      if (session.status !== 'active') {
+        throw new HttpsError('failed-precondition', 'Level session already settled.');
+      }
+      if (Number(session.expiresAtMs || 0) > 0 && nowMs > Number(session.expiresAtMs)) {
+        throw new HttpsError('failed-precondition', 'Level session expired.');
+      }
+
+      const currentUnlocked = Math.max(1, Math.trunc(Number(user.level || 1)));
+      if (levelNum > currentUnlocked) {
+        throw new HttpsError('failed-precondition', 'Cannot skip locked levels.');
+      }
+
+      const maxMoves = Number(session.maxMoves || getLevelMaxMoves(levelNum));
+      let movesLeft = 0;
+      let stars = 0;
+      if (won) {
+        const createdAtMs = Number(session.createdAtMs || 0);
+        if (createdAtMs > 0 && nowMs - createdAtMs < minDurationMs) {
+          throw new HttpsError('failed-precondition', 'Level session completed too quickly.');
+        }
+        const rawMoves = Number(data.movesLeft ?? 0);
+        movesLeft = Math.trunc(rawMoves);
+        if (!Number.isFinite(rawMoves) || movesLeft < 0 || movesLeft > maxMoves) {
+          throw new HttpsError('invalid-argument', 'Invalid movesLeft for level.');
+        }
+        stars = movesLeft >= maxMoves * 0.3 ? 3 : movesLeft >= maxMoves * 0.1 ? 2 : 1;
+      }
+
+      const regen = computeRegeneratedLives(user, nowMs);
+      let nextLives = regen.lives;
+      let nextLifeAt = regen.lifeAt;
+      let nextCoins = user.coins || 0;
+      let nextStars = user.stars || 0;
+      let nextLevel = currentUnlocked;
+      let earnedCoins = 0;
+
+      if (won) {
+        earnedCoins = GAME_DEFAULTS.winCoins + movesLeft * 5;
+        nextCoins += earnedCoins;
+        nextStars += stars;
+        if (levelNum === nextLevel) {
+          nextLevel = Math.min(500, nextLevel + 1);
+        }
+        nextLives = Math.min(GAME_DEFAULTS.maxLives, nextLives + 1);
+        if (nextLives >= GAME_DEFAULTS.maxLives) nextLifeAt = 0;
+      } else if (data.lostLife === true && nextLives > 0) {
+        nextLives -= 1;
+        if (!nextLifeAt) nextLifeAt = nowMs + GAME_DEFAULTS.lifeMinutes * 60000;
+      }
+
+      const updated = {
+        ...user,
+        coins: nextCoins,
+        stars: nextStars,
+        level: nextLevel,
+        lives: nextLives,
+        lifeAt: nextLifeAt,
+      };
+
+      tx.update(sessionRef, {
+        status: 'settled',
+        won,
+        stars,
+        movesLeft,
+        earnedCoins,
+        settledRequestId: requestId,
+        settledAtMs: nowMs,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.update(userRef, {
+        coins: nextCoins,
+        stars: nextStars,
+        level: nextLevel,
+        lives: nextLives,
+        lifeAt: nextLifeAt,
+        updatedAt: serverTimestamp(),
+      });
+
+      if (won) {
+        const txRef = db.collection('transactions').doc();
+        tx.set(
+          txRef,
+          makeTxRecord({
+            uid,
+            type: 'level_win',
+            deltaCoins: earnedCoins,
+            deltaGems: 0,
+            refId: `level-${levelNum}`,
+            requestId,
+            summary: `Won level ${levelNum} (${stars} stars)`,
+          }),
+        );
+      }
+
+      return { response: { ok: true, sessionId, stars, earnedCoins, wallet: walletView(updated) } };
+    },
+    skipRateLimit
+      ? null
+      : {
+          windowMs: 60_000,
+          maxCalls: 20,
+          minIntervalMs: 1500,
+          nowMs,
+        },
+  );
 }
 
 export async function consumeInGameItem(db, auth, data = {}) {

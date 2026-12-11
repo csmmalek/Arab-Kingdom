@@ -75,6 +75,20 @@ export function friendlyFirebaseError(err, lang = 'ar') {
   if (raw.includes('Not enough coins')) {
     return ar ? 'العملات لا تكفي' : 'Not enough coins';
   }
+  if (raw.includes('capacitor-google-native-plugin-required')) {
+    return ar
+      ? 'تسجيل Google داخل تطبيق Android يتطلب تفعيل إضافة Capacitor Native وSHA-1؛ استخدم البريد أو حساب الضيف حالياً'
+      : 'Google Sign-In inside Android APK requires native Capacitor auth plugin and SHA-1 setup; use email or guest for now';
+  }
+  if (raw.includes('resource-exhausted') || raw.includes('Rate limit')) {
+    return ar ? 'طلبات كثيرة جداً، انتظر لحظة ثم أعد المحاولة' : 'Too many requests; please slow down';
+  }
+  if (raw.includes('Level session already settled') || raw.includes('Level session expired')) {
+    return ar ? 'انتهت صلاحية جلسة المرحلة أو سُوّيت مسبقاً' : 'Level session expired or already settled';
+  }
+  if (raw.includes('Cannot skip locked levels')) {
+    return ar ? 'لا يمكن تخطي المراحل المغلقة' : 'Cannot skip locked levels';
+  }
   if (raw.includes('banned')) {
     return ar ? 'هذا الحساب محظور' : 'This account is banned';
   }

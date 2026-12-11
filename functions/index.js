@@ -16,6 +16,7 @@ export const buyBooster = wrap(economy.buyBooster);
 export const buyFrame = wrap(economy.buyFrame);
 export const spinWheel = wrap(economy.spinWheel);
 export const openChest = wrap(economy.openChest);
+export const startLevelSession = wrap(economy.startLevelSession);
 export const recordLevelResult = wrap(economy.recordLevelResult);
 export const consumeInGameItem = wrap(economy.consumeInGameItem);
 

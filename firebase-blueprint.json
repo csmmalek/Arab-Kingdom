@@ -615,6 +615,38 @@
           "format": "date-time"
         }
       }
+    },
+    "LevelSession": {
+      "title": "LevelSession",
+      "description": "Server-issued single-settlement level attempt bound to a player and unlocked level.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "level": { "type": "integer" },
+        "maxMoves": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "settled"] },
+        "won": { "type": "boolean" },
+        "stars": { "type": "integer" },
+        "movesLeft": { "type": "integer" },
+        "earnedCoins": { "type": "integer" },
+        "createdAtMs": { "type": "integer" },
+        "expiresAtMs": { "type": "integer" },
+        "settledAtMs": { "type": "integer" }
+      },
+      "required": ["uid", "level", "maxMoves", "status", "createdAtMs", "expiresAtMs"]
+    },
+    "RateLimitRecord": {
+      "title": "RateLimitRecord",
+      "description": "Server-only sliding window rate limit counter per user and action.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 48 },
+        "windowStartMs": { "type": "integer" },
+        "count": { "type": "integer" },
+        "lastAtMs": { "type": "integer" }
+      },
+      "required": ["uid", "action", "windowStartMs", "count", "lastAtMs"]
     }
   },
   "firestore": {
@@ -689,6 +721,14 @@
     "/idempotency/{key}": {
       "schema": { "$ref": "#/entities/IdempotencyRecord" },
       "description": "Server-only idempotency keys."
+    },
+    "/level_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LevelSession" },
+      "description": "Server-issued single-use level sessions."
+    },
+    "/rate_limits/{key}": {
+      "schema": { "$ref": "#/entities/RateLimitRecord" },
+      "description": "Server-only per-user action rate limits."
     }
   }
 }

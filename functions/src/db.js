@@ -56,12 +56,48 @@ export function requireRequestId(data) {
   return requestId;
 }
 
-export async function runIdempotentTx(db, uid, action, requestId, handler) {
+export function evaluateRateLimit(prevData, { windowMs = 60_000, maxCalls = 20, minIntervalMs = 0, nowMs = Date.now() } = {}) {
+  const prev = prevData || {};
+  const lastAtMs = Number(prev.lastAtMs || 0);
+  if (minIntervalMs > 0 && lastAtMs > 0 && nowMs - lastAtMs < minIntervalMs) {
+    throw new HttpsError('resource-exhausted', 'Rate limit exceeded. Please slow down.');
+  }
+  const windowStartMs = Number(prev.windowStartMs || 0);
+  const inWindow = windowStartMs > 0 && nowMs - windowStartMs < windowMs;
+  const count = inWindow ? Number(prev.count || 0) : 0;
+  if (count >= maxCalls) {
+    throw new HttpsError('resource-exhausted', 'Rate limit exceeded. Please slow down.');
+  }
+  return {
+    windowStartMs: inWindow ? windowStartMs : nowMs,
+    count: count + 1,
+    lastAtMs: nowMs,
+  };
+}
+
+export async function enforceRateLimit(db, uid, action, opts = {}) {
+  if (opts.skipRateLimit) return;
+  if (!isValidId(uid)) throw new HttpsError('unauthenticated', 'Invalid user ID.');
+  const rateRef = db.doc(`rate_limits/${uid}_${action}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(rateRef);
+    const next = evaluateRateLimit(snap.exists ? snap.data() : null, opts);
+    tx.set(rateRef, {
+      uid,
+      action,
+      ...next,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function runIdempotentTx(db, uid, action, requestId, handler, rateLimitOpts = null) {
   if (!isValidId(uid)) throw new HttpsError('unauthenticated', 'Invalid user ID.');
   if (!isValidRequestId(requestId)) throw new HttpsError('invalid-argument', 'Invalid requestId.');
 
   const idemRef = db.doc(`idempotency/${uid}_${action}_${requestId}`);
   const userRef = db.doc(`users/${uid}`);
+  const rateRef = rateLimitOpts && !rateLimitOpts.skipRateLimit ? db.doc(`rate_limits/${uid}_${action}`) : null;
 
   return db.runTransaction(async (tx) => {
     const idemSnap = await tx.get(idemRef);
@@ -73,7 +109,10 @@ export async function runIdempotentTx(db, uid, action, requestId, handler) {
       throw new HttpsError('already-exists', 'Duplicate request.');
     }
 
-    const userSnap = await tx.get(userRef);
+    const [userSnap, rateSnap] = await Promise.all([
+      tx.get(userRef),
+      rateRef ? tx.get(rateRef) : Promise.resolve(null),
+    ]);
     if (!userSnap.exists) {
       throw new HttpsError('failed-precondition', 'Player profile not initialized.');
     }
@@ -81,7 +120,20 @@ export async function runIdempotentTx(db, uid, action, requestId, handler) {
     const user = userSnap.data();
     assertNotBanned(user);
 
+    let nextRate = null;
+    if (rateRef) {
+      nextRate = evaluateRateLimit(rateSnap?.exists ? rateSnap.data() : null, rateLimitOpts);
+    }
+
     const outcome = await handler({ tx, userRef, user, idemRef });
+    if (rateRef && nextRate) {
+      tx.set(rateRef, {
+        uid,
+        action,
+        ...nextRate,
+        updatedAt: serverTimestamp(),
+      });
+    }
     tx.set(idemRef, {
       uid,
       action,

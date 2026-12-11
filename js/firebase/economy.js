@@ -23,8 +23,15 @@ export async function openChestServer(chestType = 'daily_gift', requestId = newR
   return callFunction('openChest', { chestType, requestId });
 }
 
-export async function recordLevelResult({ level, won, stars = 0, movesLeft = 0, lostLife = false }, requestId = newRequestId('lvl')) {
-  return callFunction('recordLevelResult', { level, won, stars, movesLeft, lostLife, requestId });
+export async function startLevelSessionServer(level) {
+  return callFunction('startLevelSession', { level });
+}
+
+export async function recordLevelResult(
+  { level, won, stars = 0, movesLeft = 0, lostLife = false, sessionId = '' },
+  requestId = newRequestId('lvl'),
+) {
+  return callFunction('recordLevelResult', { level, won, stars, movesLeft, lostLife, sessionId, requestId });
 }
 
 export async function consumeInGameItem(kind, itemKey = '', requestId = newRequestId('use')) {

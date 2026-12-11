@@ -37,7 +37,9 @@ test('خصوصية أرقام الهواتف والرسائل الخاصة ود�
   assert.match(rules, /match \/reports\/\{reportId\}[\s\S]*?resource\.data\.reporterUid == request\.auth\.uid \|\| isAdmin\(\)/);
   assert.match(rules, /match \/transactions\/\{txId\}[\s\S]*?resource\.data\.uid == request\.auth\.uid \|\| isAdmin\(\)/);
 
-  // Server-only idempotency and admin role check requires email_verified
+  // Server-only idempotency, rate limits, level sessions, and admin role check requires email_verified
+  assert.match(rules, /match \/level_sessions\/\{sessionId\}[\s\S]*?allow list, write: if false;/);
+  assert.match(rules, /match \/rate_limits\/\{key\}[\s\S]*?allow read, write: if false;/);
   assert.match(rules, /match \/idempotency\/\{key\}[\s\S]*?allow read, write: if false;/);
   assert.match(rules, /function isAdmin\(\) \{\s*return isVerifiedUser\(\) && exists\(/);
 });

@@ -18,8 +18,35 @@ export async function signUpWithEmail(email, password, name = '') {
   return cred;
 }
 
+export function isCapacitorNative() {
+  try {
+    if (globalThis.Capacitor?.isNativePlatform?.()) return true;
+    return globalThis.location?.protocol === 'capacitor:';
+  } catch {
+    return false;
+  }
+}
+
+async function getCapacitorGoogleCredential(authMod) {
+  const nativeAuth = globalThis.Capacitor?.Plugins?.FirebaseAuthentication;
+  if (typeof nativeAuth?.signInWithGoogle === 'function') {
+    const res = await nativeAuth.signInWithGoogle();
+    const idToken = res?.credential?.idToken || res?.idToken;
+    if (idToken) {
+      return authMod.GoogleAuthProvider.credential(idToken);
+    }
+  }
+  const err = new Error('Native Google Sign-In plugin is required on Android Capacitor.');
+  err.code = 'auth/capacitor-google-native-plugin-required';
+  throw err;
+}
+
 export async function signInWithGoogle() {
   const { authMod, auth } = await getServices();
+  if (isCapacitorNative()) {
+    const credential = await getCapacitorGoogleCredential(authMod);
+    return authMod.signInWithCredential(auth, credential);
+  }
   const provider = new authMod.GoogleAuthProvider();
   return authMod.signInWithPopup(auth, provider);
 }
@@ -46,10 +73,14 @@ export async function linkGuestWithEmail(email, password, name = '') {
 }
 
 export async function linkGuestWithGoogle() {
-  const { authMod, auth } = await getServices();
-  const current = auth.currentUser;
+  const { authMod } = await getServices();
+  const current = (await getServices()).auth.currentUser;
   if (!current || !current.isAnonymous) {
     throw new Error('Only guest accounts can be linked.');
+  }
+  if (isCapacitorNative()) {
+    const credential = await getCapacitorGoogleCredential(authMod);
+    return authMod.linkWithCredential(current, credential);
   }
   const provider = new authMod.GoogleAuthProvider();
   return authMod.linkWithPopup(current, provider);

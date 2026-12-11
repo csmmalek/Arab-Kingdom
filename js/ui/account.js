@@ -284,13 +284,16 @@ export function initBackendUi() {
   initFirebase().then(() => {
     const st = getFirebaseState();
     if (st.profile) applyServerProfile(st.profile);
+    else if (!st.user) clearServerProfile();
     document.dispatchEvent(new CustomEvent('cloud:changed'));
   });
   document.addEventListener('firebase:profile', (e) => {
     if (e.detail?.profile) applyServerProfile(e.detail.profile);
+    else if (!e.detail?.user || e.detail?.switchedAccount) clearServerProfile();
     document.dispatchEvent(new CustomEvent('cloud:changed'));
   });
-  document.addEventListener('firebase:auth', () => {
+  document.addEventListener('firebase:auth', (e) => {
+    if (!e.detail?.user || e.detail?.switchedAccount) clearServerProfile();
     document.dispatchEvent(new CustomEvent('cloud:changed'));
   });
 }

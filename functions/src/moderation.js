@@ -1,8 +1,8 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isValidId } from './catalog.js';
-import { requireAuth, requireAdmin, assertNotBanned, serverTimestamp } from './db.js';
+import { requireAuth, requireAdmin, assertNotBanned, enforceRateLimit, serverTimestamp } from './db.js';
 
-export async function submitReport(db, auth, data = {}) {
+export async function submitReport(db, auth, data = {}, { nowMs = Date.now(), skipRateLimit = false } = {}) {
   const uid = requireAuth(auth);
   const targetUid = String(data.targetUid || '').trim();
   const context = String(data.context || 'support');
@@ -22,6 +22,14 @@ export async function submitReport(db, auth, data = {}) {
   if (!userSnap.exists) throw new HttpsError('failed-precondition', 'Profile not initialized.');
   const user = userSnap.data();
   assertNotBanned(user);
+
+  await enforceRateLimit(db, uid, 'submitReport', {
+    windowMs: 600_000,
+    maxCalls: 5,
+    minIntervalMs: 3000,
+    nowMs,
+    skipRateLimit,
+  });
 
   const ref = db.collection('reports').doc();
   await ref.set({

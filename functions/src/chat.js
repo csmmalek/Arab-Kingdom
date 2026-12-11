@@ -1,12 +1,12 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isValidId } from './catalog.js';
-import { requireAuth, assertNotBanned, serverTimestamp } from './db.js';
+import { requireAuth, assertNotBanned, enforceRateLimit, serverTimestamp } from './db.js';
 
 export function dmThreadId(uidA, uidB) {
   return [uidA, uidB].sort().join('_');
 }
 
-export async function sendChatMessage(db, auth, data = {}) {
+export async function sendChatMessage(db, auth, data = {}, { nowMs = Date.now(), skipRateLimit = false } = {}) {
   const uid = requireAuth(auth);
   const channel = String(data.channel || '');
   const targetId = String(data.targetId || '');
@@ -28,6 +28,14 @@ export async function sendChatMessage(db, auth, data = {}) {
   if (!userSnap.exists) throw new HttpsError('failed-precondition', 'Profile not initialized.');
   const user = userSnap.data();
   assertNotBanned(user);
+
+  await enforceRateLimit(db, uid, 'sendChatMessage', {
+    windowMs: 60_000,
+    maxCalls: 25,
+    minIntervalMs: 700,
+    nowMs,
+    skipRateLimit,
+  });
 
   const payload = {
     uid,

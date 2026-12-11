@@ -4,6 +4,7 @@ import { PACKS } from '../js/core/pricing.js';
 import { CONFIG } from '../js/config/game.js';
 import { FRAMES } from '../js/config/frames.js';
 import { PRIZES, EXTRA_COST, FREE_MS } from '../js/core/wheel.js';
+import { MOVES } from '../js/core/moves-table.js';
 import * as catalog from '../functions/src/catalog.js';
 import * as economy from '../functions/src/economy.js';
 import * as orders from '../functions/src/orders.js';
@@ -128,6 +129,7 @@ test('تطابق كتالوج الأسعار والعجلة والإطارات �
     catalog.WHEEL_PRIZES.map((p) => ({ id: p.id, weight: p.weight })),
     PRIZES.map((p) => ({ id: p.id, weight: p.weight })),
   );
+  assert.deepEqual(catalog.LEVEL_MOVES, MOVES);
 });
 
 test('شراء العملات والمعززات والإطارات والعجلة والصندوق مع منع تكرار الخصم والمكافأة', async () => {
@@ -186,14 +188,76 @@ test('شراء العملات والمعززات والإطارات والعجل
     /Not enough gems/,
   );
 
-  // Level win with idempotency
-  const lw1 = await economy.recordLevelResult(db, u1, { level: 1, won: true, stars: 3, movesLeft: 10, requestId: 'req_lvl_1' });
+  // Level session + win with single settlement, idempotency, and strict unlock bounds
+  const tStart = 2_000_000;
+  // Cannot start locked level 2 when unlocked level is 1 (no off-by-one skip!)
+  await assert.rejects(
+    economy.startLevelSession(db, u1, { level: 2 }, { nowMs: tStart }),
+    /Cannot skip locked levels/,
+  );
+  const sess1 = await economy.startLevelSession(db, u1, { level: 1 }, { nowMs: tStart + 1000 });
+  assert.equal(sess1.maxMoves, 18);
+
+  // Too fast win (<3s) is rejected
+  await assert.rejects(
+    economy.recordLevelResult(db, u1, { level: 1, won: true, movesLeft: 10, sessionId: sess1.sessionId, requestId: 'req_lvl_fast' }, { nowMs: tStart + 1500, skipRateLimit: true }),
+    /too quickly/,
+  );
+
+  // Forged movesLeft > maxMoves (e.g. 50 > 18) is rejected
+  await assert.rejects(
+    economy.recordLevelResult(db, u1, { level: 1, won: true, movesLeft: 50, sessionId: sess1.sessionId, requestId: 'req_lvl_badmoves' }, { nowMs: tStart + 10_000, skipRateLimit: true }),
+    /Invalid movesLeft/,
+  );
+
+  // Valid win settles session once
+  const lw1 = await economy.recordLevelResult(db, u1, { level: 1, won: true, stars: 1, movesLeft: 10, sessionId: sess1.sessionId, requestId: 'req_lvl_1' }, { nowMs: tStart + 10_000 });
   assert.equal(lw1.wallet.level, 2);
+  assert.equal(lw1.stars, 3); // server computed 3 stars from 10/18 >= 0.3
   assert.equal(lw1.wallet.stars, 3);
   assert.equal(lw1.wallet.coins, 1325 + 50 + 50);
-  const lw1Dup = await economy.recordLevelResult(db, u1, { level: 1, won: true, stars: 3, movesLeft: 10, requestId: 'req_lvl_1' });
+
+  // Same requestId is idempotently deduplicated without extra reward
+  const lw1Dup = await economy.recordLevelResult(db, u1, { level: 1, won: true, stars: 3, movesLeft: 10, sessionId: sess1.sessionId, requestId: 'req_lvl_1' }, { nowMs: tStart + 11_000 });
   assert.equal(lw1Dup.deduplicated, true);
   assert.equal(lw1Dup.wallet.coins, 1425);
+
+  // New requestId reusing same sessionId MUST fail (single settlement!)
+  await assert.rejects(
+    economy.recordLevelResult(db, u1, { level: 1, won: true, movesLeft: 10, sessionId: sess1.sessionId, requestId: 'req_lvl_replay' }, { nowMs: tStart + 15_000 }),
+    /already settled/,
+  );
+
+  // Another player cannot settle u1's session
+  const u2 = authOf('user_2');
+  await economy.initPlayerProfile(db, u2, { name: 'Other' });
+  const sessU1 = await economy.startLevelSession(db, u1, { level: 2 }, { nowMs: tStart + 20_000 });
+  await assert.rejects(
+    economy.recordLevelResult(db, u2, { level: 1, won: true, movesLeft: 5, sessionId: sessU1.sessionId, requestId: 'req_steal_1' }, { nowMs: tStart + 30_000 }),
+    /does not belong/,
+  );
+});
+
+test('حدود معدل الطلبات (Rate Limiting) تمنع الإغراق', async () => {
+  const db = createMockDb();
+  const u1 = authOf('rate_user');
+  await economy.initPlayerProfile(db, u1, { name: 'Spammer' });
+
+  // Minimum interval guard on chat (700ms)
+  await chat.sendChatMessage(db, u1, { channel: 'global', text: 'first' }, { nowMs: 5_000_000 });
+  await assert.rejects(
+    chat.sendChatMessage(db, u1, { channel: 'global', text: 'too fast' }, { nowMs: 5_000_200 }),
+    /Rate limit/,
+  );
+
+  // Window count cap on gem orders (max 5 per 10 min)
+  for (let i = 0; i < 5; i++) {
+    await orders.createGemOrder(db, u1, { packId: 'gems-100', phone: '+966501234567', requestId: `rl_ord_${i}` }, { nowMs: 6_000_000 + i * 5000 });
+  }
+  await assert.rejects(
+    orders.createGemOrder(db, u1, { packId: 'gems-100', phone: '+966501234567', requestId: 'rl_ord_6' }, { nowMs: 6_030_000 }),
+    /Rate limit/,
+  );
 });
 
 test('طلبات شحن الجواهر: إنشاء بالهاتف + موافقة المشرف فقط + منع الموافقة المكررة', async () => {
@@ -271,18 +335,18 @@ test('الأصدقاء والحظر والكلان والدردشة والبلا
   assert.equal((await db.doc('users/user_a/friends/user_b').get()).exists, true);
   assert.equal((await db.doc('users/user_b/friends/user_a').get()).exists, true);
 
-  const dmOk = await chat.sendChatMessage(db, a, { channel: 'dm', targetId: 'user_b', text: 'مرحبا' });
+  const dmOk = await chat.sendChatMessage(db, a, { channel: 'dm', targetId: 'user_b', text: 'مرحبا' }, { skipRateLimit: true });
   assert.equal(dmOk.ok, true);
 
   // Block removes friendship and prevents DMs & friend requests
   await social.blockUser(db, b, { targetUid: 'user_a', reason: 'spam' });
   assert.equal((await db.doc('users/user_a/friends/user_b').get()).exists, false);
   await assert.rejects(
-    chat.sendChatMessage(db, a, { channel: 'dm', targetId: 'user_b', text: 'hello' }),
+    chat.sendChatMessage(db, a, { channel: 'dm', targetId: 'user_b', text: 'hello' }, { skipRateLimit: true }),
     /blocked/,
   );
   await assert.rejects(
-    social.sendFriendRequest(db, a, { targetUid: 'user_b' }),
+    social.sendFriendRequest(db, a, { targetUid: 'user_b' }, { skipRateLimit: true }),
     /blocked/,
   );
 
@@ -290,10 +354,10 @@ test('الأصدقاء والحظر والكلان والدردشة والبلا
   const clan = await clans.createClan(db, a, { name: 'FROST' });
   await clans.joinClan(db, b, { clanId: clan.clanId });
   await assert.rejects(
-    chat.sendChatMessage(db, c, { channel: 'clan', targetId: clan.clanId, text: 'intruder' }),
+    chat.sendChatMessage(db, c, { channel: 'clan', targetId: clan.clanId, text: 'intruder' }, { skipRateLimit: true }),
     /Not a member/,
   );
-  const clanMsg = await chat.sendChatMessage(db, b, { channel: 'clan', text: 'هيا نلعب' });
+  const clanMsg = await chat.sendChatMessage(db, b, { channel: 'clan', text: 'هيا نلعب' }, { skipRateLimit: true });
   assert.equal(clanMsg.ok, true);
 
   // Clan life help: cannot help self, B helps A
@@ -305,10 +369,10 @@ test('الأصدقاء والحظر والكلان والدردشة والبلا
   await assert.rejects(clans.sendClanHelp(db, b, { clanId: clan.clanId, helpId: help.helpId }), /Already helped/);
 
   // Moderation: report + admin ban blocks chat & economy
-  const rep = await moderation.submitReport(db, b, { targetUid: 'user_c', context: 'chat', reason: 'إساءة' });
+  const rep = await moderation.submitReport(db, b, { targetUid: 'user_c', context: 'chat', reason: 'إساءة' }, { skipRateLimit: true });
   assert.equal(rep.ok, true);
   await moderation.banPlayer(db, admin, { targetUid: 'user_c', reason: 'abuse', hours: 24 });
-  await assert.rejects(chat.sendChatMessage(db, c, { channel: 'global', text: 'hi' }), /banned/);
+  await assert.rejects(chat.sendChatMessage(db, c, { channel: 'global', text: 'hi' }, { skipRateLimit: true }), /banned/);
 });
 
 test('أدوات التحقق في العميل وبناء رابط واتساب اليدوي', () => {

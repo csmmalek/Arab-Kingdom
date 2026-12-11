@@ -9,7 +9,7 @@ import {
   serverTimestamp,
 } from './db.js';
 
-export async function createGemOrder(db, auth, data = {}) {
+export async function createGemOrder(db, auth, data = {}, { nowMs = Date.now(), skipRateLimit = false } = {}) {
   const uid = requireAuth(auth);
   const requestId = requireRequestId(data);
   const packId = String(data.packId || '');
@@ -22,57 +22,64 @@ export async function createGemOrder(db, auth, data = {}) {
     throw new HttpsError('invalid-argument', 'Valid phone number is required.');
   }
 
-  return runIdempotentTx(db, uid, 'createGemOrder', requestId, async ({ tx, user }) => {
-    const orderRef = db.collection('gem_orders').doc();
-    const order = {
-      uid,
-      playerName: user.name || 'Player',
-      phone,
-      packId: pack.id,
-      gems: pack.gems,
-      usd: pack.usd,
-      status: 'pending',
-      requestId,
-      adminNote: '',
-      reviewedBy: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-    tx.set(orderRef, order);
-
-    // Also update private phone for user convenience
-    tx.set(
-      db.doc(`users/${uid}/private/info`),
-      { uid, phone, updatedAt: serverTimestamp() },
-      { merge: true },
-    );
-
-    const txRef = db.collection('transactions').doc();
-    tx.set(
-      txRef,
-      makeTxRecord({
+  return runIdempotentTx(
+    db,
+    uid,
+    'createGemOrder',
+    requestId,
+    async ({ tx, user }) => {
+      const orderRef = db.collection('gem_orders').doc();
+      const order = {
         uid,
-        type: 'gem_order_created',
-        deltaCoins: 0,
-        deltaGems: 0,
-        refId: orderRef.id,
-        requestId,
-        summary: `Gem order created (${pack.gems} gems / $${pack.usd.toFixed(2)})`,
-      }),
-    );
-
-    return {
-      response: {
-        ok: true,
-        orderId: orderRef.id,
+        playerName: user.name || 'Player',
+        phone,
         packId: pack.id,
         gems: pack.gems,
         usd: pack.usd,
-        phone,
         status: 'pending',
-      },
-    };
-  });
+        requestId,
+        adminNote: '',
+        reviewedBy: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      tx.set(orderRef, order);
+
+      // Also update private phone for user convenience
+      tx.set(
+        db.doc(`users/${uid}/private/info`),
+        { uid, phone, updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+
+      const txRef = db.collection('transactions').doc();
+      tx.set(
+        txRef,
+        makeTxRecord({
+          uid,
+          type: 'gem_order_created',
+          deltaCoins: 0,
+          deltaGems: 0,
+          refId: orderRef.id,
+          requestId,
+          summary: `Gem order created (${pack.gems} gems / $${pack.usd.toFixed(2)})`,
+        }),
+      );
+
+      return {
+        response: {
+          ok: true,
+          orderId: orderRef.id,
+          packId: pack.id,
+          gems: pack.gems,
+          usd: pack.usd,
+          phone,
+          status: 'pending',
+        },
+      };
+    },
+    skipRateLimit ? null : { windowMs: 600_000, maxCalls: 5, minIntervalMs: 3000, nowMs },
+  );
 }
 
 export async function reviewGemOrder(db, auth, data = {}) {
