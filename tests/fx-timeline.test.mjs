@@ -33,3 +33,11 @@ test('المصدر الافتراضي للصواريخ المركبة يطابق
   assert.equal(impactDelay({ type: 'row', r: 3 }, 27), FX_TIME.charge);
   assert.equal(impactDelay({ type: 'col', c: 3 }, 27), FX_TIME.charge);
 });
+test('كرة الضوء لا تزيل أي هدف قبل تحديد جميع الأهداف، وتزيلها مع المصدر معًا', () => {
+  const f = { type: 'zap', from: 27, to: [0, 4, 9, 63] };
+  const release = FX_TIME.charge + 4 * FX_TIME.zapStep + FX_TIME.zapHold;
+  for (const cell of [27, ...f.to]) assert.equal(impactDelay(f, cell), release);
+  assert.equal(impactDelay(f, 1), null);
+  const plan = planEffects([f, { type: 'blast', cell: 63, radius: 1 }]);
+  assert.equal(plan.scheduled[1].start, release);
+});

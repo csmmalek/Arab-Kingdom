@@ -1,3 +1,4 @@
+import { warmHeroAssets } from './ui/hero-canvas.js';
 import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
 import { el, A } from './ui/dom.js';
@@ -24,6 +25,7 @@ const one = (path) => new Promise((done) => {
   i.src = A(path);
 });
 [...BURST_ASSETS, ...OBSTACLE_ASSETS, 'assets/specials/light.svg', 'assets/boosters/tnt.svg'].forEach((src) => { const image = new Image(); image.src = src; });
+warmHeroAssets();
 sound.preload();
 // لا ننتظر الشبكة أكثر من 6 ثوانٍ
 await Promise.race([Promise.all(assets.map(one)), new Promise((r) => setTimeout(r, 6000))]);

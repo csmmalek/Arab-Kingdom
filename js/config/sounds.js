@@ -13,6 +13,7 @@ export const SOUNDS = {
   lose: AUDIO + 'sfx_defeat.wav',
   hammer: AUDIO + 'sfx_hammer.wav',
   zap: AUDIO + 'sfx_lightning.wav',
+  lightBurst: AUDIO + 'sfx_match_5.wav',
   reward: AUDIO + 'sfx_reward.wav',
   land: AUDIO + 'sfx_piece_land.wav',
   combo: AUDIO + 'sfx_cascade_combo.wav',

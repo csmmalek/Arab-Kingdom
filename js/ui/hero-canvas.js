@@ -1,20 +1,39 @@
 // الصاروخ وTNT في سطح رسم واحد: لا عقد DOM/مؤقتات لكل خلية أو شظية.
-import { FX_TIME } from './fx-timeline.js';
+import { FX_TIME, zapTargets, zapRelease } from './fx-timeline.js';
 const cache = new Map();
 function image(src) {
-  if (!cache.has(src)) { const img = new Image(); img.src = src; cache.set(src, img); }
+  if (!cache.has(src)) {
+    const img = new Image(); img.decoding = 'async';
+    if (src.includes('/explosion_')) {
+      // فك WebP وتحجيمه مرة خارج حلقة الرسم، بدل رفع صور كبيرة عند أول انفجار.
+      const texture = document.createElement('canvas'); texture.width = texture.height = 256;
+      texture.complete = false; texture.naturalWidth = 0;
+      img.onload = async () => {
+        try { await img.decode(); } catch { /* onload already succeeded */ }
+        texture.getContext('2d').drawImage(img, 0, 0, 256, 256);
+        texture.naturalWidth = 256; texture.complete = true;
+      };
+      cache.set(src, texture);
+    } else cache.set(src, img);
+    img.src = src;
+  }
   return cache.get(src);
+}
+export function warmHeroAssets() {
+  image('assets/match3_gems/rocket.webp'); image('assets/specials/light.svg');
+  for (let i = 0; i < 3; i++) image(`assets/relics/fx/explosion_${i}.webp`);
 }
 export function heroCanvas(layer, size = 8) {
   const canvas = document.createElement('canvas'); canvas.className = 'hero-canvas'; canvas.setAttribute('aria-hidden', 'true');
   layer.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
+  const orbArt = image('assets/specials/light.svg');
   const rocketArt = image('assets/match3_gems/rocket.webp');
   const blastArt = [0, 1, 2].map(i => image(`assets/relics/fx/explosion_${i}.webp`));
   let jobs = [], raf = 0, width = 1, height = 1, dead = false, pausedAt = 0;
   const clamp = n => Math.max(0, Math.min(1, n));
   function measure() {
-    const rect = layer.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    const rect = layer.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
     width = rect.width || 320; height = rect.height || width;
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
@@ -83,11 +102,41 @@ export function heroCanvas(layer, size = 8) {
     }
     ctx.globalAlpha = 1;
   }
+  function zap(job, elapsed) {
+    const f = job.fx, targets = job.targets, release = job.release;
+    const [x, y] = point(f.from), unit = width / size;
+    const firing = Math.max(0, elapsed - FX_TIME.charge);
+    const marked = Math.min(targets.length, Math.floor(firing / FX_TIME.zapStep));
+    const colors = ['#ffcf68', '#a4e8ff', '#d2b2ff', '#8ff0b9', '#ff9aac'];
+    if (elapsed < release) {
+      if (orbArt.complete && orbArt.naturalWidth) {
+        const scale = 1.04 + Math.sin(elapsed / 140) * .045;
+        ctx.drawImage(orbArt, x-unit*scale*.6, y-unit*scale*.6, unit*scale*1.2, unit*scale*1.2);
+      }
+      // تبقى كل حلقة ظاهرة حتى اكتمال تحديد آخر قطعة.
+      for (let i = 0; i < marked; i++) {
+        const [tx, ty] = point(targets[i]);
+        ctx.strokeStyle = colors[i % colors.length]; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(tx, ty, unit * .39, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (elapsed >= FX_TIME.charge && marked < targets.length) {
+        const [tx, ty] = point(targets[marked]), t = (firing % FX_TIME.zapStep) / FX_TIME.zapStep;
+        const hx = x + (tx-x)*t, hy = y + (ty-y)*t;
+        ctx.strokeStyle = colors[marked % colors.length]; ctx.lineWidth = unit * .055;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(hx,hy); ctx.stroke();
+        glow(hx,hy,unit*.18,.9);
+      }
+    } else {
+      const t = clamp((elapsed-release)/260);
+      for (const cell of targets) { const [tx,ty]=point(cell); glow(tx,ty,unit*(.25+t*.5),1-t); }
+      glow(x,y,unit*(.4+t),1-t);
+    }
+  }
   function tick(now) {
     raf = 0; if (dead || pausedAt) return;
     ctx.clearRect(0, 0, width, height);
     jobs = jobs.filter(job => now - job.at < job.duration);
-    for (const job of jobs) { if (job.fx.type === 'blast') blast(job, now - job.at); else rocket(job, now - job.at); }
+    for (const job of jobs) { if (job.fx.type === 'blast') blast(job, now - job.at); else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
     if (jobs.length) raf = requestAnimationFrame(tick);
   }
   return {
@@ -96,7 +145,7 @@ export function heroCanvas(layer, size = 8) {
       measure();
       // التجميع الكثير لا يحجب الصاروخ الأساسي ولا يراكم صور الانفجار بلا حدود.
       if (jobs.length >= 24) jobs.shift();
-      jobs.push({ fx, at: performance.now(), duration: fx.type === 'blast' ? FX_TIME.charge + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
+      jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? FX_TIME.charge + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
       if (!raf && !pausedAt) raf = requestAnimationFrame(tick);
     },
     pause() { if (!pausedAt) { pausedAt = performance.now(); cancelAnimationFrame(raf); raf = 0; } },

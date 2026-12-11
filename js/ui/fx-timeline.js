@@ -1,5 +1,7 @@
 // توقيت مرئي مستقل عن المحاكاة؛ جميع القيم بالمللي ثانية.
-export const FX_TIME = { charge: 180, rocketStep: 100, flight: 1200, blastStep: 50, zap: 380 };
+export const FX_TIME = { charge: 180, rocketStep: 100, flight: 1200, blastStep: 50, zap: 380, zapStep: 100, zapHold: 180 };
+export const zapTargets = f => [...new Set(f.to)].filter(cell => cell !== f.from);
+export const zapRelease = f => FX_TIME.charge + zapTargets(f).length * FX_TIME.zapStep + FX_TIME.zapHold;
 const distance = (a, b, n) => Math.hypot(a % n - b % n, Math.floor(a / n) - Math.floor(b / n));
 export function impactDelay(f, cell, n = 8) {
   const origin = f.from ?? f.cell;
@@ -10,7 +12,7 @@ export function impactDelay(f, cell, n = 8) {
   if (f.type === 'blast' && Math.max(Math.abs(f.cell % n - cell % n), Math.abs(Math.floor(f.cell / n) - Math.floor(cell / n))) <= f.radius)
     return FX_TIME.charge + distance(f.cell, cell, n) * FX_TIME.blastStep;
   if (f.type === 'fly' && cell === f.to) return FX_TIME.flight;
-  if (f.type === 'zap' && f.to.includes(cell)) return FX_TIME.zap + distance(f.from, cell, n) * 12;
+  if (f.type === 'zap' && (cell === f.from || f.to.includes(cell))) return zapRelease(f);
   return null;
 }
 export function planEffects(effects, n = 8) {

@@ -2,7 +2,7 @@
 import { SOUNDS } from '../config/sounds.js';
 import { db, log } from './store.js';
 
-const TONES = { click: [660, .05], swap: [420, .07], match: [880, .1], create: [1040, .18], rocket: [300, .25], blast: [110, .35], crack: [1500, .08], win: [784, .6], lose: [196, .6] };
+const TONES = { click: [660, .05], swap: [420, .07], match: [880, .1], create: [1040, .18], rocket: [300, .25], blast: [110, .35], zap: [1200, .3], lightBurst: [1700, .25], crack: [1500, .08], win: [784, .6], lose: [196, .6] };
 
 class SoundManager {
   cache = new Map();

@@ -148,9 +148,10 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
       dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 30}px,${Math.sin(a) * 30}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => dot.remove();
     }
   }
-  function effects(list) {
+  function effects(list, decorations = true) {
     let duration = 0;
     for (const f of list) {
+      if (!decorations && f.type === 'pop') continue;
       duration = Math.max(duration, specialFX.effect(f));
       if (f.type === 'pop' || f.type === 'crack') {
         if (f.type === 'pop' && fxl.childElementCount < 48 && !matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
@@ -165,6 +166,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
   async function present(frame) {
     specialFX.beginFrame();
     const plan = planEffects(frame.fx, N);
+    const heroClear = frame.fx.some(f => ['blast', 'zap'].includes(f.type));
     const timers = [];
     const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -216,7 +218,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
       }, impact * speed);
     }
     for (const fx of frame.fx) {
-      if (fx.type === 'pop' || fx.type === 'crack') later(() => effects([fx]), (plan.hits.get(fx.cell) ?? 0) * speed);
+      if (fx.type === 'pop' || fx.type === 'crack') later(() => effects([fx], !heroClear), (plan.hits.get(fx.cell) ?? 0) * speed);
       else if (fx.type === 'shuffle') effects([fx]);
     }
     if (plan.scheduled.length || frame.kind === 'clear') {

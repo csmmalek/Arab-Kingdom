@@ -1,7 +1,7 @@
 import { el, img } from './dom.js';
 import { sound } from './sound.js';
 import { heroCanvas } from './hero-canvas.js';
-import { FX_TIME } from './fx-timeline.js';
+import { FX_TIME, zapRelease } from './fx-timeline.js';
 import { obstacleLook, obstacleFamily } from './obstacle-art.js';
 
 export const BURST_ASSETS = ['explosion', 'ice_burst'].flatMap((kind) =>
@@ -91,12 +91,6 @@ export function boosterFX(layer, board, size = 8) {
       if (['stone', 'metal', 'powder'].includes(family)) kick(.55);
     }
   }
-  function beam(from, to) {
-    const [x, y] = point(from), [tx, ty] = point(to);
-    const node = at('boost-beam', from);
-    node.style.width = `${Math.hypot(tx - x, ty - y)}%`; node.style.rotate = `${Math.atan2(ty - y, tx - x)}rad`;
-    animate(node, [{ opacity: 0, scale: '.05 1' }, { opacity: 1, scale: '1 1', offset: .5 }, { opacity: 0, scale: '1 .2' }], 360);
-  }
   function effect(f) {
     if (f.type === 'crack') { crack(f); return 560; }
     if (f.type === 'row' || f.type === 'col') {
@@ -117,23 +111,11 @@ export function boosterFX(layer, board, size = 8) {
       return FX_TIME.charge + 550;
     }
     if (f.type === 'zap') {
-      const orb = at('boost-orb', f.from); orb.append(img('specials/light.svg', ''));
-      animate(orb, [{ transform: 'translate(-50%,-50%) scale(.8)', opacity: 1 },
-        { transform: 'translate(-50%,-50%) scale(1.4) rotate(40deg)', opacity: 1, offset: .5 },
-        { transform: 'translate(-50%,-50%) scale(.5) rotate(90deg)', opacity: 0 }], 700);
-      later(() => {
-        ring(f.from); sound.play('zap');
-        f.to.filter((_, i) => i % Math.max(1, Math.ceil(f.to.length / 12)) === 0).forEach((i) => beam(f.from, i));
-      }, FX_TIME.charge);
-      f.to.slice(0, 24).forEach((cell) => {
-        const distance = Math.hypot(cell % size - f.from % size, Math.floor(cell / size) - Math.floor(f.from / size));
-        later(() => animate(at('zap-target', cell), [
-          { opacity: 0, transform: 'translate(-50%,-50%) scale(.65)' },
-          { opacity: .85, transform: 'translate(-50%,-50%) scale(1.1)', offset: .5 },
-          { opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' },
-        ], 240), FX_TIME.zap + distance * 12 - 120);
-      });
-      return 740;
+      if (reduced()) { ring(f.from); later(() => sound.play('lightBurst'), zapRelease(f)); return zapRelease(f); }
+      hero.emit(f);
+      sound.play('zap');
+      later(() => sound.play('lightBurst'), zapRelease(f));
+      return zapRelease(f) + 260;
     }
     if (f.type === 'fly') {
       const node = at('boost-propeller', f.from);
