@@ -3,11 +3,20 @@ import { SOUNDS } from '../config/sounds.js';
 import { AUDIO_MIX } from '../config/audio-mix.js';
 import { db, log } from './store.js';
 class SoundManager {
-  cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
+  background=false; cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
   constructor(){
     document.addEventListener('pointerdown',()=>this.unlock(),{passive:true,capture:true});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stopAll();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.suspend();else this.foreground();});
+    window.addEventListener('pagehide',()=>this.suspend());
+    window.addEventListener('pageshow',()=>{if(!document.hidden)this.foreground();});
+    window.addEventListener('blur',()=>this.suspend());
+    window.addEventListener('focus',()=>{if(!document.hidden)this.foreground();});
+    // Hybrid WebViews can dispatch these lifecycle events as well.
+    document.addEventListener('pause',()=>this.suspend());
+    document.addEventListener('resume',()=>{if(!document.hidden)this.foreground();});
   }
+  suspend(){this.background=true;this.music?.pause();this.stopAll();if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});}
+  foreground(){this.background=false;this.syncMusic();}
   context(){
     if(this.ctx)return this.ctx;
     try{
@@ -18,7 +27,7 @@ class SoundManager {
     }catch{this.ctx=null;}
     return this.ctx;
   }
-  unlock(){if(!document.hidden&&this.context()?.state==='suspended')this.ctx.resume().catch(()=>{});}
+  unlock(){if(!this.background&&!document.hidden&&this.context()?.state==='suspended')this.ctx.resume().catch(()=>{});}
   load(name){
     const url=SOUNDS[name];if(!url||name==='music')return Promise.resolve(null);
     if(this.cache.has(url))return this.cache.get(url);
@@ -28,7 +37,7 @@ class SoundManager {
   }
   preload(){return Promise.all(Object.keys(SOUNDS).filter(n=>n!=='music').map(n=>this.load(n)));}
   voice(name,buffer,{pitch=1,volume=1,loop=false}={}){
-    const ctx=this.context();if(!ctx||!buffer||document.hidden||!db.settings.sfx)return null;
+    const ctx=this.context();if(!ctx||!buffer||this.background||document.hidden||!db.settings.sfx)return null;
     const mix=AUDIO_MIX[name]||{gain:.45};
     if(mix.priority){for(const handle of [...this.active])if(!handle.priority)handle.stop();}
     while(this.active.size>=10){const oldest=[...this.active].find(h=>!h.priority);if(!oldest)return null;oldest.stop();}
@@ -39,7 +48,7 @@ class SoundManager {
     source.onended=()=>{this.active.delete(handle);source.disconnect();gain.disconnect();this.duck();};this.active.add(handle);source.start();this.duck();return handle;
   }
   play(name,{pitch=1,volume=1}={}){
-    if(!db.settings.sfx||document.hidden)return;
+    if(this.background||!db.settings.sfx||document.hidden)return;
     const now=performance.now(),mix=AUDIO_MIX[name]||{gap:70};
     if(this.last[name]!==undefined&&now-this.last[name]<mix.gap)return;
     this.last[name]=now;const generation=this.generation;this.unlock();
@@ -47,7 +56,7 @@ class SoundManager {
     this.load(name).then(buffer=>{if(generation===this.generation&&performance.now()-now<220)this.voice(name,buffer,{pitch,volume});});
   }
   startLoop(key,name='propellerLoop',{volume=1}={}){
-    if(!db.settings.sfx||document.hidden)return()=>{};
+    if(this.background||!db.settings.sfx||document.hidden)return()=>{};
     this.stopLoop(key);const record={handle:null,cancelled:false};this.loops.set(key,record);this.unlock();
     this.load(name).then(buffer=>{if(!record.cancelled)record.handle=this.voice(name,buffer,{loop:true,volume});});
     return()=>this.stopLoop(key);
@@ -57,8 +66,8 @@ class SoundManager {
   duck(){if(this.music)this.music.volume=this.active.size ? .16 : .3;}
   syncMusic(){
     if(!document.hidden)this.unlock();
-    if(document.hidden||!db.settings.sfx)this.stopAll();
-    if(document.hidden||!db.settings.music||!SOUNDS.music){this.music?.pause();return;}
+    if(this.background||document.hidden||!db.settings.sfx)this.stopAll();
+    if(this.background||document.hidden||!db.settings.music||!SOUNDS.music){this.music?.pause();return;}
     if(!this.music){this.music=new Audio(SOUNDS.music);this.music.loop=true;this.music.volume=.3;}
     this.duck();this.music.play().catch(()=>{});
   }

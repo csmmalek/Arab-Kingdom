@@ -39,5 +39,22 @@ try {
   await page.waitForTimeout(100);
   assert.deepEqual(await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return [sound.active.size,sound.loops.size];}),[0,0]);
   assert.deepEqual(errors,[]);
-  console.log('PASS: 20 PCM sounds decoded, context running after gesture, victory voice, rotor stop, mute respected; not a subjective listening test');
+  const lifecycle=await page.evaluate(async()=>{
+    const {sound}=await import('/js/ui/sound.js');const {db}=await import('/js/ui/store.js');
+    db.settings.music=true;db.settings.sfx=true;sound.foreground();
+    await new Promise(r=>setTimeout(r,80));
+    window.dispatchEvent(new Event('pagehide'));
+    const hidden={paused:sound.music.paused,background:sound.background,voices:sound.active.size,loops:sound.loops.size};
+    sound.syncMusic();sound.play('reward');await new Promise(r=>setTimeout(r,120));
+    const staysPaused=sound.music.paused&&sound.active.size===0;
+    db.settings.music=false;window.dispatchEvent(new Event('pageshow'));
+    const respectsMute=sound.music.paused;
+    db.settings.music=true;sound.foreground();await new Promise(r=>setTimeout(r,80));
+    document.dispatchEvent(new Event('pause'));const nativePaused=sound.music.paused&&sound.background;
+    return {hidden,staysPaused,respectsMute,nativePaused};
+  });
+  assert.equal(lifecycle.hidden.paused,true);assert.equal(lifecycle.hidden.background,true);
+  assert.equal(lifecycle.hidden.voices,0);assert.equal(lifecycle.hidden.loops,0);
+  assert.ok(lifecycle.staysPaused);assert.ok(lifecycle.respectsMute);assert.ok(lifecycle.nativePaused);
+  console.log('PASS: 20 PCM sounds decoded, context running after gesture, victory voice, rotor stop, mute and background/pagehide/WebView pause respected; not a subjective listening test');
 } finally { await browser.close(); }
