@@ -25,7 +25,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = false, allyTimer = 0;
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false, allyTimer = 0;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
@@ -272,7 +272,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         if (n >= p.level) p.level = Math.min(TOTAL_LEVELS, n + 1);
         const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
         save();
-        eventPts = awardEventPoints({ stars, moves: game.moves });
+        eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
         syncSoon();
       }
       log(`win level ${n} stars ${stars}`);
@@ -282,6 +282,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
       sound.play('lose');
+      // الجليد المكسور يُحتسب حتى عند الخسارة (مرة واحدة)
+      if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
       finished = true;
       stopAlly();
       // مساعدة متصاعدة عند تكرار الخسارة في نفس المرحلة
@@ -311,6 +313,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       ], { closable: false });
     }
   }
+
+  // قطع الجليد المكسورة في هذه الجولة (تُحسب لأحداث التحالف)
+  const iceCount = () => game.cells.reduce((n, c) => n + (/^(ice|armored)/.test((c.over || c.block)?.type || '') ? 1 : 0), 0);
+  const iceStart = iceCount();
+  const iceCleared = () => Math.max(0, iceStart - iceCount());
 
   // البلاطات
   game.cells.forEach((c, i) => { if (!c.void) { const tile = el('div', { class: 'cell tile' }); pos(tile, i); tiles.append(tile); } });

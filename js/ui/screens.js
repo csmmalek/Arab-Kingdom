@@ -16,6 +16,7 @@ import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
 import { eventBadges, openEventHub } from './events.js';
+import * as online from './online.js';
 import { openAccount, cloudStatus, isCloudAdmin, cloudState, cloudTopPlayers, cloudClans, cloudJoinClan } from './account.js';
 import { createOrder } from './store.js';
 
@@ -292,7 +293,25 @@ function clans() {
     draw();
     body = [el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search'), oninput: (e) => draw(e.target.value) }), list, cloudClansBlock()];
   }
-  return [tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }), body, el('p', { class: 'note' }, t('demo'))];
+  const live = online.enabled() && clanTab !== 'friends';
+  if (live) body = onlineClans(clan);
+  return [tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }), body, el('p', { class: 'note' }, t(live ? (online.reachable ? 'srvLive' : 'srvOffline') : 'demo'))];
+}
+function onlineClans(clan) {
+  const act = (run) => () => run().then(() => go('clans')).catch((e) => toast(online.errorText(e)));
+  const snap = online.state().snapshot;
+  if (!snap) return el('p', { class: 'note' }, t(online.reachable ? 'loading' : 'srvOffline'));
+  if (clanTab === 'myTeam' && clan) {
+    return [
+      el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${clan.size}/50 · ${t('score')}: ${num(clan.score)}`)),
+      btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
+      btn(`🚪 ${t('leaveClan')}`, act(online.leave), 'blue small'),
+      snap.members.map((m, i) => el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), avatar({ name: m.name, avatar: i % 5 }), el('span', {}, el('strong', {}, m.name)))),
+    ];
+  }
+  return db.clans.map((c) => el('div', { class: 'row card' }, img('ui_icons/shield', 'ico'),
+    el('span', {}, el('b', {}, c.name), el('small', {}, `👥 ${num(c.size)} · ⭐ ${num(c.score)}`)),
+    c.joined ? el('b', {}, t('joined')) : btn(t('join'), act(() => online.join(c.id).then(() => { clanTab = 'myTeam'; })), 'gold small')));
 }
 function cloudBoard() {
   const c = cloudState();

@@ -7,6 +7,7 @@ import { avatar } from './avatar.js';
 import { frameArt, frameName } from '../config/frames.js';
 import { DEFAULT_EVENTS } from '../config/events-default.js';
 import { postClanSystem } from './chat.js';
+import * as online from './online.js';
 import {
   resolveEvent, progressKey, emptyProgress, newMember, addPoints, tierState, claimTier, canClaimTier,
   passState, claimPass, nextMilestone, progressRatio, pointsForWin, formatCountdown, shortCountdown, rewardList,
@@ -95,6 +96,8 @@ export function ensureProgress(ev) {
   if (!c) return null;
   const p = me();
   const key = progressKey(c.id, ev.id);
+  // مع الخادم لا نزرع أعضاء ولا نقاطاً محلية
+  if (online.enabled()) return db.events.progress[key] || emptyProgress(c.id, ev.id);
   let prog = db.events.progress[key];
   if (!prog) {
     prog = emptyProgress(c.id, ev.id);
@@ -134,7 +137,7 @@ export function ensureProgress(ev) {
 const saveProgress = (prog) => { db.events.progress[progressKey(prog.clan_id, prog.event_id)] = prog; save(); };
 
 function announce(ev, prog) {
-  const m = prog.members[db.meId];
+  const m = prog.members[online.myId()];
   if (!m) return;
   const meta = (db.events.meta[ev.id] ||= { clanId: prog.clan_id, announced: [] });
   meta.announced ||= [];
@@ -148,15 +151,20 @@ function announce(ev, prog) {
 }
 
 /** تُنادى بعد الفوز: تضيف نقاطاً لكل حدث حيّ (رصيد التحالف + رصيد العضو) */
-export function awardEventPoints({ stars = 1, moves = 0 } = {}) {
+export function awardEventPoints({ stars = 1, moves = 0, ice = 0, won = true } = {}) {
   if (!clanOf()) return 0;
+  if (online.enabled()) {
+    online.sendResult({ won, stars, moves, ice });
+    return (won ? 40 + stars * 12 + Math.min(60, moves) : 0) + Math.min(40, ice) * 2;
+  }
+  if (!won) return 0;
   let added = 0;
   for (const ev of liveEventList()) {
     if (ev.status !== 'live') continue;
     const prog = ensureProgress(ev);
     if (!prog) continue;
     const delta = pointsForWin(ev.cfg, { stars, moves });
-    const next = addPoints(prog, db.meId, me().name, delta, Date.now(), 1);
+    const next = addPoints(prog, online.myId(), me().name, delta, Date.now(), 1);
     saveProgress(next);
     announce(ev, next);
     added += delta;
@@ -211,9 +219,9 @@ const reasonText = (reason) => ({
 function openChest(ev, tier, after) {
   const prog = ensureProgress(ev);
   if (!prog) return joinPrompt();
-  const member = prog.members[db.meId];
+  const member = prog.members[online.myId()];
   const state = tierState(tier, prog, member);
-  const check = canClaimTier(tier, prog, db.meId, { now: Date.now(), end: ev.end });
+  const check = canClaimTier(tier, prog, online.myId(), { now: Date.now(), end: ev.end });
   const personal = member?.points || 0;
   let dlg = null;
   const body = [
@@ -224,8 +232,16 @@ function openChest(ev, tier, after) {
       el('div', { class: 'ev-bar' }, el('i', { style: `width:${Math.min(100, (personal / (tier.min_personal_points || 1)) * 100)}%` }))),
     rewardChips(tier.rewards),
     check.ok
-      ? btn(t('evClaim'), () => {
-        const res = claimTier(prog, db.meId, tier, { now: Date.now(), end: ev.end });
+      ? btn(t('evClaim'), async () => {
+        if (online.enabled()) {
+          try { await online.claim(ev.id, 'tier', tier.tier); } catch (e) { return toast(online.errorText(e)); }
+          const got = grant(tier.rewards || {}, me());
+          save(); sound.play('win');
+          toast(`${t('evClaimOk')} ${got.join(' · ')}`);
+          dlg?.close(); after?.();
+          return;
+        }
+        const res = claimTier(prog, online.myId(), tier, { now: Date.now(), end: ev.end });
         if (!res.ok) return toast(reasonText(res.reason));
         saveProgress(res.progress);
         const got = grant(res.rewards, me());
@@ -275,7 +291,7 @@ export function openEventHub(focusId = '') {
     const ev = list.find((e) => e.id === activeId) || list[0];
     activeId = ev.id;
     const prog = ensureProgress(ev) || emptyProgress('-', ev.id);
-    const member = prog.members[db.meId];
+    const member = prog.members[online.myId()];
     panel.replaceChildren(header(ev, close), tabs, body);
     tabs.replaceChildren(...list.map((e) => el('button', {
       class: `ev-tab ${e.id === activeId ? 'on' : ''}`, type: 'button',
@@ -311,7 +327,7 @@ export function openEventHub(focusId = '') {
     out.push(el('section', { class: 'ev-card ev-pool' },
       el('div', { class: 'ev-card-head' },
         img('events/crystal', 'ev-crystal'),
-        el('div', { class: 'ev-card-title' }, el('b', {}, t('evClanPool')), el('small', {}, `${c.name} · ${t('evMembers')} ${num(c.members.length)}`)),
+        el('div', { class: 'ev-card-title' }, el('b', {}, t('evClanPool')), el('small', {}, `${c.name} · ${t('evMembers')} ${num(c.size ?? c.members.length)}`)),
         el('strong', {}, num(prog.clan_total_points))),
       el('div', { class: 'ev-bar big' }, el('i', { style: `width:${ratio}%` })),
       el('div', { class: 'ev-bar-meta' },
@@ -333,6 +349,7 @@ export function openEventHub(focusId = '') {
 
     out.push(el('div', { class: 'ev-actions' },
       btn(`📣 ${t('evShare')}`, () => {
+        if (online.enabled()) return online.share(ev.cfg.type).then(() => toast(t('evShared'))).catch((e) => toast(online.errorText(e)));
         postClanSystem('', {
           title: t('evShareCard'),
           sub: `${c.name} · ${lang() === 'en' ? ev.cfg.title_en : ev.cfg.title_ar}`,
@@ -352,16 +369,18 @@ export function openEventHub(focusId = '') {
     if (ev.cfg.type === 'monthly') out.push(clanRankCard(ev));
 
     out.push(el('p', { class: 'ev-foot' }, t('evResetNote')));
-    out.push(el('p', { class: 'ev-foot dim' }, t('evSeedNote')));
+    out.push(el('p', { class: 'ev-foot dim' }, t(online.enabled() ? (online.reachable ? 'srvLive' : 'srvOffline') : 'evSeedNote')));
     return out;
   }
 
   function memberRow(id, m, i, ev, prog, redraw) {
     const pl = db.players.find((x) => x.id === id) || { name: m.name, avatar: 0 };
-    const isMe = id === db.meId;
+    const isMe = id === online.myId();
     const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
     const cheer = isMe ? el('span', { class: 'ev-you' }, t('evYou'))
-      : btn('👏', () => { if (cheerMember(ev, prog, id)) redraw(); }, 'small ev-cheer', { 'aria-label': t('evCheer'), title: t('evCheer') });
+      : btn('👏', () => {
+        if (online.enabled()) return online.cheer(id).then(() => { sound.play('click'); toast(t('evCheered')); }).catch((e) => toast(online.errorText(e)));
+        if (cheerMember(ev, prog, id)) redraw(); }, 'small ev-cheer', { 'aria-label': t('evCheer'), title: t('evCheer') });
     return el('div', { class: `ev-row ${isMe ? 'me' : ''}` },
       el('b', { class: 'ev-rank' }, medal),
       avatar({ ...pl, name: m.name }, 'ev-avatar'),
@@ -377,8 +396,16 @@ export function openEventHub(focusId = '') {
         const st = passState(step, member);
         return el('button', {
           class: `ev-pass-step ${st}`, type: 'button',
-          onclick: () => {
-            const res = claimPass(prog, db.meId, step, { now: Date.now(), end: ev.end });
+          onclick: async () => {
+            if (online.enabled()) {
+              if (st !== 'ready') return toast(reasonText(st === 'claimed' ? 'claimed' : 'personal'));
+              try { await online.claim(ev.id, 'pass', step.points); } catch (e) { return toast(online.errorText(e)); }
+              const got = grant(step.rewards || {}, me());
+              save(); sound.play('win');
+              toast(`🎟 ${got.join(' · ')}`);
+              return redraw();
+            }
+            const res = claimPass(prog, online.myId(), step, { now: Date.now(), end: ev.end });
             if (!res.ok) return toast(reasonText(res.reason));
             saveProgress(res.progress);
             const got = grant(res.rewards, me());
@@ -409,7 +436,18 @@ export function openEventHub(focusId = '') {
         el('b', {}, `#${i + 1}`),
         img('hud_elements/clanflag', 'ev-flag'),
         el('span', {}, cl.name),
-        el('small', {}, rankReward(i))))));
+        el('small', {}, rankReward(i))))),
+      rankClaim(ev));
+  }
+
+  function rankClaim(ev) {
+    const rank = online.enabled() ? online.state().snapshot?.rank : null;
+    if (!rank || online.state().snapshot.claims.some((c) => c.kind === 'rank' && c.event_id === rank.eventId)) return null;
+    return btn(`🏆 #${rank.rank} ${t('claim')}`, async () => {
+      try { await online.claimRank(); } catch (e) { return toast(online.errorText(e)); }
+      const got = grant(ev.cfg.leaderboard_rewards?.[rank.rank - 1]?.rewards || {}, me());
+      save(); sound.play('win'); toast(got.join(' · '));
+    }, 'gold small');
   }
 
   draw();
@@ -473,7 +511,7 @@ function drawBadges(host, force = false) {
   const list = liveEventList();
   host.replaceChildren(...list.map((ev) => {
     const prog = clanOf() ? ensureProgress(ev) : null;
-    const member = prog?.members?.[db.meId];
+    const member = prog?.members?.[online.myId()];
     const ratio = Math.round(progressRatio(ev.cfg, prog || { clan_total_points: 0 }) * 100);
     const ready = prog ? ev.cfg.milestones.some((m) => tierState(m, prog, member) === 'ready') : false;
     return el('button', {

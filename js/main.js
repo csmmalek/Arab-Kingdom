@@ -5,6 +5,7 @@ import { t } from './ui/i18n.js';
 import { applyPrefs } from './ui/prefs.js';
 import { go } from './ui/screens.js';
 import { syncEvents } from './ui/events.js';
+import { start as startOnline } from './ui/online.js';
 import { mountWeather } from './ui/weather.js';
 import { initBackendUi } from './ui/account.js';
 
@@ -33,5 +34,6 @@ const ban = activeBan();
 if (ban) stage.replaceChildren(el('section', { class: 'screen loading' }, el('h1', { class: 'brand' }, 'Arab-Kingdom'), el('p', {}, `${t('banned')}: ${ban.reason || ''}`), el('p', { dir: 'ltr' }, me().id)));
 else { go('home'); mountWeather(); }
 syncEvents();
+startOnline();
 initBackendUi();
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });

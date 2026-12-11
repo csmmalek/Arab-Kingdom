@@ -69,6 +69,7 @@ const D = {
   evChestN: ['صندوق التحالف', 'Clan chest'],
   evChestGoal: ['هدف التحالف {clan} نقطة · مساهمتك المطلوبة {mine}', 'Clan target {clan} pts · your minimum {mine}'],
   evMyContribution: ['مساهمتك', 'Your contribution'],
+  srvLive: ['🟢 متصل بخادم التحالفات', '🟢 Connected to the clan server'], srvOffline: ['🔴 لا يوجد اتصال بالخادم، ستُرسل النقاط لاحقاً', '🔴 Server unreachable, points will be sent later'], srvError: ['تعذّر تنفيذ العملية', 'Request failed'], srvJoined: ['👋 انضم {name} إلى التحالف', '👋 {name} joined the clan'],
   evClaim: ['افتح الصندوق', 'Claim chest'], evClaimed: ['مفتوح', 'Claimed'], evClaimOk: ['تم فتح الصندوق', 'Chest claimed'],
   evNeedClanPoints: ['التحالف لم يصل إلى الهدف بعد', 'Clan target not reached yet'],
   evNeedPersonal: ['مساهمتك الشخصية غير كافية بعد', 'Your personal contribution is still too low'],
