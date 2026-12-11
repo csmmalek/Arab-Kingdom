@@ -33,6 +33,7 @@ export function setPref(key, value) {
   save();
   applyPrefs();
   sound.syncMusic();
+  document.dispatchEvent(new CustomEvent('prefs:update'));
   return value;
 }
 

@@ -1,0 +1,12 @@
+name = "arab-kingdom-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "your-project-id"
+# ALLOWED_ORIGIN = "https://csmmalek.github.io"
+# الأسرار (لا تُكتب هنا):
+# wrangler secret put FIREBASE_API_KEY
+# wrangler secret put FIREBASE_SERVICE_ACCOUNT
+# wrangler secret put ALLOWED_ORIGIN

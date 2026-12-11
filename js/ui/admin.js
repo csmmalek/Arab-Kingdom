@@ -8,6 +8,8 @@ import { BLOCKERS } from '../core/defs.js';
 import { current } from './game-view.js';
 import { play, go } from './screens.js';
 import { syncEvents, liveEventList, openEventHub, awardEventPoints } from './events.js';
+import { openAccount, cloudState, cloudTopPlayers } from './account.js';
+import * as B from '../core/backend.js';
 
 const field = (value, label, type = 'text') => el('input', { class: 'field', type, value: String(value ?? ''), placeholder: label, 'aria-label': label });
 const row = (...k) => el('div', { class: 'row wrap' }, k);
@@ -119,6 +121,35 @@ function mailbox(box, redraw) {
   draw();
 }
 
+function cloudPage(box) {
+  const st = cloudState();
+  const info = el('div', { class: 'note' });
+  const list = el('div');
+  info.textContent = st.configured
+    ? `Firebase: ${B.config().projectId} · ${st.signedIn ? st.user.email : 'غير مسجّل'} · uid: ${st.user?.uid || '—'}`
+    : 'لم تُضبط Firebase.';
+  const load = async () => {
+    if (!st.configured || !st.signedIn) { list.replaceChildren(el('p', { class: 'note' }, 'سجّل الدخول أولاً.')); return; }
+    list.replaceChildren(el('p', { class: 'note' }, '…'));
+    try {
+      const admin = await B.isAdmin();
+      const rows = await cloudTopPlayers(20);
+      list.replaceChildren(
+        el('p', { class: 'note' }, admin ? '✓ حسابك مشرف' : '✗ حسابك ليس مشرفاً (أضف مستند admins/{uid})'),
+        el('h3', {}, 'أفضل اللاعبين'),
+        ...rows.map((r, i) => el('div', { class: 'row' }, el('b', {}, `#${i + 1}`), el('span', {}, r.name), el('b', {}, String(r.stars || 0)))),
+        el('h3', {}, 'الأعضاء (آخر التحديثات)'),
+        ...rows.slice(0, 8).map((r) => el('div', { class: 'row' }, el('span', { dir: 'ltr' }, r.id), el('b', {}, r.name), el('small', {}, `Lv ${r.level || 1}`))),
+      );
+    } catch (e) { list.replaceChildren(el('p', { class: 'note err' }, e.message)); }
+  };
+  box.append(el('h3', {}, '☁️ السحابة'), info,
+    row(btn('حساب Firebase', () => openAccount(), 'gold small'), btn('تحديث', load, 'blue small'),
+      btn('رفع تقدمي', async () => { try { await B.saveProfile(me()); toast('✓ synced'); } catch (e) { toast(e.message); } }, 'blue small')),
+    list);
+  load();
+}
+
 function eventsPage(box) {
   const info = el('div', { class: 'note', dir: 'rtl' });
   const area = el('pre', { class: 'field', dir: 'ltr', style: 'max-height:160px;overflow:auto' });
@@ -154,7 +185,7 @@ function data(box) {
 export function openAdmin() {
   closeAll();
   const box = el('div', { class: 'admin' });
-  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, [`بريد المطور (${pendingOrders() + openReports()})`]: mailbox, 'الحظر': moderation, 'الأحداث': eventsPage, 'البيانات': data };
+  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, [`بريد المطور (${pendingOrders() + openReports()})`]: mailbox, 'الحظر': moderation, 'الأحداث': eventsPage, 'السحابة': cloudPage, 'البيانات': data };
   let active = 'اللاعبون';
   const draw = () => {
     box.replaceChildren(el('div', { class: 'tabs' }, Object.keys(pages).map((k) => btn(k, () => { active = k; draw(); }, `tab ${k === active ? 'selected' : ''}`))));

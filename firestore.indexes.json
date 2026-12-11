@@ -1,0 +1,8 @@
+{
+  "indexes": [
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "stars", "order": "DESCENDING" }] },
+    { "collectionGroup": "clans", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "score", "order": "DESCENDING" }] },
+    { "collectionGroup": "clan_event_progress", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "clan_total_points", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": []
+}

@@ -110,7 +110,8 @@ h1,h2,h3{font-weight:800}
 .layer{position:absolute;inset:0;pointer-events:none}
 .cell{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center}
 .tile{background:url(../assets/hud_elements/tile.webp) center/102% 102%;opacity:.9}
-.piece{transition:transform .26s cubic-bezier(.4,.1,.6,1.1)}
+.piece{transition:transform .46s cubic-bezier(.32,.04,.62,1.12);will-change:transform}
+.piece .gem{backface-visibility:hidden}
 .gem{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 2px 2px #0B2545aa)}
 .gem.rocketH{rotate:45deg}.gem.rocketV{rotate:-45deg}
 .gem.rocketH,.gem.rocketV,.gem.light,.gem.tnt,.gem.propeller{filter:drop-shadow(0 0 5px var(--gold))}
@@ -475,3 +476,28 @@ html[data-anim="reduced"] .spin-btn,html[data-anim="reduced"] .shine{animation:n
 }
 .ev-q{font-size:1rem;font-weight:800;color:var(--gold);background:#0B2545cc;display:grid;place-items:center}
 .ev-tab span,.ev-tab i{white-space:nowrap}
+
+/* ===== خلفية القصر المتحركة + تساقط الثلج ===== */
+#weather{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--deep)}
+#weather .weather-video{width:100%;height:100%;object-fit:cover;opacity:.58;filter:saturate(1.08) brightness(.82);transform:scale(1.04)}
+#weather .weather-veil{position:absolute;inset:0;background:linear-gradient(#0B254522,#0B254577 45%,#0B2545cc 100%),radial-gradient(120% 70% at 50% 15%,transparent,#0B254566)}
+#snowfall{position:absolute;inset:0;z-index:9;pointer-events:none}
+#stage{z-index:1}
+html[data-power="on"] #weather .weather-video{opacity:.3;filter:grayscale(.25) brightness(.7)}
+html[data-anim="off"] #weather .weather-video{display:none}
+html[data-anim="off"] #weather .weather-veil{background:linear-gradient(#0B2545,#0B2545)}
+
+/* ===== الحساب السحابي واللوحات السحابية ===== */
+.cloud-board{margin-top:8px;padding:8px;border:2px solid #FBBF2455;border-radius:14px;background:#0B254599;display:flex;flex-direction:column;gap:6px}
+.cloud-board h3{font-size:.8rem;color:var(--gold);text-align:start}
+.cloud-board .row.card{background:#13407488;border-radius:12px;padding:4px 6px}
+.cloud-card{display:flex;align-items:center;gap:8px;background:linear-gradient(#134074,#0B2545);border:2px solid var(--gold);border-radius:14px;padding:8px;text-align:start}
+.cloud-card .cloud-ico{width:38px;height:38px;object-fit:contain}
+.cloud-card span{display:flex;flex-direction:column;min-width:0}
+.cloud-card b{color:var(--gold);font-size:.9rem}
+.cloud-card small{font-size:.62rem;color:var(--frost);opacity:.85;overflow:hidden;text-overflow:ellipsis}
+.cloud-form{display:flex;flex-direction:column;gap:6px}
+.account .field{text-align:start}
+.note.err{color:#FECDD3}
+.note.dim{opacity:.6}
+.loading-mini{opacity:.6;text-align:center;padding:8px}

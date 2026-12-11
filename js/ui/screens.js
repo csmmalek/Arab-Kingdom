@@ -9,12 +9,14 @@ import { generateLevel } from '../core/levels.js';
 import { chatBody } from './chat.js';
 import { openCoop, coopLeft } from './coop.js';
 import { FRAMES, FRAME_MAP } from '../config/frames.js';
+import { frameName } from '../config/frames.js';
 import { PACKS, usd } from '../core/pricing.js';
 import { FREE_MS } from '../core/wheel.js';
 import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
 import { eventBadges, openEventHub } from './events.js';
+import { openAccount, cloudStatus, isCloudAdmin, cloudState, cloudTopPlayers, cloudClans, cloudJoinClan } from './account.js';
 import { createOrder } from './store.js';
 
 const stage = () => document.getElementById('stage');
@@ -239,6 +241,23 @@ function memberRow(pl, i, action) {
   return el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), avatar(pl),
     el('span', {}, el('strong', {}, pl.name), el('small', {}, `${pl.role === 'leader' ? '👑 Leader · ' : pl.role === 'co' ? 'Co-Leader · ' : ''}${t('helped')}: ${pl.helped}`)), action);
 }
+function cloudClansBlock() {
+  const c = cloudState();
+  const box = el('div', { class: 'cloud-board' }, el('h3', {}, `☁️ ${t('cloudClansList')}`));
+  if (!c.configured) return el('div');
+  if (!c.signedIn) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNeedSignIn')), btn(t('cloudSignIn'), () => openAccount(), 'blue small'));
+  cloudClans(20).then((rows) => {
+    if (!rows.length) { box.append(el('p', { class: 'note' }, t('cloudEmpty') || '—')); return; }
+    box.append(...rows.map((cl) => el('div', { class: 'row card' }, img('ui_icons/shield', 'ico'),
+      el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || (cl.members || []).length)} · ⭐ ${num(cl.score || 0)}`)),
+      btn(t('cloudJoinClan'), async () => {
+        try { await cloudJoinClan(cl.id); toast('✓ ' + (cl.name || cl.id)); }
+        catch (e) { toast(e.message); }
+      }, 'gold small'))));
+  }).catch((e) => box.append(el('p', { class: 'note err' }, e.message)));
+  return box;
+}
+
 function sendLife(pl) {
   const b = btn(`❤ ${t('sendLife')}`, () => { me().helped++; save(); b.disabled = true; b.textContent = t('sent'); }, 'blue small');
   return b;
@@ -271,10 +290,25 @@ function clans() {
         c.members.push(db.meId); save(); clanTab = 'myTeam'; go('clans');
       }, 'gold small'))));
     draw();
-    body = [el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search'), oninput: (e) => draw(e.target.value) }), list];
+    body = [el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search'), oninput: (e) => draw(e.target.value) }), list, cloudClansBlock()];
   }
   return [tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }), body, el('p', { class: 'note' }, t('demo'))];
 }
+function cloudBoard() {
+  const c = cloudState();
+  const box = el('div', { class: 'cloud-board' }, el('h3', {}, `☁️ ${t('cloudTop')}`));
+  if (!c.configured) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNone')));
+  if (!c.signedIn) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNeedSignIn')), btn(t('cloudSignIn'), () => openAccount(), 'blue small'));
+  box.append(el('p', { class: 'note dim' }, '…'));
+  cloudTopPlayers(20).then((rows) => {
+    box.replaceChildren(el('h3', {}, `☁️ ${t('cloudTop')}`));
+    if (!rows.length) { box.append(el('p', { class: 'note' }, t('cloudEmpty'))); return; }
+    box.append(...rows.map((r, i) => el('div', { class: 'row card' },
+      el('b', {}, `#${i + 1}`), avatar({ name: r.name, avatar: r.avatar ?? 3 }), el('span', {}, r.name), el('b', {}, num(r.stars || 0)))));
+  }).catch((e) => box.append(el('p', { class: 'note err' }, e.message)));
+  return box;
+}
+
 let boardTab = 'players';
 function leaders() {
   const list = boardTab === 'players'
@@ -286,6 +320,7 @@ function leaders() {
     el('div', { class: 'podium', dir: 'ltr' }, [1, 0, 2].map((i) => list[i] && el('div', { class: `step p${i + 1}` }, pic(list[i]), el('strong', {}, list[i].name), el('span', {}, `${num(list[i].value)}`), el('b', {}, `#${i + 1}`)))),
     list.slice(3).map((x, i) => el('div', { class: 'row card' }, el('b', {}, `#${i + 4}`), pic(x), el('span', {}, x.name), el('b', {}, num(x.value)))),
     el('p', { class: 'note' }, t('demo')),
+    cloudBoard(),
   ];
 }
 
@@ -319,6 +354,7 @@ export function openSettings() {
     return wrap;
   };
 
+  const adminSlot = el('div', { class: 'row wrap' });
   const sections = () => [
     el('h3', {}, `🔊 ${t('audio')}`),
     line(t('music'), toggle('music')),
@@ -334,6 +370,9 @@ export function openSettings() {
     el('h3', {}, `🔔 ${t('notifications')}`),
     line(t('notifications'), toggle('notifications')),
     el('small', { class: 'note' }, t('prefsNote')),
+    el('h3', {}, `☁️ ${t('cloudTitleShort')}`),
+    (() => { const c = cloudState(); return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small'); })(),
+    adminSlot,
     btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
     btn(t('support'), () => {
       const area = el('textarea', { class: 'field', rows: 3, 'aria-label': t('reason') });
@@ -350,6 +389,12 @@ export function openSettings() {
 
   rebuild();
   const m = modal(t('settings'), body);
+  if (!(dev && p.email === DEV_ACCOUNT.email)) {
+    isCloudAdmin().then((ok) => {
+      if (!ok || adminSlot.childElementCount) return;
+      adminSlot.append(btn(`🛠 Admin · ☁️`, async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'));
+    }).catch(() => {});
+  }
   return m;
 }
 

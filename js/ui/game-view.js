@@ -10,6 +10,7 @@ import { bestMove } from '../core/ally.js';
 import { awardEventPoints } from './events.js';
 import { maxParticles, animOn } from './prefs.js';
 import { avatar } from './avatar.js';
+import { syncSoon } from './account.js';
 
 const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
@@ -60,11 +61,16 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       let node = pieceNodes.get(piece.id);
       const look = `${piece.color}|${piece.special}|${piece.key}`;
       if (!node) {
+        const drops = frame.kind === 'fall' || frame.kind === 'init';
         node = el('div', { class: 'cell piece' });
-        pos(node, frame.kind === 'fall' ? (i % N) - N : i);
+        pos(node, drops ? (i % N) - N : i);
+        if (frame.kind === 'init') {
+          // نزول متدرّج: الصفوف الأعلى أولاً ثم بقية الأعمدة
+          node.style.transitionDelay = `${Math.floor(i / N) * 55 + (i % N) * 22}ms`;
+        }
         pieces.append(node);
         pieceNodes.set(piece.id, node);
-        if (frame.kind === 'fall') node.getBoundingClientRect();
+        if (drops) node.getBoundingClientRect();
       }
       if (node.dataset.look !== look) {
         node.dataset.look = look;
@@ -75,7 +81,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         const landed = node.dataset.at !== undefined;
         node.dataset.at = i;
         pos(node, i);
-        if (landed && frame.kind === 'fall') node.firstChild?.animate([{ scale: '1 1' }, { scale: '1.15 .82', offset: .75 }, { scale: '1 1' }], { duration: 330 });
+        if (landed && (frame.kind === 'fall' || frame.kind === 'init')) node.firstChild?.animate([{ scale: '1 1' }, { scale: '1.14 .84', offset: .7 }, { scale: '1 1' }], { duration: 430, easing: 'ease-out' });
+        if (frame.kind === 'init' && node.style.transitionDelay) setTimeout(() => { node.style.transitionDelay = ''; }, 1400);
       }
     });
     for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
@@ -132,7 +139,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       if (!root.isConnected) return;
       effects(frame.fx);
       render(frame);
-      await wait({ swap: 170, clear: 180, fall: 300, transform: 350, shuffle: 400 }[frame.kind] ?? 20);
+      await wait({ init: 950, swap: 250, clear: 280, fall: 500, transform: 470, shuffle: 540 }[frame.kind] ?? 60);
     }
     busy = false;
     drawBoosters();
@@ -266,6 +273,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
         save();
         eventPts = awardEventPoints({ stars, moves: game.moves });
+        syncSoon();
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
@@ -306,10 +314,28 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
 
   // البلاطات
   game.cells.forEach((c, i) => { if (!c.void) { const tile = el('div', { class: 'cell tile' }); pos(tile, i); tiles.append(tile); } });
-  game.snap([], 'state');
+  game.snap([], 'init');
   render(game.takeFrames().at(-1));
   drawBoosters();
   armHint();
+  // دخول قطع المساعدة: هبوط مميز مع وميض ذهبي فوق اللوحة
+  if (startPieces.length) {
+    const specials = game.cells.filter((c) => c.piece?.special).map((c) => c.piece.id);
+    sound.play('create');
+    setTimeout(() => {
+      specials.forEach((id, k) => {
+        const node = pieceNodes.get(id);
+        const gem = node?.firstChild;
+        if (!gem) return;
+        gem.animate([
+          { transform: 'translateY(-320%) scale(.5)', opacity: 0, filter: 'brightness(2.4)' },
+          { transform: 'translateY(0) scale(1.22)', opacity: 1, filter: 'brightness(1.9)', offset: .72 },
+          { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'brightness(1)' },
+        ], { duration: 900, delay: k * 130, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'both' });
+        node.animate([{ filter: 'drop-shadow(0 0 0 #FBBF24)' }, { filter: 'drop-shadow(0 0 16px #FBBF24)' }, { filter: 'drop-shadow(0 0 0 #FBBF24)' }], { duration: 1100, delay: k * 130 });
+      });
+    }, 520);
+  }
   current = {
     n, game,
     win() { if (busy) return; game.status = 'won'; end(); },

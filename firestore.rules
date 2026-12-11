@@ -1,0 +1,38 @@
+rules_version = '2';
+// قواعد Firestore الحقيقية لمشروع Arab-Kingdom
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+
+    // ملف اللاعب: يقرأه أي مسجّل (للمتصدرين) ويكتبه صاحبه أو المشرف
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // التحالفات: القراءة للمسجلين، والانضمام الذرّي فقط عبر الحقول المسموحة
+    match /clans/{clanId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberCount'])
+        && request.resource.data.members.hasAll(resource.data.members.concat([request.auth.uid]))
+      );
+    }
+
+    // تقدم أحداث التحالف: يُكتب من Worker فقط (معاملات ذرّية)
+    match /clan_event_progress/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
