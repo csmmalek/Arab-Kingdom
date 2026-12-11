@@ -20,7 +20,7 @@ jobs:
           npm --prefix netlify-server install --no-audit --no-fund
       - run: npm test
       - name: Run Firebase Emulator security tests
-        run: npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project cybernetic-arc-w4cnq "npm run test:emulator"
+        run: npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-arab-kingdom "npm run test:emulator"
       - name: Prepare web files
         run: |
           mkdir www

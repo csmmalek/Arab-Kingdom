@@ -2,4 +2,6 @@ node_modules/
 .DS_Store
 www/
 android/
-package-lock.json
+/package-lock.json
+netlify-server/package-lock.json
+!functions/package-lock.json

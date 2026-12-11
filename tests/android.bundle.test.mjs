@@ -23,6 +23,27 @@ test('ملف firebase-applet-config.json صالح وخالٍ من الأسرار
     assert.equal(Object.hasOwn(cfg, forbidden), false, `Forbidden secret key ${forbidden} found in firebase-applet-config.json`);
   }
   assert.equal(raw.includes('BEGIN PRIVATE KEY'), false);
+
+  // Ensure functions/package-lock.json exists, matches functions/package.json, and is not ignored by .gitignore
+  const gitignoreLines = fs
+    .readFileSync(path.join(ROOT, '.gitignore'), 'utf8')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+  const hasUnanchoredLockIgnore = gitignoreLines.includes('package-lock.json');
+  const hasExplicitUnignore = gitignoreLines.includes('!functions/package-lock.json');
+  assert.equal(
+    !hasUnanchoredLockIgnore || hasExplicitUnignore,
+    true,
+    '.gitignore must not ignore functions/package-lock.json (needed for npm --prefix functions ci)',
+  );
+
+  const fnPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'functions/package.json'), 'utf8'));
+  const fnLock = JSON.parse(fs.readFileSync(path.join(ROOT, 'functions/package-lock.json'), 'utf8'));
+  assert.equal(fnLock.lockfileVersion, 3);
+  assert.deepEqual(fnLock.packages[''].dependencies, fnPkg.dependencies);
+  assert.deepEqual(fnLock.packages[''].devDependencies, fnPkg.devDependencies);
+  assert.ok(fnLock.packages['node_modules/firebase'], 'functions/package-lock.json must resolve firebase for emulator tests');
 });
 
 test('محاكاة حزمة www لبناء Android وتحميل الإعداد بنجاح عبر loadAppletFirebaseConfig', async () => {
