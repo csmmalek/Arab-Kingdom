@@ -46,11 +46,11 @@ export function parseDoc(doc) {
   return { id: doc.name.split('/').pop(), ...fromFields(doc.fields || {}) };
 }
 
-export const collectionUrl = (projectId, path) => {
+export const collectionUrl = (projectId, path, databaseId = '(default)') => {
   const parts = String(path).split('/');
   // مقاطع مثل :commit و :runQuery تبقى كما هي (لا تُرمَّز)
   const encoded = parts.map((seg, i) => (seg.startsWith(':') && i === parts.length - 1 ? seg : encodeURIComponent(seg)));
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encoded.join('/')}`;
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encoded.join('/')}`;
 };
 
 /** جسم استعلام: ترتيب تنازلي بحد أقصى */
@@ -62,37 +62,39 @@ export function queryBody({ collection, orderBy, limit = 50, where } = {}) {
 }
 
 /** كتابة تحديث كامل لمستند */
-export const updateWrite = (path, fields) => ({ update: { name: `projects/-/databases/(default)/documents/${path}`, fields: toFields(fields) } });
+export const updateWrite = (path, fields, databaseId = '(default)') => ({
+  update: { name: `projects/-/databases/${databaseId}/documents/${path}`, fields: toFields(fields) },
+});
 
 /** كتابة تحديث جزئي بحقول محددة */
-export function patchWrite(path, fields) {
+export function patchWrite(path, fields, databaseId = '(default)') {
   const keys = Object.keys(fields);
   return {
-    update: { name: `projects/-/databases/(default)/documents/${path}`, fields: toFields(fields) },
+    update: { name: `projects/-/databases/${databaseId}/documents/${path}`, fields: toFields(fields) },
     updateMask: { fieldPaths: keys },
   };
 }
 
 /** زيادة ذرّية لحقل رقمي */
-export const incrementTransform = (path, field, delta) => ({
+export const incrementTransform = (path, field, delta, databaseId = '(default)') => ({
   transform: {
-    document: `projects/-/databases/(default)/documents/${path}`,
+    document: `projects/-/databases/${databaseId}/documents/${path}`,
     fieldTransforms: [{ fieldPath: field, increment: { integerValue: String(Math.round(delta)) } }],
   },
 });
 
 /** إضافة عنصر إلى مصفوفة دون تكرار (ذرّية) */
-export const appendTransform = (path, field, value) => ({
+export const appendTransform = (path, field, value, databaseId = '(default)') => ({
   transform: {
-    document: `projects/-/databases/(default)/documents/${path}`,
+    document: `projects/-/databases/${databaseId}/documents/${path}`,
     fieldTransforms: [{ fieldPath: field, appendMissingElements: { values: [toValue(value)] } }],
   },
 });
 
 /** إزالة كل مطابقات قيمة من مصفوفة (ذرّية) */
-export const removeTransform = (path, field, value) => ({
+export const removeTransform = (path, field, value, databaseId = '(default)') => ({
   transform: {
-    document: `projects/-/databases/(default)/documents/${path}`,
+    document: `projects/-/databases/${databaseId}/documents/${path}`,
     fieldTransforms: [{ fieldPath: field, removeAllFromArray: { values: [toValue(value)] } }],
   },
 });

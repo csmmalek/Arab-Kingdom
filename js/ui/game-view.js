@@ -2,15 +2,17 @@ import { Game, N } from '../core/engine.js';
 import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
 import { CONFIG } from '../config/game.js';
-import { db, save, me, refreshLives, log } from './store.js';
+import { db, save, me, log, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
-import { bestMove } from '../core/ally.js';
 import { awardEventPoints } from './events.js';
 import { maxParticles, animOn } from './prefs.js';
-import { avatar } from './avatar.js';
-import { syncSoon } from './account.js';
+import { openAccount } from './account.js';
+import { getFirebaseState } from '../firebase/client.js';
+import { buyBooster as buyBoosterServer, recordLevelResult, consumeInGameItem } from '../firebase/economy.js';
+import { newRequestId } from '../firebase/validators.js';
+import { friendlyFirebaseError } from '../firebase/errors.js';
 
 const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
@@ -18,14 +20,14 @@ const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
 const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
 export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export let current = null; // للوحة المطور
+export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], ally = null, free = false }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false }) {
   const level = generateLevel(n, db.overrides.levels?.[n]);
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false, allyTimer = 0;
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
@@ -37,8 +39,6 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
   const root = el('section', { class: 'screen game' },
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
-      ally ? el('div', { class: 'ally-banner' }, avatar(ally, 'ally-avatar'),
-        el('span', {}, `${ally.name} · ${t('playsWithYou')}`), el('i', { class: 'live' })) : null,
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     el('div', { class: 'board-wrap' }, board), hint,
@@ -65,7 +65,6 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         node = el('div', { class: 'cell piece' });
         pos(node, drops ? (i % N) - N : i);
         if (frame.kind === 'init') {
-          // نزول متدرّج: الصفوف الأعلى أولاً ثم بقية الأعمدة
           node.style.transitionDelay = `${Math.floor(i / N) * 55 + (i % N) * 22}ms`;
         }
         pieces.append(node);
@@ -95,7 +94,6 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       const closed = b.type !== 'gate' || b.closed;
       const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(blockArt(b), '', b.type));
       if (b.max > 1 && !['ice2', 'tray'].includes(b.type)) node.append(el('i', { class: 'hp' }, String(b.hp)));
-      // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
       if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
       else pos(node, i);
       blocks.append(node);
@@ -150,7 +148,6 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
     clearTimeout(hintTimer);
     pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
     if (!CONFIG.flags.idleHint) return;
-    // قطعتان خاصتان متجاورتان تتوهجان فوراً
     pieces.querySelectorAll('.combo').forEach((n) => n.classList.remove('combo'));
     game.cells.forEach((c, i) => {
       for (const j of [i % N < N - 1 ? i + 1 : -1, i + N]) if (c.piece?.special && game.cells[j]?.piece?.special) {
@@ -167,12 +164,19 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
     selected = i;
     if (i !== null) pieceNodes.get(game.cells[i].piece?.id)?.classList.add('selected');
   }
-  // أول حركة تستهلك قلباً، ويعود عند الفوز
+  const winReqId = newRequestId('win');
+  const lifeReqId = newRequestId('life');
+
   function takeLife() {
     if (started || test || free) return;
     started = true;
-    refreshLives(p); p.lives = Math.max(0, p.lives - 1); refreshLives(p); save();
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return;
+    consumeInGameItem('life', '', lifeReqId)
+      .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
   }
+
   function trySwap(a, b) {
     select(null);
     if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
@@ -219,7 +223,16 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
     else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
   });
 
-  function spend(name) { takeLife(); p.boosters[name]--; save(); }
+  function spend(name) {
+    takeLife();
+    if (test) return;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return;
+    consumeInGameItem('booster', name)
+      .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+  }
+
   function drawBoosters() {
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
@@ -234,28 +247,41 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       } }, img(`boosters/${name}`, '', t(name)), el('i', {}, have ? String(have) : '+'), el('small', {}, t(name)));
     }));
   }
+
   function buyBooster(name) {
-    if (p.coins < CONFIG.prices[name]) return toast(t('noCoins'));
-    modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => { p.coins -= CONFIG.prices[name]; p.boosters[name] = (p.boosters[name] || 0) + 1; save(); closeAll(); drawBoosters(); }, 'gold')]);
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) {
+      toast(t('cloudNeedSignIn'));
+      openAccount();
+      return;
+    }
+    let busyBuy = false;
+    modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), async () => {
+      if (busyBuy) return;
+      busyBuy = true;
+      try {
+        const res = await buyBoosterServer({ boosterKey: name });
+        if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet });
+        closeAll();
+        drawBoosters();
+        toast(t('bought'));
+      } catch (err) {
+        toast(friendlyFirebaseError(err, db.settings.lang));
+      } finally {
+        busyBuy = false;
+      }
+    }, 'gold')]);
   }
-  function stopAlly() { clearInterval(allyTimer); allyTimer = 0; }
-  function exit(next) { clearTimeout(hintTimer); stopAlly(); current = null; closeAll(); onExit(next); }
-  // دور الصديق المساعد في اللعب التعاوني (حركة كل ~6.5 ثانية)
-  if (ally && !test) {
-    allyTimer = setInterval(() => {
-      if (busy || finished || game.status !== 'playing' || document.hidden) return;
-      const mv = bestMove(game);
-      if (!mv) return;
-      if (mv[0] === mv[1]) { if (game.swap(mv[0], mv[1])) { sound.play('create'); run(); } }
-      else trySwap(mv[0], mv[1]);
-    }, 6500);
-  }
+
+  function exit(next) { clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+
   function pause() {
     const m = modal(t('paused'), [
       btn(t('resume'), () => m.close(), 'gold'),
       btn(t('quit'), () => exit(), 'blue'),
     ]);
   }
+
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
@@ -268,12 +294,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       if (!test) {
         db.rescue = { level: n, count: 0 };
         if (n >= TOTAL_LEVELS) db.finishedAll = true;
-        p.coins += coins; p.stars += stars; p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
-        if (n >= p.level) p.level = Math.min(TOTAL_LEVELS, n + 1);
-        const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;
         save();
+        const fb = getFirebaseState();
+        if (fb.configured && fb.user) {
+          recordLevelResult({ level: n, won: true, stars, movesLeft: game.moves }, winReqId)
+            .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+            .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+        }
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
-        syncSoon();
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
@@ -282,11 +310,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
       sound.play('lose');
-      // الجليد المكسور يُحتسب حتى عند الخسارة (مرة واحدة)
       if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
       finished = true;
-      stopAlly();
-      // مساعدة متصاعدة عند تكرار الخسارة في نفس المرحلة
       if (db.rescue.level !== n) db.rescue = { level: n, count: 0 };
       db.rescue.count += 1;
       const streak = db.rescue.count;
@@ -314,18 +339,15 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
     }
   }
 
-  // قطع الجليد المكسورة في هذه الجولة (تُحسب لأحداث التحالف)
-  const iceCount = () => game.cells.reduce((n, c) => n + (/^(ice|armored)/.test((c.over || c.block)?.type || '') ? 1 : 0), 0);
+  const iceCount = () => game.cells.reduce((cnt, c) => cnt + (/^(ice|armored)/.test((c.over || c.block)?.type || '') ? 1 : 0), 0);
   const iceStart = iceCount();
   const iceCleared = () => Math.max(0, iceStart - iceCount());
 
-  // البلاطات
   game.cells.forEach((c, i) => { if (!c.void) { const tile = el('div', { class: 'cell tile' }); pos(tile, i); tiles.append(tile); } });
   game.snap([], 'init');
   render(game.takeFrames().at(-1));
   drawBoosters();
   armHint();
-  // دخول قطع المساعدة: هبوط مميز مع وميض ذهبي فوق اللوحة
   if (startPieces.length) {
     const specials = game.cells.filter((c) => c.piece?.special).map((c) => c.piece.id);
     sound.play('create');

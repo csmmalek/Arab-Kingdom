@@ -1,69 +1,90 @@
-// الدردشة: غرف الفريق والأصدقاء + إيموجي + مشاركة قلوب (محلية بلا خادم)
-import { db, save, me } from './store.js';
+// الدردشة الحقيقية: العامة + فريقي (الكلان) + خاص (الأصدقاء) عبر Firebase فقط
+import { db, me } from './store.js';
 import { sound } from './sound.js';
-import { el, img, btn, toast } from './dom.js';
+import { el, btn, toast, modal } from './dom.js';
 import { t } from './i18n.js';
 import { EMOJIS, emojiArt } from '../config/emoji.js';
 import { avatar } from './avatar.js';
+import { getFirebaseState } from '../firebase/client.js';
+import { subscribeChat, sendChatMessage } from '../firebase/chat.js';
+import { listFriends, listBlockedUsers, blockUser } from '../firebase/social.js';
+import { submitReport } from '../firebase/moderation.js';
+import { friendlyFirebaseError } from '../firebase/errors.js';
+import { openAccount } from './account.js';
 
 let channel = 'clan';
+let dmTargetUid = '';
 let stickerOpen = false;
-let activeDraw = null;
-document.addEventListener('chat:update', () => activeDraw?.());
+let unsubChat = null;
 
-const PHRASES = [
-  ['clan', 'يلا ننهي المرحلة! 🔥'],
-  ['clan', 'من يحتاج قلباً؟ ❤️'],
-  ['clan', 'وصلت للمرحلة 300 أخيراً 👑'],
-  ['friends', 'هل نلعب معاً؟ 🤝'],
-  ['friends', 'بالتوفيق في العجلة 🎡'],
-];
-const now = () => new Date().toISOString();
-const hhmm = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-function peers() {
-  const clan = db.clans.find((c) => c.joined);
-  const ids = channel === 'clan' ? (clan?.members || []) : db.friends;
-  return db.players.filter((p) => (channel === 'clan' ? ids.includes(p.id) : ids.includes(p.id)));
-}
-function push(msg) {
-  const list = db.chats[channel];
-  list.push(msg);
-  if (list.length > 140) list.splice(0, list.length - 140);
-  save();
-}
-function friendReply() {
-  const pool = peers().filter((p) => p.id !== db.meId && p.demo);
-  if (!pool.length) return;
-  const who = pool[Math.floor(Math.random() * pool.length)];
-  const phrases = PHRASES.filter((p) => p[0] === channel);
-  const text = phrases[Math.floor(Math.random() * phrases.length)][1];
-  setTimeout(() => {
-    push({ id: 'M-' + Date.now().toString(36), from: who.id, name: who.name, avatar: who.avatar, frame: who.frame, text, at: now() });
-    document.dispatchEvent(new CustomEvent('chat:update'));
-  }, 1200 + Math.random() * 1600);
-}
+const hhmm = (v) => {
+  if (!v) return '';
+  if (typeof v?.toDate === 'function') return v.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (v?.seconds) return new Date(v.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
 
 export function chatBody(nav = () => {}) {
+  if (unsubChat) {
+    unsubChat();
+    unsubChat = null;
+  }
+
+  const fb = getFirebaseState();
   const p = me();
-  const list = db.chats[channel];
   const box = el('div', { class: 'chat-msgs' });
+  const friendBar = el('div', { class: 'row wrap' });
   const input = el('input', { class: 'chat-input', placeholder: t('messagePh'), maxlength: 240, 'aria-label': t('message') });
   const stickers = el('div', { class: 'stickers' });
 
-  const draw = () => {
-    box.replaceChildren(...(list.length ? list.map((m) => {
-      if (m.sys) return el('div', { class: 'msg sys' },
-        m.card
-          ? el('div', { class: 'sys-card' }, img('ui_icons/trophy', 'sys-ico'),
-            el('span', {}, el('b', {}, m.card.title), el('small', {}, m.card.sub), m.card.points ? el('i', {}, `+${m.card.points}`) : null))
-          : el('span', { class: 'sys-pill' }, m.text));
-      const own = m.from === db.meId;
-      const person = db.players.find((x) => x.id === m.from) || { name: m.name, avatar: m.avatar, frame: m.frame };
+  const tabsRow = el('div', { class: 'tabs chat-tabs' },
+    btn(t('myTeam'), () => { channel = 'clan'; nav(); }, `tab ${channel === 'clan' ? 'selected' : ''}`),
+    btn(t('privateChat'), () => { channel = 'dm'; nav(); }, `tab ${channel === 'dm' ? 'selected' : ''}`),
+    btn(t('globalChat'), () => { channel = 'global'; nav(); }, `tab ${channel === 'global' ? 'selected' : ''}`),
+  );
+
+  if (!fb.configured) {
+    return el('div', { class: 'chat-body' },
+      tabsRow,
+      el('div', { class: 'chat-empty' }, el('b', {}, t('cloudNone'))));
+  }
+
+  if (!fb.user) {
+    return el('div', { class: 'chat-body' },
+      tabsRow,
+      el('div', { class: 'chat-empty' },
+        el('b', {}, t('chatNeedSignIn')),
+        btn(t('cloudSignIn'), () => openAccount(), 'gold small')));
+  }
+
+  let blockedSet = new Set();
+  let currentMessages = [];
+  let sending = false;
+
+  const paintMessages = () => {
+    const visible = currentMessages.filter((m) => !blockedSet.has(m.uid));
+    if (channel === 'clan' && !fb.profile?.clanId) {
+      box.replaceChildren(el('div', { class: 'chat-empty' }, el('b', {}, t('evNoClan')), el('small', {}, t('evNoClanNote'))));
+      return;
+    }
+    if (channel === 'dm' && !dmTargetUid) {
+      box.replaceChildren(el('div', { class: 'chat-empty' }, el('b', {}, t('pickChatFriend'))));
+      return;
+    }
+    box.replaceChildren(...(visible.length ? visible.map((m) => {
+      if (m.sys) {
+        return el('div', { class: 'msg sys' }, el('span', { class: 'sys-pill' }, m.text));
+      }
+      const own = m.uid === fb.user.uid;
+      const person = { name: m.name, avatar: m.avatar ?? 3, frame: m.frame || '' };
       return el('div', { class: `msg ${own ? 'own' : ''} ${m.heart ? 'heart-msg' : ''}` },
-        own ? null : avatar({ ...person, name: person.name }, 'msg-avatar'),
+        own ? null : avatar(person, 'msg-avatar'),
         el('div', { class: 'bubble' },
-          el('div', { class: 'msg-meta' }, el('b', {}, own ? t('me') : person.name || m.name), el('time', {}, hhmm(m.at))),
+          el('div', { class: 'msg-meta' },
+            el('b', {}, own ? t('me') : (m.name || 'Player')),
+            el('time', {}, hhmm(m.createdAt)),
+            !own && m.uid ? btn('⚠', () => openModerationMenu(m), 'small', { 'aria-label': t('report') }) : null),
           m.sticker ? el('img', { class: 'msg-sticker', src: emojiArt(m.sticker), alt: '' }) : null,
           m.heart ? el('div', { class: 'msg-heart' }, '❤️') : null,
           m.text ? el('p', {}, m.text) : null));
@@ -71,31 +92,107 @@ export function chatBody(nav = () => {}) {
     box.scrollTop = box.scrollHeight;
   };
 
-  const send = (extra = {}) => {
-    const text = input.value.trim();
-    if (!text && !extra.sticker && !extra.heart) return;
-    push({ id: 'M-' + Date.now().toString(36), from: p.id, name: p.name, avatar: p.avatar, frame: p.frame, text, at: now(), ...extra });
-    input.value = '';
-    sound.play('click');
-    draw();
-    if (Math.random() < 0.65) friendReply();
+  function openModerationMenu(msg) {
+    const area = el('textarea', { class: 'field', rows: 2, placeholder: t('reason'), 'aria-label': t('reason') });
+    const m = modal(`${msg.name || ''}`, [
+      area,
+      el('div', { class: 'row wrap' },
+        btn(t('report'), async () => {
+          try {
+            await submitReport({ targetUid: msg.uid, context: 'chat', reason: area.value });
+            m.close();
+            toast(t('reportSent'));
+          } catch (e) {
+            toast(friendlyFirebaseError(e, db.settings.lang));
+          }
+        }, 'gold small'),
+        btn(t('block'), async () => {
+          try {
+            await blockUser(msg.uid, area.value);
+            blockedSet.add(msg.uid);
+            m.close();
+            paintMessages();
+            toast('✓');
+          } catch (e) {
+            toast(friendlyFirebaseError(e, db.settings.lang));
+          }
+        }, 'blue small')),
+    ]);
+  }
+
+  const startStream = async () => {
+    if (unsubChat) { unsubChat(); unsubChat = null; }
+    try {
+      const blocks = await listBlockedUsers();
+      blockedSet = new Set(blocks.map((b) => b.uid));
+    } catch { /* ignore */ }
+
+    if (channel === 'dm') {
+      try {
+        const friends = await listFriends();
+        if (!friends.length) {
+          friendBar.replaceChildren(el('p', { class: 'note' }, t('pickChatFriend')));
+        } else {
+          if (!dmTargetUid || !friends.some((f) => f.friendUid === dmTargetUid)) {
+            dmTargetUid = friends[0].friendUid;
+          }
+          friendBar.replaceChildren(...friends.map((f) =>
+            btn(f.name, () => { dmTargetUid = f.friendUid; startStream(); }, `tab ${dmTargetUid === f.friendUid ? 'selected' : ''}`)));
+        }
+      } catch { /* ignore */ }
+    } else {
+      friendBar.replaceChildren();
+    }
+
+    const targetId = channel === 'clan' ? (fb.profile?.clanId || p.clanId || '') : channel === 'dm' ? dmTargetUid : '';
+    if ((channel === 'clan' || channel === 'dm') && !targetId) {
+      currentMessages = [];
+      paintMessages();
+      return;
+    }
+
+    box.replaceChildren(el('p', { class: 'note' }, t('loading')));
+    unsubChat = await subscribeChat(
+      { channel, targetId },
+      (rows) => {
+        currentMessages = rows;
+        paintMessages();
+      },
+      (err) => {
+        box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, db.settings.lang)));
+      },
+    );
   };
 
-  const heart = () => {
-    push({ id: 'M-' + Date.now().toString(36), from: p.id, name: p.name, avatar: p.avatar, frame: p.frame, heart: true, at: now() });
-    p.helped = (p.helped || 0) + 1;
-    const clan = db.clans.find((c) => c.joined);
-    if (clan) clan.score += 2;
-    save(); sound.play('create'); draw();
-    toast(t('heartSent'));
+  const send = async (extra = {}) => {
+    if (sending) return;
+    const text = input.value.trim();
+    if (!text && !extra.sticker && !extra.heart) return;
+    const targetId = channel === 'clan' ? (fb.profile?.clanId || '') : channel === 'dm' ? dmTargetUid : '';
+    if (channel === 'clan' && !targetId) return toast(t('evJoinFirst'));
+    if (channel === 'dm' && !targetId) return toast(t('pickChatFriend'));
+
+    sending = true;
+    try {
+      await sendChatMessage({ channel, targetId, text, sticker: extra.sticker || '', heart: !!extra.heart });
+      input.value = '';
+      sound.play(extra.heart ? 'create' : 'click');
+    } catch (e) {
+      toast(friendlyFirebaseError(e, db.settings.lang));
+    } finally {
+      sending = false;
+    }
   };
 
   const stickerPanel = () => {
     stickers.classList.toggle('open', stickerOpen);
     if (!stickerOpen) return;
-    stickers.replaceChildren(...EMOJIS.map((name) => el('button', { class: 'sticker', type: 'button', 'aria-label': name,
-      onclick: () => { send({ sticker: name }); stickerOpen = false; stickers.classList.remove('open'); } },
-      el('img', { src: emojiArt(name), alt: '', loading: 'lazy' }))));
+    stickers.replaceChildren(...EMOJIS.map((name) => el('button', {
+      class: 'sticker',
+      type: 'button',
+      'aria-label': name,
+      onclick: () => { send({ sticker: name }); stickerOpen = false; stickers.classList.remove('open'); },
+    }, el('img', { src: emojiArt(name), alt: '', loading: 'lazy' }))));
     stickers.scrollTop = 0;
   };
 
@@ -104,32 +201,12 @@ export function chatBody(nav = () => {}) {
     el('button', { class: 'chat-tool', type: 'button', 'aria-label': t('emoji'), onclick: () => { stickerOpen = !stickerOpen; stickerPanel(); } }, '😊'),
     input,
     el('button', { class: 'chat-tool send', type: 'button', 'aria-label': t('send'), onclick: () => send() }, '➤'),
-    el('button', { class: 'chat-tool heart', type: 'button', 'aria-label': t('shareHeart'), onclick: heart }, '❤'));
+    el('button', { class: 'chat-tool heart', type: 'button', 'aria-label': t('shareHeart'), onclick: () => send({ heart: true }) }, '❤'));
 
-  const renderAll = () => { draw(); };
-  activeDraw = draw;
-  if (!list.length) {
-    const demo = peers().find((x) => x.id !== db.meId && x.demo);
-    if (demo) {
-      push({ id: 'M-welcome', from: demo.id, name: demo.name, avatar: demo.avatar, frame: demo.frame, text: t('chatWelcome'), at: now() });
-      if (channel === 'friends' && db.friends.length === 0) db.friends.push(demo.id);
-    }
-  }
-  draw();
-  setTimeout(() => input.focus({ preventScroll: true }), 50);
-
-  return el('div', { class: 'chat-body' },
-    el('div', { class: 'tabs chat-tabs' },
-      btn(t('myTeam'), () => { channel = 'clan'; nav(); }, `tab ${channel === 'clan' ? 'selected' : ''}`),
-      btn(t('friends'), () => { db.friends = db.friends.length ? db.friends : db.players.filter((x) => x.demo).slice(0, 3).map((x) => x.id); save(); channel = 'friends'; nav(); }, `tab ${channel === 'friends' ? 'selected' : ''}`)),
-    box, stickers, composer);
+  startStream();
+  return el('div', { class: 'chat-body' }, tabsRow, friendBar, box, stickers, composer);
 }
 
-/** رسائل النظام في دردشة الفريق (فتح الصناديق، التقدم، التشجيع) */
-export function postClanSystem(text = '', card = null) {
-  const list = db.chats.clan;
-  list.push({ id: 'S-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), from: 'system', sys: true, text, card, at: new Date().toISOString() });
-  if (list.length > 140) list.splice(0, list.length - 140);
-  save();
-  document.dispatchEvent(new CustomEvent('chat:update'));
+export function postClanSystem() {
+  // نظام الرسائل التلقائية المحلية معطّل؛ رسائل الكلان حقيقية من Firestore فقط
 }

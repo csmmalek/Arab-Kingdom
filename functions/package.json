@@ -1,0 +1,21 @@
+{
+  "name": "arab-kingdom-functions",
+  "description": "Cloud Functions for Arab Kingdom server-authoritative economy, social, chat, clans, and moderation",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test ../tests/firebase.economy.test.mjs",
+    "lint:rules": "eslint ../DRAFT_firestore.rules ../firestore.rules"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.2.0",
+    "firebase-functions": "^6.3.2"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^9.22.0"
+  }
+}

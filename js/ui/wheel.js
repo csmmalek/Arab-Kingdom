@@ -1,10 +1,14 @@
-// عجلة الحظ الملكية — عرض + حركة دوران واقعية + تطبيق الجوائز
+// عجلة الحظ الملكية — تنفيذ السحب الموثوق حصرياً عبر Cloud Functions (بدون محاكاة محلية)
 import { CONFIG } from '../config/game.js';
-import { db, save, me, log } from './store.js';
+import { db, me, log, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast } from './dom.js';
 import { t } from './i18n.js';
-import { PRIZES, pickPrize, landedIndex, applyPrize, FREE_MS } from '../core/wheel.js';
+import { PRIZES, landedIndex, FREE_MS } from '../core/wheel.js';
+import { getFirebaseState } from '../firebase/client.js';
+import { spinWheelServer } from '../firebase/economy.js';
+import { friendlyFirebaseError } from '../firebase/errors.js';
+import { openAccount } from './account.js';
 
 const COLORS = ['#0E4E86', '#38BDF8', '#134074', '#7DD3FC', '#0B2545', '#2E9BDA', '#0E3E6E', '#5FC8F5'];
 const ICON = { coins: 'rewards/coin.svg', gems: 'rewards/gems.svg', lives: 'hud_elements/bar_heart', booster: 'boosters/hammer' };
@@ -38,12 +42,25 @@ export function openWheel() {
   let spinBtn;
   const result = el('div', { class: 'wheel-result' });
 
-  function freeLeft() { return Math.max(0, (db.wheel.at || 0) + FREE_MS - Date.now()); }
+  function lastWheelAt() {
+    const fb = getFirebaseState();
+    return Number(fb.profile?.lastWheelAt || 0);
+  }
+  function freeLeft() {
+    const fb = getFirebaseState();
+    if (!fb.user) return 0;
+    const at = lastWheelAt();
+    if (at === 0) return 0;
+    return Math.max(0, at + FREE_MS - Date.now());
+  }
   function paint() {
     const left = freeLeft();
     status.textContent = left ? `${t('nextFree')} ${clock(left)}` : t('freeReady');
     status.classList.toggle('ready', !left);
-    if (spinBtn) { spinBtn.disabled = spinning; spinBtn.replaceChildren(left ? `${t('spinGems')} 💎 ${CONFIG.extraSpinGems || 15}` : `${t('spin')} ✦`); }
+    if (spinBtn) {
+      spinBtn.disabled = spinning;
+      spinBtn.replaceChildren(left ? `${t('spinGems')} 💎 ${CONFIG.extraSpinGems || 15}` : `${t('spin')} ✦`);
+    }
   }
 
   function confetti() {
@@ -56,13 +73,10 @@ export function openWheel() {
     setTimeout(() => box.remove(), 1400);
   }
 
-  function award(prize) {
-    const gain = applyPrize(prize, p, CONFIG.maxLives);
-    p.coins += gain.coins;
-    p.gems += gain.gems;
-    if (gain.booster) p.boosters[gain.booster] = (p.boosters[gain.booster] || 0) + 1;
-    if (gain.lives) p.lives = Math.min(CONFIG.maxLives, p.lives + gain.lives);
-    save();
+  function showWin(prize, serverWallet) {
+    if (serverWallet) {
+      applyServerProfile({ uid: me().uid, ...serverWallet });
+    }
     log(`wheel: ${prize.id}`);
     result.replaceChildren(el('b', {}, `${t('won')} ${prizeName(prize)}`));
     result.classList.add('show');
@@ -70,28 +84,14 @@ export function openWheel() {
     sound.play(prize.type === 'gems' ? 'create' : 'win');
   }
 
-  function spin(paid = false) {
-    if (spinning) return;
-    const left = freeLeft();
-    if (left === 0) paid = false;              // اللفة المجانية أولاً
-    else if (!paid) return;                    // لا لفة مجانية ولم يدفع
-    if (paid) {
-      if (p.gems < CONFIG.extraSpinGems) return toast(t('noGems'));
-      p.gems -= CONFIG.extraSpinGems;
-    } else db.wheel.at = Date.now();
-    db.wheel.spins = (db.wheel.spins || 0) + 1;
-    save();
-    spinning = true;
-    paint();
+  function animateTo(idx, prize, serverWallet) {
     result.classList.remove('show');
-    const prize = pickPrize(Math.random());
-    const idx = PRIZES.indexOf(prize);
     const jitter = (Math.random() * 2 - 1) * 12;
     const desired = 360 * 5 + (((360 - (idx * 45 + 22.5) - (rotation % 360)) % 360) + 360) % 360 + jitter;
     rotation += desired;
     wheel.style.transition = 'transform 4.6s cubic-bezier(.14,.86,.08,1)';
     wheel.style.transform = `rotate(${rotation}deg)`;
-    // نقرات العجلة أثناء الدوران (تُقرأ الزاوية الفعلية كل إطار)
+
     let last = landedIndex(rotation), raf = 0;
     const tick = () => {
       try {
@@ -103,18 +103,49 @@ export function openWheel() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    // transitionend قد لا يصل إن أُغلق النافذة، فنضمن تسليم الجائزة بمؤقّت احتياطي
+
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
       cancelAnimationFrame(raf);
       spinning = false;
-      award(prize);
+      showWin(prize, serverWallet);
       paint();
     };
     wheel.addEventListener('transitionend', finish, { once: true });
     setTimeout(finish, 4900);
+  }
+
+  async function spin(paid = false) {
+    if (spinning) return;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) {
+      toast(t('cloudNeedSignIn'));
+      openAccount();
+      return;
+    }
+
+    const left = freeLeft();
+    if (left === 0) paid = false;
+    else if (!paid) return;
+
+    if (paid && (fb.profile?.gems ?? p.gems) < CONFIG.extraSpinGems) {
+      return toast(t('noGems'));
+    }
+
+    spinning = true;
+    paint();
+    try {
+      const res = await spinWheelServer(paid);
+      const idx = Number.isInteger(res.prizeIndex) ? res.prizeIndex : PRIZES.findIndex((x) => x.id === res.prize?.id);
+      const prize = PRIZES[idx] || res.prize;
+      animateTo(idx >= 0 ? idx : 0, prize, res.wallet);
+    } catch (err) {
+      spinning = false;
+      paint();
+      toast(friendlyFirebaseError(err, db.settings.lang));
+    }
   }
 
   spinBtn = btn(`${t('spin')} ✦`, () => spin(freeLeft() > 0), 'gold spin-btn', { 'aria-label': t('spin') });

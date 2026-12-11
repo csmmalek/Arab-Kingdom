@@ -1,1 +1,1 @@
-{"name":"arab-kingdom","private":true,"type":"module","scripts":{"start":"python3 -m http.server 8080","test":"node --test tests/*.test.mjs","calibrate":"node tools/calibrate.mjs"}}
+{"name":"arab-kingdom","private":true,"type":"module","scripts":{"dev":"python3 -c \"import http.server; H=type('H',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}); http.server.ThreadingHTTPServer(('0.0.0.0',3000),H).serve_forever()\"","start":"python3 -m http.server 8080","test":"node --test tests/*.test.mjs","calibrate":"node tools/calibrate.mjs"}}

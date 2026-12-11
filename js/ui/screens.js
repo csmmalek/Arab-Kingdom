@@ -1,30 +1,79 @@
 import { CONFIG } from '../config/game.js';
-import { DEV_ACCOUNT } from '../config/admin.js';
-import { db, save, me, refreshLives, pendingOrders, openReports } from './store.js';
+import { db, save, me, refreshLives, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
 import { startLevel, goalArt } from './game-view.js';
 import { generateLevel } from '../core/levels.js';
 import { chatBody } from './chat.js';
-import { openCoop, coopLeft } from './coop.js';
-import { FRAMES, FRAME_MAP } from '../config/frames.js';
-import { frameName } from '../config/frames.js';
+import { openCoop } from './coop.js';
+import { FRAMES } from '../config/frames.js';
 import { PACKS, usd } from '../core/pricing.js';
 import { FREE_MS } from '../core/wheel.js';
 import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
 import { eventBadges, openEventHub } from './events.js';
-import * as online from './online.js';
-import { openAccount, cloudStatus, isCloudAdmin, cloudState, cloudTopPlayers, cloudClans, cloudJoinClan } from './account.js';
-import { createOrder } from './store.js';
+import { openAccount, cloudStatus, isCloudAdmin, cloudState } from './account.js';
+import { getFirebaseState } from '../firebase/client.js';
+import {
+  buyCoinPack,
+  buyBooster,
+  buyFrame,
+  openChestServer,
+  consumeInGameItem,
+  createGemOrder,
+  listMyGemOrders,
+  fetchSupportWhatsApp,
+} from '../firebase/economy.js';
+import {
+  sendFriendRequest,
+  respondFriendRequest,
+  removeFriend,
+  blockUser,
+  unblockUser,
+  listFriends,
+  listBlockedUsers,
+  listIncomingRequests,
+  listOutgoingRequests,
+  listDiscoverablePlayers,
+} from '../firebase/social.js';
+import {
+  createClan,
+  joinClan,
+  leaveClan,
+  setClanMemberRole,
+  kickClanMember,
+  requestClanHelp,
+  sendClanHelp,
+  listClans,
+  getClanDetails,
+  getClanMembers,
+  getClanHelpRequests,
+} from '../firebase/clans.js';
+import { submitReport } from '../firebase/moderation.js';
+import { syncProfileNow, updateCosmeticProfile, fetchLeaderboard } from '../firebase/profile.js';
+import { normalizePhone, buildWhatsAppUrl } from '../firebase/validators.js';
+import { friendlyFirebaseError } from '../firebase/errors.js';
 
 const stage = () => document.getElementById('stage');
 let tab = 'home';
-let dev = false; // يبقى في الذاكرة فقط: إعادة فتح الصفحة تتطلب الدخول من جديد
 
-const num = (n) => n.toLocaleString('en-US');
+const fbLang = () => (db.settings.lang === 'en' ? 'en' : 'ar');
+const isFbSignedIn = () => {
+  const f = getFirebaseState();
+  return !!(f.configured && f.user);
+};
+function requireFbSignIn() {
+  if (!isFbSignedIn()) {
+    toast(t('cloudNeedSignIn'));
+    openAccount();
+    return false;
+  }
+  return true;
+}
+
+const num = (n) => Number(n || 0).toLocaleString('en-US');
 function resource(art, value, id, onPlus) {
   return el('button', { class: `res ${art}`, type: 'button', onclick: () => { sound.play('click'); onPlus?.(); } },
     img(`hud_elements/${art}`, 'bg'), el('span', { id }, value));
@@ -46,13 +95,13 @@ function refreshMusicBtn() {
 }
 function topbar() {
   const p = me();
-  const timer = refreshLives(p);
+  const signed = isFbSignedIn();
+  const timer = signed ? refreshLives(p) : null;
+  const livesText = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
   return el('header', { class: 'topbar', dir: 'ltr' },
-    resource('bar_heart', timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`, 'lives', () => go('shop')),
-    resource('bar_coin', num(p.coins), 'coins', () => go('shop')),
-    el('button', { class: 'gem-chip', type: 'button', 'aria-label': t('gems'),
-      onclick: () => { sound.play('click'); shopTab = 'gems'; go('shop'); } },
-      img('rewards/gems.svg', 'gem-ico'), el('b', {}, num(p.gems ?? 0))),
+    resource('bar_heart', livesText, 'lives', () => go('shop')),
+    resource('bar_coin', num(signed ? p.coins : 0), 'coins', () => { shopTab = 'coins'; go('shop'); }),
+    resource('bar_gem', num(signed ? (p.gems ?? 0) : 0), 'gems', () => { shopTab = 'gems'; go('shop'); }),
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
@@ -71,7 +120,12 @@ export function go(name = tab) {
 function chat() { return [chatBody(() => go('chat'))]; }
 setInterval(() => {
   const n = document.getElementById('lives');
-  if (n) { const p = me(), timer = refreshLives(p); n.textContent = timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`; }
+  if (n) {
+    const signed = isFbSignedIn();
+    const p = me();
+    const timer = signed ? refreshLives(p) : null;
+    n.textContent = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
+  }
 }, 1000);
 
 const HELPERS = [
@@ -82,15 +136,38 @@ const HELPERS = [
 const helperName = { rocket: 'rocketPiece', propeller: 'propeller', light: 'lightball' };
 
 function preGame(n) {
+  if (!requireFbSignIn()) return;
   const p = me();
   const level = generateLevel(n, db.overrides.levels?.[n]);
   const picked = new Set();
-  const start = () => {
+  let startBtn = null;
+  let starting = false;
+
+  const start = async () => {
+    if (starting) return;
+    if (!requireFbSignIn()) return;
     const pieces = [];
-    for (const h of HELPERS) if (picked.has(h.key) && (p.helpers?.[h.key] || 0) > 0) { p.helpers[h.key] -= 1; pieces.push(h.piece); }
-    save();
+    if (picked.size > 0) {
+      starting = true;
+      if (startBtn) startBtn.disabled = true;
+      try {
+        for (const h of HELPERS) {
+          if (picked.has(h.key) && (p.helpers?.[h.key] || 0) > 0) {
+            const res = await consumeInGameItem('helper', h.key);
+            if (res?.profile) applyServerProfile(res.profile);
+            pieces.push(h.piece);
+          }
+        }
+      } catch (err) {
+        starting = false;
+        if (startBtn) startBtn.disabled = false;
+        toast(friendlyFirebaseError(err, fbLang()));
+        return;
+      }
+    }
     play(n, { skipPrep: true, startPieces: pieces });
   };
+
   const cards = HELPERS.map((h) => {
     const have = p.helpers?.[h.key] || 0;
     const card = el('button', { class: `helper ${have ? '' : 'empty'}`, type: 'button', 'aria-label': t(helperName[h.key]),
@@ -103,30 +180,39 @@ function preGame(n) {
       img(h.art, 'helper-art', t(helperName[h.key])), el('b', {}, t(helperName[h.key])), el('i', {}, String(have)));
     return card;
   });
+  startBtn = btn(t('start'), start, 'gold');
   modal(t('prepare'), [
     el('div', { class: 'prep-level' }, `${t('level')} ${n}`),
     el('div', { class: 'prep-goals' }, level.goals.map((g) => el('div', { class: 'prep-goal' }, img(goalArt(g.type), 'goal-ico'), el('b', {}, String(g.count))))),
     el('h3', { class: 'section-title' }, `🧩 ${t('helpers')}`),
     el('div', { class: 'helpers-row' }, cards),
     el('small', { class: 'note' }, t('helperNote')),
-    btn(t('start'), start, 'gold'),
-    btn(`🤝 ${t('coop')} · ${coopLeft()}/5`, () => { closeAll(); openCoop(n); }, 'blue'),
+    startBtn,
+    btn(`🤝 ${t('coop')}`, () => { closeAll(); openCoop(n); }, 'blue'),
     btn(t('cancel'), () => closeAll(), 'blue small'),
   ]);
 }
 
 export function play(n, opts = {}) {
+  if (!opts.test && !requireFbSignIn()) return;
   const p = me();
-  refreshLives(p);
-  if (!opts.test && !opts.free && p.lives <= 0) { toast(t('noLives')); return go('shop'); }
-  if (!opts.test && !opts.skipPrep) return preGame(n);
+  if (!opts.test) {
+    refreshLives(p);
+    if (!opts.free && p.lives <= 0) { toast(t('noLives')); return go('shop'); }
+    if (!opts.skipPrep) return preGame(n);
+  }
   closeAll();
   stage().replaceChildren(startLevel(n, { ...opts, onExit: (next) => (next ? play(next, opts) : go('home')) }));
 }
 
 function home() {
   const p = me();
-  const today = new Date().toDateString();
+  const fb = getFirebaseState();
+  const signed = isFbSignedIn();
+  const wheelAt = Number(fb.profile?.lastWheelAt || 0);
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const claimedToday = signed && fb.profile?.lastDailyGiftDay === todayUtc;
+
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
@@ -134,44 +220,132 @@ function home() {
       el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
         onclick: () => { sound.play('click'); openWheel(); } },
         img('ui_icons/wheel.svg', 'wheel-art'),
-        Date.now() - (db.wheel?.at || 0) >= FREE_MS ? el('i', { class: 'dot' }) : null),
+        signed && Date.now() - wheelAt >= FREE_MS ? el('i', { class: 'dot' }) : null),
       eventBadges()),
     el('div', { class: 'play-row' },
-      btn(img('ui_icons/gift', '', t('gift')), () => modal(t('gift'), [img('ui_icons/gift', 'hero'),
-        db.claimedGift === today ? el('p', {}, t('claimed')) : btn(`${t('claim')} 🪙 100`, () => { p.coins += 100; db.claimedGift = today; save(); go(); }, 'gold')]), 'round', { 'aria-label': t('gift') }),
+      btn(img('ui_icons/gift', '', t('gift')), () => {
+        if (!requireFbSignIn()) return;
+        let claiming = false;
+        const claimBtn = btn(`${t('claim')} 🪙 100`, async () => {
+          if (claiming) return;
+          claiming = true;
+          claimBtn.disabled = true;
+          try {
+            const res = await openChestServer('daily_gift');
+            if (res?.profile) applyServerProfile(res.profile);
+            sound.play('win');
+            toast(`${t('won')} 🪙 ${res?.reward?.coins || 100}`);
+            go();
+          } catch (err) {
+            toast(friendlyFirebaseError(err, fbLang()));
+            claiming = false;
+            claimBtn.disabled = false;
+          }
+        }, 'gold');
+        modal(t('gift'), [
+          img('ui_icons/gift', 'hero'),
+          claimedToday ? el('p', {}, t('claimed')) : claimBtn,
+        ]);
+      }, 'round', { 'aria-label': t('gift') }),
       btn([el('b', {}, t('play')), el('small', {}, `${t('level')} ${p.level}`)], () => play(p.level), 'big play'),
       btn(img('ui_icons/trophy', '', t('quests')), () => modal(t('quests'), [[10, 25, 50, 100, 250, 500].map((g) => el('div', { class: 'row' }, el('span', {}, `${t('level')} ${g}`), el('b', {}, p.level > g || (g === 500 && p.level === 500) ? '✓' : `${Math.min(p.level, g)}/${g}`)))]), 'round', { 'aria-label': t('quests') })),
   ];
 }
 
 let shopTab = 'boosters';
+let lastPhone = '';
+let cachedSupportWa = '';
+let shopBusy = false;
 
-function orderPack(pack) {
+async function orderPack(pack, phoneInput, triggerBtn) {
+  if (!requireFbSignIn()) return;
   const p = me();
-  const order = createOrder(pack, p);
-  sound.play('win');
-  modal(t('priceList'), [
-    img('rewards/gems.svg', 'hero'),
-    el('p', {}, `${num(pack.gems)} ${t('gems')} · ${usd(pack.usd)}`),
-    el('p', { class: 'order-id', dir: 'ltr' }, `#${order.id}`),
-    el('b', { class: 'ok' }, t('orderSent')),
-    el('small', { class: 'note' }, t('orderNote')),
-    btn(t('ok'), () => closeAll(), 'gold'),
-  ]);
+  const cleanPhone = normalizePhone(phoneInput?.value || lastPhone);
+  if (!cleanPhone) {
+    toast(t('badPhone'));
+    phoneInput?.focus();
+    return;
+  }
+  if (shopBusy) return;
+  shopBusy = true;
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const res = await createGemOrder({ packId: pack.id, phone: cleanPhone });
+    if (!cachedSupportWa) {
+      cachedSupportWa = await fetchSupportWhatsApp();
+    }
+    const waUrl = buildWhatsAppUrl(cachedSupportWa, {
+      orderId: res.orderId,
+      packId: pack.id,
+      gems: pack.gems,
+      usd: pack.usd,
+      phone: cleanPhone,
+      playerName: p.name,
+    });
+    sound.play('win');
+    modal(t('priceList'), [
+      img('rewards/gems.svg', 'hero'),
+      el('p', {}, `${num(pack.gems)} ${t('gems')} · ${usd(pack.usd)}`),
+      el('p', { class: 'order-id', dir: 'ltr' }, `#${res.orderId}`),
+      el('b', { class: 'ok' }, t('orderCreated')),
+      el('a', { class: 'btn gold', href: waUrl, target: '_blank', rel: 'noopener noreferrer' }, t('openWhatsapp')),
+      el('small', { class: 'note' }, t('whatsappNote')),
+      btn(t('ok'), () => { closeAll(); go('shop'); }, 'blue small'),
+    ]);
+  } catch (err) {
+    toast(friendlyFirebaseError(err, fbLang()));
+  } finally {
+    shopBusy = false;
+    if (triggerBtn) triggerBtn.disabled = false;
+  }
 }
 
 function gemShop() {
+  const signed = isFbSignedIn();
+  const phoneInput = el('input', {
+    class: 'field',
+    type: 'tel',
+    dir: 'ltr',
+    placeholder: t('phonePh'),
+    'aria-label': t('phone'),
+    value: lastPhone,
+    oninput: (e) => { lastPhone = e.target.value; },
+  });
+
+  const ordersBox = el('div', { class: 'cloud-board' });
+  if (signed) {
+    ordersBox.append(el('h3', {}, `🧾 ${t('myOrders')}`), el('p', { class: 'note dim' }, t('loading')));
+    listMyGemOrders(10).then((rows) => {
+      ordersBox.replaceChildren(el('h3', {}, `🧾 ${t('myOrders')}`));
+      if (!rows.length) {
+        ordersBox.append(el('p', { class: 'note' }, t('empty')));
+        return;
+      }
+      const statusLabel = (s) => (s === 'approved' ? t('orderApproved') : s === 'rejected' ? t('rejected') : t('pending'));
+      ordersBox.append(...rows.map((o) => el('div', { class: 'row card' },
+        el('span', {}, el('b', { dir: 'ltr' }, `#${o.id}`), el('small', {}, `${num(o.gems)} ${t('gems')} · ${usd(o.usd)} · ${o.phone || ''}`)),
+        el('b', { class: `status ${o.status}` }, statusLabel(o.status)))));
+    }).catch((err) => {
+      ordersBox.replaceChildren(el('h3', {}, `🧾 ${t('myOrders')}`), el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang())));
+    });
+  }
+
   return [
     el('h3', { class: 'section-title' }, `💎 ${t('gemsShop')}`),
-    el('div', { class: 'pack-grid' }, PACKS.map((pack, i) => el('div', { class: `pack ${pack.gems === 100 ? 'base' : ''}` },
-      pack.discount ? el('i', { class: 'badge' }, `${t('discount')} ${pack.discount}%`) : el('i', { class: 'badge base' }, t('priceList')),
-      img('rewards/gems.svg', 'pack-art'),
-      el('b', { class: 'pack-gems' }, num(pack.gems)),
-      el('small', {}, t('gems')),
-      el('span', { class: 'pack-price' }, usd(pack.usd)),
-      el('small', { class: 'per' }, `${usd(pack.perGem)} ${t('perGem')}`),
-      btn(t('order'), () => orderPack(pack), `gold small ${i === PACKS.length - 1 ? 'shine' : ''}`)))),
-    el('p', { class: 'note' }, t('orderNote')),
+    el('div', { class: 'cloud-board' }, el('h3', {}, `📱 ${t('phone')}`), phoneInput),
+    el('div', { class: 'pack-grid' }, PACKS.map((pack, i) => {
+      const orderBtn = btn(t('order'), (ev) => orderPack(pack, phoneInput, ev.currentTarget), `gold small ${i === PACKS.length - 1 ? 'shine' : ''}`);
+      return el('div', { class: `pack ${pack.gems === 100 ? 'base' : ''}` },
+        pack.discount ? el('i', { class: 'badge' }, `${t('discount')} ${pack.discount}%`) : el('i', { class: 'badge base' }, t('priceList')),
+        img('rewards/gems.svg', 'pack-art'),
+        el('b', { class: 'pack-gems' }, num(pack.gems)),
+        el('small', {}, t('gems')),
+        el('span', { class: 'pack-price' }, usd(pack.usd)),
+        el('small', { class: 'per' }, `${usd(pack.perGem)} ${t('perGem')}`),
+        orderBtn);
+    })),
+    el('p', { class: 'note' }, t('whatsappNote')),
+    signed ? ordersBox : null,
   ];
 }
 
@@ -179,12 +353,40 @@ function frameCard(f) {
   const p = me();
   const owned = (p.frames || []).includes(f.id);
   const equipped = p.frame === f.id;
-  const action = equipped ? btn('✓ ' + t('equipped'), () => { p.frame = ''; save(); go('shop'); }, 'blue small')
-    : owned ? btn(t('equip'), () => { p.frame = f.id; save(); go('shop'); }, 'gold small')
-    : btn(`💎 ${f.gems}`, () => {
-      if ((p.gems || 0) < f.gems) return toast(t('noGems'));
-      p.gems -= f.gems; p.frames.push(f.id); p.frame = f.id; save(); sound.play('create'); toast(t('bought')); go('shop');
-    }, 'gold small');
+  const runCloud = async (triggerBtn, fn) => {
+    if (!requireFbSignIn() || shopBusy) return;
+    shopBusy = true;
+    triggerBtn.disabled = true;
+    try {
+      await fn();
+      go('shop');
+    } catch (err) {
+      toast(friendlyFirebaseError(err, fbLang()));
+      triggerBtn.disabled = false;
+    } finally {
+      shopBusy = false;
+    }
+  };
+
+  const action = equipped
+    ? btn('✓ ' + t('equipped'), (ev) => runCloud(ev.currentTarget, async () => {
+      await updateCosmeticProfile({ frame: '' });
+      p.frame = '';
+      save();
+    }), 'blue small')
+    : owned
+      ? btn(t('equip'), (ev) => runCloud(ev.currentTarget, async () => {
+        await updateCosmeticProfile({ frame: f.id });
+        p.frame = f.id;
+        save();
+      }), 'gold small')
+      : btn(`💎 ${f.gems}`, (ev) => runCloud(ev.currentTarget, async () => {
+        const res = await buyFrame(f.id);
+        if (res?.profile) applyServerProfile(res.profile);
+        sound.play('create');
+        toast(t('bought'));
+      }), 'gold small');
+
   return el('div', { class: `frame-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''}` },
     avatar({ avatar: p.avatar, frame: f.id, name: f[db.settings.lang === 'en' ? 'en' : 'ar'] }, equipped ? 'equipped' : ''),
     el('strong', {}, f[db.settings.lang === 'en' ? 'en' : 'ar']),
@@ -195,20 +397,62 @@ function frameCard(f) {
 function shop() {
   const p = me();
   const pr = CONFIG.prices;
-  const buy = (price, apply) => () => {
-    if (p.coins < price) return toast(t('noCoins'));
-    p.coins -= price; apply(); save(); toast(t('bought')); go('shop');
+  const runServerBuy = async (triggerBtn, fn, msg = t('bought')) => {
+    if (!requireFbSignIn() || shopBusy) return;
+    shopBusy = true;
+    triggerBtn.disabled = true;
+    try {
+      const res = await fn();
+      if (res?.profile) applyServerProfile(res.profile);
+      sound.play('win');
+      toast(typeof msg === 'function' ? msg(res) : msg);
+      go('shop');
+    } catch (err) {
+      toast(friendlyFirebaseError(err, fbLang()));
+      triggerBtn.disabled = false;
+    } finally {
+      shopBusy = false;
+    }
   };
-  const card = (art, title, price, apply) => el('div', { class: 'row card' }, img(art, 'ico'), el('span', {}, title), btn(`🪙 ${num(price)}`, buy(price, apply), 'gold small'));
+
+  const card = (art, title, price, serverFn) =>
+    el('div', { class: 'row card' }, img(art, 'ico'), el('span', {}, title),
+      btn(`🪙 ${num(price)}`, (ev) => runServerBuy(ev.currentTarget, serverFn), 'gold small'));
+
+  const chestRewardText = (res) => {
+    const r = res?.reward || {};
+    const parts = [];
+    if (r.coins) parts.push(`+${r.coins} 🪙`);
+    if (r.gems) parts.push(`+${r.gems} 💎`);
+    if (r.booster) parts.push(`+${r.qty || 1} ${t(r.booster)}`);
+    return `${t('won')} ${parts.join(' · ') || t('bought')}`;
+  };
+
   const body = {
     boosters: () => {
       const bundle = Math.round((pr.hammer + pr.arrow + pr.cannon + pr.shuffle) * .75);
       return [
-        card('ui_icons/gift', t('bundle'), bundle, () => ['hammer', 'arrow', 'cannon', 'shuffle'].forEach((k) => { p.boosters[k]++; })),
-        ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) => card(`boosters/${k}`, `${t(k)} (${p.boosters[k]})`, pr[k], () => { p.boosters[k]++; })),
-        card('ui_icons/shield', t('lives'), pr.lives, () => { p.lives = CONFIG.maxLives; p.lifeAt = 0; }),
+        card('ui_icons/gift', t('bundle'), bundle, () => buyBooster({ boosterKey: 'bundle', bundle: true })),
+        ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) =>
+          card(`boosters/${k}`, `${t(k)} (${p.boosters[k] || 0})`, pr[k], () => buyBooster({ boosterKey: k }))),
+        card('ui_icons/shield', t('lives'), pr.lives, () => buyBooster({ boosterKey: 'lives' })),
       ];
     },
+    chests: () => [
+      el('h3', { class: 'section-title' }, `🎁 ${t('chests')}`),
+      el('div', { class: 'row card' },
+        img('ui_icons/gift', 'ico'),
+        el('span', {}, el('b', {}, t('gift')), el('small', {}, '+100 🪙')),
+        btn(t('claim'), (ev) => runServerBuy(ev.currentTarget, () => openChestServer('daily_gift'), chestRewardText), 'gold small')),
+      el('div', { class: 'row card' },
+        img('ui_icons/gift', 'ico'),
+        el('span', {}, el('b', {}, t('silverChest')), el('small', {}, '🪙 / 💎 / 🧩')),
+        btn(`🪙 ${num(500)}`, (ev) => runServerBuy(ev.currentTarget, () => openChestServer('silver_chest'), chestRewardText), 'gold small')),
+      el('div', { class: 'row card' },
+        img('rewards/gems.svg', 'ico'),
+        el('span', {}, el('b', {}, t('royalChest')), el('small', {}, '🪙 / 💎 / 🧩')),
+        btn('💎 25', (ev) => runServerBuy(ev.currentTarget, () => openChestServer('royal_chest'), chestRewardText), 'gold small')),
+    ],
     gems: gemShop,
     frames: () => [
       el('h3', { class: 'section-title' }, `🖼 ${t('frames')}`),
@@ -218,129 +462,265 @@ function shop() {
     coins: () => [
       el('h3', { class: 'section-title' }, `🪙 ${t('coinShop')}`),
       el('div', { class: 'row card' }, img('rewards/coin.svg', 'ico'), el('span', {}, `${t('coins')}: ${num(p.coins)}`)),
-      CONFIG.coinPacks.map((pack) => el('div', { class: 'row card' }, img('rewards/coin.svg', 'ico wide'),
+      CONFIG.coinPacks.map((pack, idx) => el('div', { class: 'row card' }, img('rewards/coin.svg', 'ico wide'),
         el('span', {}, `${num(pack.coins)} ${t('coins')}`),
-        btn(`💎 ${pack.gems}`, () => {
-          if ((p.gems || 0) < pack.gems) return toast(t('noGems'));
-          p.gems -= pack.gems; p.coins += pack.coins; save(); toast(t('bought')); go('shop');
-        }, 'gold small'))),
+        btn(`💎 ${pack.gems}`, (ev) => runServerBuy(ev.currentTarget, () => buyCoinPack(idx)), 'gold small'))),
     ],
   }[shopTab];
+
   return [
     el('h2', { class: 'ribbon' }, `Royal Ice ${t('shop')}`),
-    tabs({ boosters: 'boostersTab', gems: 'gemsTab', frames: 'frames', coins: 'coinsTab' }, shopTab, (k) => { shopTab = k; go('shop'); }),
+    tabs({ boosters: 'boostersTab', chests: 'chests', gems: 'gemsTab', frames: 'frames', coins: 'coinsTab' }, shopTab, (k) => { shopTab = k; go('shop'); }),
     body(),
   ];
 }
 
 function tabs(list, active, pick) {
-  const items = Array.isArray(list) ? list.map((k) => [k, k]) : Object.entries(list); // [المفتاح, مفتاح الترجمة]
+  const items = Array.isArray(list) ? list.map((k) => [k, k]) : Object.entries(list);
   return el('div', { class: 'tabs' }, items.map(([k, label]) => btn(t(label), () => pick(k), `tab ${k === active ? 'selected' : ''}`)));
 }
 let clanTab = 'myTeam';
+
 function memberRow(pl, i, action) {
   return el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), avatar(pl),
-    el('span', {}, el('strong', {}, pl.name), el('small', {}, `${pl.role === 'leader' ? '👑 Leader · ' : pl.role === 'co' ? 'Co-Leader · ' : ''}${t('helped')}: ${pl.helped}`)), action);
-}
-function cloudClansBlock() {
-  const c = cloudState();
-  const box = el('div', { class: 'cloud-board' }, el('h3', {}, `☁️ ${t('cloudClansList')}`));
-  if (!c.configured) return el('div');
-  if (!c.signedIn) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNeedSignIn')), btn(t('cloudSignIn'), () => openAccount(), 'blue small'));
-  cloudClans(20).then((rows) => {
-    if (!rows.length) { box.append(el('p', { class: 'note' }, t('cloudEmpty') || '—')); return; }
-    box.append(...rows.map((cl) => el('div', { class: 'row card' }, img('ui_icons/shield', 'ico'),
-      el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || (cl.members || []).length)} · ⭐ ${num(cl.score || 0)}`)),
-      btn(t('cloudJoinClan'), async () => {
-        try { await cloudJoinClan(cl.id); toast('✓ ' + (cl.name || cl.id)); }
-        catch (e) { toast(e.message); }
-      }, 'gold small'))));
-  }).catch((e) => box.append(el('p', { class: 'note err' }, e.message)));
-  return box;
+    el('span', {}, el('strong', {}, pl.name), el('small', {}, `${pl.role === 'leader' ? '👑 Leader · ' : pl.role === 'co' ? 'Co-Leader · ' : ''}${t('helped')}: ${pl.helped || 0}`)), action);
 }
 
-function sendLife(pl) {
-  const b = btn(`❤ ${t('sendLife')}`, () => { me().helped++; save(); b.disabled = true; b.textContent = t('sent'); }, 'blue small');
-  return b;
-}
 function clans() {
-  const clan = db.clans.find((c) => c.joined);
-  const byId = (id) => db.players.find((x) => x.id === id);
-  let body;
-  if (clanTab === 'myTeam') {
-    const members = (clan?.members || []).map(byId).filter(Boolean).sort((a, b) => b.helped - a.helped);
-    body = clan ? [
-      el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${members.length}/50 · ${t('score')}: ${num(clan.score)}`)),
-      btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
-      el('div', { class: 'clan-actions' },
-        btn(`➕ ${t('invite')}`, () => {
-          const cand = db.players.find((x) => !clan.members.includes(x.id));
-          if (!cand) return toast(t('noInvite'));
-          clan.members.push(cand.id); save(); toast(`✓ ${cand.name}`); go('clans');
-        }, 'gold small'),
-        btn(`🚪 ${t('leaveClan')}`, () => { clan.joined = false; clan.members = clan.members.filter((id) => id !== db.meId); save(); go('clans'); }, 'blue small')),
-      members.map((m, i) => memberRow(m, i, m.id === db.meId ? null : sendLife(m)))] : el('p', { class: 'note' }, t('search'));
-  } else if (clanTab === 'friends') {
-    body = db.players.filter((x) => x.id !== db.meId).map((x, i) => memberRow(x, i,
-      db.friends.includes(x.id) ? sendLife(x) : btn(t('add'), () => { db.friends.push(x.id); save(); go('clans'); }, 'blue small')));
-  } else {
-    const list = el('div');
-    const draw = (q = '') => list.replaceChildren(...db.clans.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())).map((c) =>
-      el('div', { class: 'row card' }, img('ui_icons/shield', 'ico'), el('span', {}, c.name), c.joined ? el('b', {}, t('joined')) : btn(t('join'), () => {
-        db.clans.forEach((x) => { x.joined = x === c; x.members = x.members.filter((id) => id !== db.meId); });
-        c.members.push(db.meId); save(); clanTab = 'myTeam'; go('clans');
-      }, 'gold small'))));
-    draw();
-    body = [el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search'), oninput: (e) => draw(e.target.value) }), list, cloudClansBlock()];
-  }
-  const live = online.enabled() && clanTab !== 'friends';
-  if (live) body = onlineClans(clan);
-  return [tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }), body, el('p', { class: 'note' }, t(live ? (online.reachable ? 'srvLive' : 'srvOffline') : 'demo'))];
-}
-function onlineClans(clan) {
-  const act = (run) => () => run().then(() => go('clans')).catch((e) => toast(online.errorText(e)));
-  const snap = online.state().snapshot;
-  if (!snap) return el('p', { class: 'note' }, t(online.reachable ? 'loading' : 'srvOffline'));
-  if (clanTab === 'myTeam' && clan) {
+  const fb = getFirebaseState();
+  const container = el('div');
+
+  if (!fb.configured) {
     return [
-      el('div', { class: 'clan-flag' }, img('hud_elements/clanflag', 'bg'), el('h2', {}, clan.name), el('p', {}, `${t('members')}: ${clan.size}/50 · ${t('score')}: ${num(clan.score)}`)),
-      btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
-      btn(`🚪 ${t('leaveClan')}`, act(online.leave), 'blue small'),
-      snap.members.map((m, i) => el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), avatar({ name: m.name, avatar: i % 5 }), el('span', {}, el('strong', {}, m.name)))),
+      tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }),
+      el('div', { class: 'cloud-board' }, el('p', { class: 'note err' }, t('cloudNone'))),
     ];
   }
-  return db.clans.map((c) => el('div', { class: 'row card' }, img('ui_icons/shield', 'ico'),
-    el('span', {}, el('b', {}, c.name), el('small', {}, `👥 ${num(c.size)} · ⭐ ${num(c.score)}`)),
-    c.joined ? el('b', {}, t('joined')) : btn(t('join'), act(() => online.join(c.id).then(() => { clanTab = 'myTeam'; })), 'gold small')));
-}
-function cloudBoard() {
-  const c = cloudState();
-  const box = el('div', { class: 'cloud-board' }, el('h3', {}, `☁️ ${t('cloudTop')}`));
-  if (!c.configured) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNone')));
-  if (!c.signedIn) return el('div', { class: 'cloud-board' }, el('p', { class: 'note' }, t('cloudNeedSignIn')), btn(t('cloudSignIn'), () => openAccount(), 'blue small'));
-  box.append(el('p', { class: 'note dim' }, '…'));
-  cloudTopPlayers(20).then((rows) => {
-    box.replaceChildren(el('h3', {}, `☁️ ${t('cloudTop')}`));
-    if (!rows.length) { box.append(el('p', { class: 'note' }, t('cloudEmpty'))); return; }
-    box.append(...rows.map((r, i) => el('div', { class: 'row card' },
-      el('b', {}, `#${i + 1}`), avatar({ name: r.name, avatar: r.avatar ?? 3 }), el('span', {}, r.name), el('b', {}, num(r.stars || 0)))));
-  }).catch((e) => box.append(el('p', { class: 'note err' }, e.message)));
-  return box;
+
+  if (!fb.user) {
+    return [
+      tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }),
+      el('div', { class: 'cloud-board' },
+        el('p', { class: 'note' }, t('cloudNeedSignIn')),
+        btn(t('cloudSignIn'), () => openAccount(), 'gold small')),
+    ];
+  }
+
+  const myUid = fb.user.uid;
+  const p = me();
+  const runAction = async (triggerBtn, fn, okMsg) => {
+    if (triggerBtn) triggerBtn.disabled = true;
+    try {
+      await fn();
+      if (okMsg) toast(okMsg);
+      go('clans');
+    } catch (err) {
+      toast(friendlyFirebaseError(err, fbLang()));
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  };
+
+  container.replaceChildren(el('p', { class: 'note dim' }, t('loading')));
+
+  if (clanTab === 'myTeam') {
+    if (!p.clanId) {
+      container.replaceChildren(
+        el('div', { class: 'cloud-board' },
+          el('p', { class: 'note' }, t('evNoClanNote')),
+          btn(t('search'), () => { clanTab = 'search'; go('clans'); }, 'gold small')),
+      );
+    } else {
+      Promise.all([
+        getClanDetails(p.clanId),
+        getClanMembers(p.clanId),
+        getClanHelpRequests(p.clanId),
+      ]).then(([clan, members, helps]) => {
+        if (!clan) {
+          container.replaceChildren(el('p', { class: 'note' }, t('evJoinFirst')));
+          return;
+        }
+        const myMember = members.find((m) => m.uid === myUid);
+        const myRole = myMember?.role || p.clanRole || 'member';
+        const sorted = [...members].sort((a, b) => (b.helped || 0) - (a.helped || 0));
+
+        const helpCards = helps
+          .filter((h) => h.status === 'open' && (h.helpers || []).length < (h.max || 5))
+          .map((h) => {
+            const alreadyHelped = (h.helpers || []).includes(myUid);
+            const isMine = h.uid === myUid;
+            return el('div', { class: 'row card' },
+              el('span', {}, el('b', {}, h.name || h.uid), el('small', {}, `❤ ${(h.helpers || []).length}/${h.max || 5}`)),
+              isMine || alreadyHelped
+                ? el('small', { class: 'note' }, isMine ? t('me') : t('sent'))
+                : btn(`❤ ${t('sendLife')}`, (ev) => runAction(ev.currentTarget, () => sendClanHelp(clan.id, h.id), t('heartSent')), 'blue small'));
+          });
+
+        const memberCards = sorted.map((m, i) => {
+          const actBox = el('div', { class: 'row wrap' });
+          if (m.uid !== myUid) {
+            if (myRole === 'leader') {
+              actBox.append(
+                m.role === 'co'
+                  ? btn(t('demoteMember'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'member'), '✓'), 'blue small')
+                  : btn(t('promoteCo'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'co'), '✓'), 'gold small'),
+              );
+            }
+            if (myRole === 'leader' || (myRole === 'co' && m.role === 'member')) {
+              actBox.append(btn(t('kick'), (ev) => runAction(ev.currentTarget, () => kickClanMember(clan.id, m.uid), '✓'), 'blue small'));
+            }
+          }
+          return memberRow({ ...m, name: m.name || m.uid }, i, actBox.childElementCount ? actBox : null);
+        });
+
+        container.replaceChildren(
+          el('div', { class: 'clan-flag' },
+            img('hud_elements/clanflag', 'bg'),
+            el('h2', {}, clan.name),
+            el('p', {}, `${t('members')}: ${clan.memberCount || sorted.length}/50 · ${t('score')}: ${num(clan.score || 0)}`)),
+          el('div', { class: 'clan-actions' },
+            btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
+            btn(`❤ ${t('requestHelp')}`, (ev) => runAction(ev.currentTarget, () => requestClanHelp(), t('helpRequested')), 'gold small'),
+            btn(`🚪 ${t('leaveClan')}`, (ev) => runAction(ev.currentTarget, () => leaveClan(), '✓'), 'blue small')),
+          helpCards.length ? el('h3', { class: 'section-title' }, `❤ ${t('helpRequests')}`) : null,
+          ...helpCards,
+          el('h3', { class: 'section-title' }, `👥 ${t('members')}`),
+          ...memberCards,
+        );
+      }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+    }
+  } else if (clanTab === 'friends') {
+    Promise.all([
+      listFriends(50),
+      listIncomingRequests(30),
+      listOutgoingRequests(30),
+      listBlockedUsers(30),
+      listDiscoverablePlayers(25),
+    ]).then(([friends, incoming, outgoing, blocked, players]) => {
+      const friendSet = new Set(friends.map((f) => f.uid));
+      const blockedSet = new Set(blocked.map((b) => b.uid));
+      const outgoingSet = new Set(outgoing.map((r) => r.toUid));
+      const incomingSet = new Set(incoming.map((r) => r.fromUid));
+
+      const parts = [];
+      if (incoming.length) {
+        parts.push(el('h3', { class: 'section-title' }, `📩 ${t('friendRequests')}`));
+        parts.push(...incoming.map((r) => el('div', { class: 'row card' },
+          avatar({ name: r.fromName || r.fromUid, avatar: 3 }),
+          el('span', {}, el('b', {}, r.fromName || r.fromUid)),
+          el('div', { class: 'row wrap' },
+            btn(t('accept'), (ev) => runAction(ev.currentTarget, () => respondFriendRequest(r.id, 'accept'), '✓'), 'gold small'),
+            btn(t('reject'), (ev) => runAction(ev.currentTarget, () => respondFriendRequest(r.id, 'reject'), '✓'), 'blue small')))));
+      }
+
+      if (outgoing.length) {
+        parts.push(...outgoing.map((r) => el('div', { class: 'row card' },
+          avatar({ name: r.toName || r.toUid, avatar: 3 }),
+          el('span', {}, el('b', {}, r.toName || r.toUid), el('small', {}, t('pending'))),
+          btn(t('cancel'), (ev) => runAction(ev.currentTarget, () => respondFriendRequest(r.id, 'cancel'), '✓'), 'blue small'))));
+      }
+
+      parts.push(el('h3', { class: 'section-title' }, `🤝 ${t('friends')} (${friends.length})`));
+      if (!friends.length) parts.push(el('p', { class: 'note' }, t('empty')));
+      else {
+        parts.push(...friends.map((f) => el('div', { class: 'row card' },
+          avatar({ name: f.name || f.uid, avatar: f.avatar ?? 3 }),
+          el('span', {}, el('b', {}, f.name || f.uid)),
+          el('div', { class: 'row wrap' },
+            btn(t('chat'), () => go('chat'), 'gold small'),
+            btn(t('removeFriend'), (ev) => runAction(ev.currentTarget, () => removeFriend(f.uid), '✓'), 'blue small'),
+            btn(t('block'), (ev) => runAction(ev.currentTarget, () => blockUser(f.uid), '✓'), 'blue small')))));
+      }
+
+      const candidates = players.filter((pl) => pl.uid !== myUid && !friendSet.has(pl.uid) && !blockedSet.has(pl.uid));
+      parts.push(el('h3', { class: 'section-title' }, `🌟 ${t('discoverPlayers')}`));
+      parts.push(...candidates.slice(0, 15).map((pl) => el('div', { class: 'row card' },
+        avatar({ name: pl.name || pl.uid, avatar: pl.avatar ?? 3, frame: pl.frame }),
+        el('span', {}, el('b', {}, pl.name || pl.uid), el('small', {}, `⭐ ${num(pl.stars || 0)} · Lv ${pl.level || 1}`)),
+        el('div', { class: 'row wrap' },
+          outgoingSet.has(pl.uid) || incomingSet.has(pl.uid)
+            ? el('small', { class: 'note' }, t('pending'))
+            : btn(t('sendRequest'), (ev) => runAction(ev.currentTarget, () => sendFriendRequest(pl.uid), t('requestSent')), 'gold small'),
+          btn(t('block'), (ev) => runAction(ev.currentTarget, () => blockUser(pl.uid), '✓'), 'blue small')))));
+
+      if (blocked.length) {
+        parts.push(el('h3', { class: 'section-title' }, `🚫 ${t('blockedUsers')}`));
+        parts.push(...blocked.map((b) => el('div', { class: 'row card' },
+          el('span', { dir: 'ltr' }, b.uid),
+          btn(t('unblock'), (ev) => runAction(ev.currentTarget, () => unblockUser(b.uid), '✓'), 'blue small'))));
+      }
+
+      container.replaceChildren(...parts.filter(Boolean));
+    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+  } else {
+    const clanNameInput = el('input', { class: 'field', placeholder: t('clanName'), maxlength: 30, 'aria-label': t('clanName') });
+    const searchInput = el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search') });
+    const listBox = el('div');
+
+    listClans(30).then((rows) => {
+      const draw = (q = '') => {
+        const needle = q.trim().toLowerCase();
+        const filtered = rows.filter((c) => (c.name || '').toLowerCase().includes(needle));
+        if (!filtered.length) {
+          listBox.replaceChildren(el('p', { class: 'note' }, t('cloudEmpty')));
+          return;
+        }
+        listBox.replaceChildren(...filtered.map((cl) => el('div', { class: 'row card' },
+          img('ui_icons/shield', 'ico'),
+          el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || 0)}/50 · ⭐ ${num(cl.score || 0)}`)),
+          p.clanId === cl.id
+            ? el('b', {}, t('joined'))
+            : btn(t('join'), (ev) => runAction(ev.currentTarget, () => joinClan(cl.id).then(() => { clanTab = 'myTeam'; }), '✓ ' + (cl.name || cl.id)), 'gold small'))));
+      };
+      searchInput.addEventListener('input', (e) => draw(e.target.value));
+      draw();
+      container.replaceChildren(
+        el('div', { class: 'cloud-board' },
+          el('h3', {}, `🛡 ${t('createClan')}`),
+          clanNameInput,
+          btn(t('createClan'), (ev) => {
+            const nm = clanNameInput.value.trim();
+            if (nm.length < 3) return toast(t('clanName'));
+            runAction(ev.currentTarget, () => createClan({ name: nm }).then(() => { clanTab = 'myTeam'; }), '✓ ' + nm);
+          }, 'gold small')),
+        searchInput,
+        listBox,
+      );
+    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+  }
+
+  return [
+    tabs(['myTeam', 'friends', 'search'], clanTab, (k) => { clanTab = k; go('clans'); }),
+    container,
+  ];
 }
 
 let boardTab = 'players';
 function leaders() {
-  const list = boardTab === 'players'
-    ? [...db.players].sort((a, b) => b.stars - a.stars).map((p) => ({ name: p.name, value: p.stars, avatar: p.avatar }))
-    : [...db.clans].sort((a, b) => b.score - a.score).map((c) => ({ name: c.name, value: c.score }));
   const pic = (x) => (x.avatar !== undefined ? avatar(x) : img('ui_icons/shield', 'avatar'));
-  return [
-    tabs(['players', 'teams'], boardTab, (k) => { boardTab = k; go('leaders'); }),
-    el('div', { class: 'podium', dir: 'ltr' }, [1, 0, 2].map((i) => list[i] && el('div', { class: `step p${i + 1}` }, pic(list[i]), el('strong', {}, list[i].name), el('span', {}, `${num(list[i].value)}`), el('b', {}, `#${i + 1}`)))),
-    list.slice(3).map((x, i) => el('div', { class: 'row card' }, el('b', {}, `#${i + 4}`), pic(x), el('span', {}, x.name), el('b', {}, num(x.value)))),
-    el('p', { class: 'note' }, t('demo')),
-    cloudBoard(),
-  ];
+  const box = el('div');
+  if (!isFbSignedIn()) {
+    box.append(el('div', { class: 'cloud-board' },
+      el('p', { class: 'note' }, t('cloudNeedSignIn')),
+      btn(t('cloudSignIn'), () => openAccount(), 'gold small')));
+  } else {
+    box.append(el('p', { class: 'note dim' }, t('loading')));
+    const req = boardTab === 'players' ? fetchLeaderboard(30) : listClans(30);
+    req.then((rows) => {
+      const list = boardTab === 'players'
+        ? rows.map((r) => ({ name: r.name || r.uid, value: r.stars || 0, avatar: r.avatar ?? 3, frame: r.frame || '' }))
+        : rows.map((c) => ({ name: c.name || c.id, value: c.score || 0 }));
+      if (!list.length) {
+        box.replaceChildren(el('p', { class: 'note' }, t('cloudEmpty')));
+        return;
+      }
+      box.replaceChildren(
+        el('div', { class: 'podium', dir: 'ltr' },
+          [1, 0, 2].map((i) => list[i] && el('div', { class: `step p${i + 1}` }, pic(list[i]), el('strong', {}, list[i].name), el('span', {}, num(list[i].value)), el('b', {}, `#${i + 1}`)))),
+        ...list.slice(3).map((x, i) => el('div', { class: 'row card' }, el('b', {}, `#${i + 4}`), pic(x), el('span', {}, x.name), el('b', {}, num(x.value)))),
+      );
+    }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+  }
+  return [tabs(['players', 'teams'], boardTab, (k) => { boardTab = k; go('leaders'); }), box];
 }
 
 const OPT = {
@@ -374,6 +754,8 @@ export function openSettings() {
   };
 
   const adminSlot = el('div', { class: 'row wrap' });
+  let m = null;
+
   const sections = () => [
     el('h3', {}, `🔊 ${t('audio')}`),
     line(t('music'), toggle('music')),
@@ -390,55 +772,53 @@ export function openSettings() {
     line(t('notifications'), toggle('notifications')),
     el('small', { class: 'note' }, t('prefsNote')),
     el('h3', {}, `☁️ ${t('cloudTitleShort')}`),
-    (() => { const c = cloudState(); return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small'); })(),
+    (() => {
+      const c = cloudState();
+      return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small');
+    })(),
     adminSlot,
     btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
     btn(t('support'), () => {
-      const area = el('textarea', { class: 'field', rows: 3, 'aria-label': t('reason') });
-      const f = modal(t('reason'), [area, btn(t('send'), () => { if (!area.value.trim()) return; db.reports.push({ id: 'R-' + Date.now().toString(36), from: p.id, reason: area.value.trim().slice(0, 500), status: 'open', at: Date.now() }); save(); f.close(); toast('✓'); }, 'gold')]);
+      if (!requireFbSignIn()) return;
+      const area = el('textarea', { class: 'field', rows: 3, maxlength: 500, 'aria-label': t('reason') });
+      const errEl = el('p', { class: 'note err' });
+      let sending = false;
+      const sendBtn = btn(t('send'), async () => {
+        const text = area.value.trim();
+        if (text.length < 3 || sending) return;
+        sending = true;
+        sendBtn.disabled = true;
+        errEl.textContent = '';
+        try {
+          await submitReport({ context: 'support', reason: text });
+          f.close();
+          toast(t('reportSent'));
+        } catch (err) {
+          errEl.textContent = friendlyFirebaseError(err, fbLang());
+          sending = false;
+          sendBtn.disabled = false;
+        }
+      }, 'gold');
+      const f = modal(t('reason'), [area, errEl, sendBtn]);
     }),
-    btn(t('saveProgress'), () => { save(); toast(t('saved')); }),
-    btn(p.email ? `${t('logout')} (${p.email})` : t('account'), () => {
-      if (p.email) { p.email = ''; dev = false; save(); m.close(); openSettings(); } else signIn(() => { m.close(); openSettings(); });
+    btn(t('saveProgress'), async () => {
+      if (!requireFbSignIn()) return;
+      try {
+        const res = await syncProfileNow(p.name, p.avatar);
+        if (res?.profile) applyServerProfile(res.profile);
+        toast(t('cloudSynced'));
+      } catch (err) {
+        toast(friendlyFirebaseError(err, fbLang()));
+      }
     }),
-    // لا يوجد أي أثر للوحة المطور لغير حساب المطور بعد تحققه
-    dev && p.email === DEV_ACCOUNT.email && btn(`🛠 Admin${pendingOrders() + openReports() ? ` · ${pendingOrders() + openReports()}` : ''}`, async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'),
     el('small', { class: 'note' }, `v${CONFIG.version}`),
   ];
 
   rebuild();
-  const m = modal(t('settings'), body);
-  if (!(dev && p.email === DEV_ACCOUNT.email)) {
-    isCloudAdmin().then((ok) => {
-      if (!ok || adminSlot.childElementCount) return;
-      adminSlot.append(btn(`🛠 Admin · ☁️`, async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'));
-    }).catch(() => {});
-  }
+  m = modal(t('settings'), body);
+  isCloudAdmin().then((ok) => {
+    if (!ok || adminSlot.childElementCount) return;
+    adminSlot.append(btn('🛠 Admin · ☁️', async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'));
+  }).catch(() => {});
   return m;
-}
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-function signIn(done) {
-  const p = me();
-  const name = el('input', { class: 'field', placeholder: t('name'), value: p.name, maxlength: 20, 'aria-label': t('name') });
-  const email = el('input', { class: 'field', type: 'email', placeholder: t('email'), dir: 'ltr', 'aria-label': t('email') });
-  const extra = el('div');
-  let pass = null;
-  email.addEventListener('input', () => {
-    const isDev = email.value.trim().toLowerCase() === DEV_ACCOUNT.email;
-    if (isDev && !pass) { pass = el('input', { class: 'field', type: 'password', placeholder: t('devKey'), dir: 'ltr', 'aria-label': t('devKey') }); extra.append(pass); }
-    else if (!isDev) { extra.replaceChildren(); pass = null; }
-  });
-  const m = modal(t('account'), [name, email, extra, btn(t('ok'), async () => {
-    const mail = email.value.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return toast(t('badKey'));
-    if (mail === DEV_ACCOUNT.email) {
-      if (!pass || !globalThis.crypto?.subtle || await sha256(pass.value.trim()) !== DEV_ACCOUNT.keyHash) return toast(t('badKey'));
-      dev = true;
-    } else dev = false;
-    p.email = mail; p.name = name.value.trim() || p.name; save(); m.close(); toast(t('signedIn')); done();
-  }, 'gold')]);
 }
