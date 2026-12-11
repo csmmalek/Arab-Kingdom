@@ -1,0 +1,99 @@
+// Canonical Firestore structured error handler matching firebase-integration-rpc
+
+export const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+});
+
+export function buildFirestoreErrorInfo(error, operationType, path, auth) {
+  const currentUser = auth?.currentUser || null;
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path: path ?? null,
+    authInfo: {
+      userId: currentUser?.uid ?? null,
+      email: currentUser?.email ?? null,
+      emailVerified: currentUser?.emailVerified ?? null,
+      isAnonymous: currentUser?.isAnonymous ?? null,
+      tenantId: currentUser?.tenantId ?? null,
+      providerInfo:
+        currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId ?? null,
+          email: provider.email ?? null,
+        })) || [],
+    },
+  };
+}
+
+export function handleFirestoreError(error, operationType, path, auth) {
+  const errInfo = buildFirestoreErrorInfo(error, operationType, path, auth);
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export function friendlyFirebaseError(err, lang = 'ar') {
+  const raw = String(err?.code || err?.message || err || '');
+  const ar = lang !== 'en';
+  if (raw.includes('permission-denied') || raw.includes('PERMISSION_DENIED')) {
+    return ar ? 'لا تملك صلاحية تنفيذ هذه العملية' : 'Permission denied';
+  }
+  if (raw.includes('unauthenticated')) {
+    return ar ? 'سجّل الدخول أولاً' : 'Please sign in first';
+  }
+  if (raw.includes('email-already-in-use')) {
+    return ar ? 'هذا البريد مستخدم بالفعل' : 'Email already in use';
+  }
+  if (raw.includes('credential-already-in-use')) {
+    return ar ? 'هذا الحساب مرتبط بحساب آخر بالفعل' : 'Credential already linked to another account';
+  }
+  if (raw.includes('invalid-credential') || raw.includes('wrong-password') || raw.includes('user-not-found')) {
+    return ar ? 'بيانات الدخول غير صحيحة' : 'Invalid email or password';
+  }
+  if (raw.includes('weak-password')) {
+    return ar ? 'كلمة المرور ضعيفة (6 أحرف على الأقل)' : 'Password must be at least 6 characters';
+  }
+  if (raw.includes('operation-not-allowed')) {
+    return ar ? 'طريقة الدخول هذه غير مفعّلة في Firebase Console' : 'Sign-in method not enabled in Firebase Console';
+  }
+  if (raw.includes('offline') || raw.includes('network-request-failed') || raw.includes('unavailable')) {
+    return ar ? 'تعذر الاتصال بخادم Firebase' : 'Unable to reach Firebase server';
+  }
+  if (raw.includes('cooldown')) {
+    return ar ? 'اللفة المجانية قيد الانتظار' : 'Free spin is on cooldown';
+  }
+  if (raw.includes('already claimed')) {
+    return ar ? 'تم استلام الهدية اليومية بالفعل' : 'Daily gift already claimed today';
+  }
+  if (raw.includes('Not enough gems')) {
+    return ar ? 'الجواهر لا تكفي' : 'Not enough gems';
+  }
+  if (raw.includes('Not enough coins')) {
+    return ar ? 'العملات لا تكفي' : 'Not enough coins';
+  }
+  if (raw.includes('capacitor-google-native-plugin-required')) {
+    return ar
+      ? 'تسجيل Google داخل تطبيق Android يتطلب تفعيل إضافة Capacitor Native وSHA-1؛ استخدم البريد أو حساب الضيف حالياً'
+      : 'Google Sign-In inside Android APK requires native Capacitor auth plugin and SHA-1 setup; use email or guest for now';
+  }
+  if (raw.includes('resource-exhausted') || raw.includes('Rate limit')) {
+    return ar ? 'طلبات كثيرة جداً، انتظر لحظة ثم أعد المحاولة' : 'Too many requests; please slow down';
+  }
+  if (raw.includes('Level session already settled') || raw.includes('Level session expired')) {
+    return ar ? 'انتهت صلاحية جلسة المرحلة أو سُوّيت مسبقاً' : 'Level session expired or already settled';
+  }
+  if (raw.includes('Cannot skip locked levels')) {
+    return ar ? 'لا يمكن تخطي المراحل المغلقة' : 'Cannot skip locked levels';
+  }
+  if (raw.includes('banned')) {
+    return ar ? 'هذا الحساب محظور' : 'This account is banned';
+  }
+  if (raw.includes('blocked')) {
+    return ar ? 'التواصل محظور بين الحسابين' : 'Blocked between users';
+  }
+  return err?.message || (ar ? 'حدث خطأ في الاتصال بالخادم' : 'Server request failed');
+}

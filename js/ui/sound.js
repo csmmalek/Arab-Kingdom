@@ -1,7 +1,7 @@
 // Decoded WebAudio buffers: no HTMLAudio cloning/decoding on every impact.
 import { SOUNDS } from '../config/sounds.js';
 import { AUDIO_MIX } from '../config/audio-mix.js';
-import { db, log } from './store.js';
+import { db, log, save } from './store.js';
 class SoundManager {
   background=false; cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
   constructor(){
@@ -71,6 +71,7 @@ class SoundManager {
     if(!this.music){this.music=new Audio(SOUNDS.music);this.music.loop=true;this.music.volume=.3;}
     this.duck();this.music.play().catch(()=>{});
   }
+  toggleMusic(){db.settings.music=!db.settings.music;save();this.syncMusic();return db.settings.music;}
   setVolume(value){this.masterVolume=Math.max(0,Math.min(1,Number(value)||0));if(this.master)this.master.gain.setTargetAtTime(this.masterVolume,this.ctx.currentTime,.015);}
   vibrate(ms=15){if(db.settings.vibration)navigator.vibrate?.(ms);}
 }

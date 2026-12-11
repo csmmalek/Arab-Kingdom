@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, N } from '../js/core/engine.js';
-import { generateLevel } from '../js/core/levels.js';
+import { generateLevel, TOTAL_LEVELS } from '../js/core/levels.js';
 import { BLOCKERS } from '../js/core/defs.js';
 
 const flat = (extra = {}) => ({ id: 0, seed: 1, moves: 20, colors: ['lion', 'hexagon', 'diamond', 'pearl', 'crown'], voids: [], blockers: [], goals: [{ type: 'lion', count: 999 }], keys: 0, specials: [], ...extra });
@@ -14,8 +14,8 @@ function board(extra) {
 }
 const set = (g, r, c, color, special = null) => { Object.assign(g.cells[r * N + c].piece, { color, special }); };
 
-test('كل المراحل الـ250 تُولَّد وفيها حركة صالحة وبلا تطابق جاهز', () => {
-  for (let n = 1; n <= 250; n++) {
+test('كل المراحل الـ500 تُولَّد وفيها حركة صالحة وبلا تطابق جاهز', () => {
+  for (let n = 1; n <= TOTAL_LEVELS; n++) {
     const g = new Game(generateLevel(n));
     assert.ok(g.possibleMoves().length > 0, `level ${n}`);
     assert.equal(g.findMatches().length, 0, `level ${n}`);
@@ -23,9 +23,19 @@ test('كل المراحل الـ250 تُولَّد وفيها حركة صالح�
   }
 });
 
-test('كل العوائق المعرفة تظهر ضمن المراحل', () => {
+test('أربعة ألوان في أغلب المراحل وخمسة في الأصعب فقط', () => {
+  let four = 0, five = 0;
+  for (let n = 1; n <= TOTAL_LEVELS; n++) {
+    const c = generateLevel(n).colors.length;
+    assert.ok(c === 4 || c === 5, `level ${n}`);
+    if (c === 4) four++; else five++;
+  }
+  assert.ok(four > five * 2, `4 colors ${four}, 5 colors ${five}`);
+});
+
+test('كل العوائق الستة عشر تظهر ضمن المراحل', () => {
   const seen = new Set();
-  for (let n = 1; n <= 250; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
+  for (let n = 1; n <= TOTAL_LEVELS; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
   assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).sort());
 });
 
@@ -82,8 +92,29 @@ test('الانزلاق القطري يملأ الخلية تحت عائق ثاب
   assert.ok(g.cells[4 * N + 3].piece);
 });
 
+test('صينية الجليد تتكسر على ثلاث ضربات وتترك القطعة', () => {
+  const g = board({ blockers: [{ type: 'tray', r: 4, c: 4 }] });
+  const at = 4 * N + 4;
+  for (const hp of [2, 1]) { g.hitCell(at, 'adj', g.newCtx()); assert.equal(g.cells[at].over.hp, hp); assert.ok(g.cells[at].piece); }
+  g.hitCell(at, 'adj', g.newCtx());
+  assert.equal(g.cells[at].over, null);
+  assert.ok(g.cells[at].piece, 'القطعة تبقى بعد كسر الصينية');
+  g.hitCell(at, 'match', g.newCtx());
+  assert.equal(g.cells[at].piece, null, 'بعدها تُطابق القطعة عادةً');
+});
+
 test('مطرقة الجليد لا تستهلك حركة', () => {
   const g = board();
   assert.ok(g.booster('hammer', 20));
   assert.equal(g.moves, 20);
+});
+
+test('قطع المساعدة تُضاف على اللوحة دون تجاوز الخلايا الحرة', () => {
+  const g = board({ blockers: [{ type: 'safe', r: 3, c: 3 }] });
+  const added = g.addSpecials(['rocketH', 'propeller', 'light']);
+  assert.equal(added, 3);
+  const specials = g.cells.filter((c) => c.piece?.special);
+  assert.equal(specials.length, 3);
+  assert.equal(new Set(specials.map((c) => c.i)).size, 3);
+  assert.ok(!g.cells[3 * N + 3].piece?.special, 'لا تُوضع فوق عائق ثابت');
 });

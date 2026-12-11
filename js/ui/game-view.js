@@ -1,58 +1,60 @@
-import { checkpoint, restoreCheckpoint } from '../core/checkpoint.js';
-import { Game, N } from '../core/engine.js';
-import { generateLevel } from '../core/levels.js';
-import { BLOCKERS } from '../core/defs.js';
-import { CONFIG } from '../config/game.js';
-import { purchase, spendCoins, winReward } from '../core/economy.js';
-import { levelTip } from './level-tip.js';
-import { openHelp } from './help.js';
-import { db, save, me, refreshLives, log } from './store.js';
-import { sound } from './sound.js';
-import { el, img, btn, modal, toast, closeAll, A } from './dom.js';
-import { t } from './i18n.js';
 import { boosterFX } from './booster-fx.js';
 import { planEffects, FX_TIME } from './fx-timeline.js';
-import { scenery } from './scenery.js';
 import { PIECE_TIME, travelFrames } from './piece-motion.js';
 import { removalFrames } from './impact-motion.js';
 import { obstacleLook } from './obstacle-art.js';
+import { scenery } from './scenery.js';
+import { Game, N } from '../core/engine.js';
+import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
+import { BLOCKERS } from '../core/defs.js';
+import { CONFIG } from '../config/game.js';
+import { db, save, me, log, applyServerProfile } from './store.js';
+import { sound } from './sound.js';
+import { el, img, btn, modal, toast, closeAll, A } from './dom.js';
+import { t } from './i18n.js';
+// Clan events are deferred; do not call event services from gameplay.
+const awardEventPoints=()=>Promise.resolve();
+import { maxParticles, animOn } from './prefs.js';
+import { openAccount } from './account.js';
+import { getFirebaseState } from '../firebase/client.js';
+import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelResult, consumeInGameItem } from '../firebase/economy.js';
+import { newRequestId } from '../firebase/validators.js';
+import { friendlyFirebaseError } from '../firebase/errors.js';
 
-const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'specials/light.svg' };
+const SPECIAL_ART = { rocketH: 'new-boosters/rocket-h.png', rocketV: 'new-boosters/rocket-v.png', propeller: 'new-boosters/propeller.png', tnt: 'new-boosters/barrel.png', light: 'new-boosters/light.png' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
-const art = (type, hp, max) => obstacleLook(type, hp, max) || BLOCK_ART[type] || `blockers/${type}`;
-export const goalArt = (type) => type === 'key' ? 'blockers/key' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
+const art = (type,hp,max) => obstacleLook(type,hp,max)||BLOCK_ART[type] || `blockers/${type}`;
+const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
+export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export let current = null; // للوحة المطور
+export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, resume = false }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false }) {
+  const level = generateLevel(n, db.overrides.levels?.[n]);
+  const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
+  if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  const restored = resume && !test ? restoreCheckpoint(db.activeRound, p.id) : null;
-  const level = restored?.game.level ?? generateLevel(n, db.overrides.levels?.[n]);
-  const game = restored?.game ?? new Game(level, (Date.now() % 1e9) ^ level.seed);
-  let paused = false, pendingPause = false;
-  const lifetime = new AbortController();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, started = restored?.started ?? false;
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
   board.append(tiles, pieces, blocks, fxl);
-  const specialFX = boosterFX(fxl, board, N);
+  const specialFX=boosterFX(fxl,board,N);
   const movesNum = el('b', {}, String(game.moves));
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
   const boosters = el('div', { class: 'boosters' });
-  const root = el('section', { class: 'screen game' },
-    scenery(),
+  const root = el('section', { class: 'screen game' }, scenery(),
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
-    levelTip(level, test), el('div', { class: 'board-wrap' }, board), hint,
+    el('div', { class: 'board-wrap' }, board), hint,
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
   const pieceNodes = new Map(), blockNodes = new Map();
-  let goalsSignature = '';
+  let goalsSignature='';
 
   function renderGoals(goals) {
     const signature = JSON.stringify(goals);
@@ -230,30 +232,21 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     return root.isConnected;
   }
   async function run() {
-    // المحاكاة اكتملت قبل العرض؛ نحفظ نتيجتها والرصيد معًا قبل أول انتظار.
-    if (!test) { db.activeRound = checkpoint(game, p.id, started); save(); }
     busy = true;
-    clearTimeout(hintTimer);
-    pieces.querySelectorAll('.hinting,.selected,.combo').forEach((node) => node.classList.remove('hinting', 'selected', 'combo'));
-    let cascade = 0;
     for (const frame of game.takeFrames()) {
       if (!root.isConnected) return;
-      if (frame.kind === 'clear' && ++cascade > 1) sound.play('combo', { pitch: Math.min(1.3, 1 + cascade * .04) });
-      if (!await present(frame)) return;
-      if (frame.kind === 'fall') sound.play('land');
+      if(!await present(frame)) return;
+      if(frame.kind==='fall')sound.play('land');
     }
     busy = false;
     drawBoosters();
     armHint();
-    if (game.status !== 'playing') { pendingPause = false; end(); }
-    else if (pendingPause) { pendingPause = false; pause(); }
+    if (game.status !== 'playing') end();
   }
   function armHint() {
     clearTimeout(hintTimer);
-    if (paused || busy || finished) return;
     pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
     if (!CONFIG.flags.idleHint) return;
-    // قطعتان خاصتان متجاورتان تتوهجان فوراً
     pieces.querySelectorAll('.combo').forEach((n) => n.classList.remove('combo'));
     game.cells.forEach((c, i) => {
       for (const j of [i % N < N - 1 ? i + 1 : -1, i + N]) if (c.piece?.special && game.cells[j]?.piece?.special) {
@@ -270,18 +263,43 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     selected = i;
     if (i !== null) pieceNodes.get(game.cells[i].piece?.id)?.classList.add('selected');
   }
-  // أول حركة تستهلك قلباً، ويعود عند الفوز
-  function takeLife() {
-    if (started || test) return;
-    started = true;
-    refreshLives(p); p.lives = Math.max(0, p.lives - 1); refreshLives(p); save();
+  const winReqId = newRequestId('win');
+  const lifeReqId = newRequestId('life');
+  let levelSessionId = '';
+  let levelSessionPromise = null;
+
+  function ensureLevelSession() {
+    if (test || levelSessionId || levelSessionPromise) return levelSessionPromise;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return null;
+    levelSessionPromise = startLevelSessionServer(n)
+      .then((res) => {
+        levelSessionId = res?.sessionId || '';
+        return levelSessionId;
+      })
+      .catch((err) => {
+        toast(friendlyFirebaseError(err, db.settings.lang));
+        return '';
+      });
+    return levelSessionPromise;
   }
+
+  ensureLevelSession();
+
+  function takeLife() {
+    if (started || test || free) return;
+    started = true;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return;
+    consumeInGameItem('life', '', lifeReqId)
+      .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+  }
+
   function trySwap(a, b) {
-    if (busy || paused || finished || game.status !== 'playing') return;
     select(null);
     if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
     else if (a !== b) {
-      sound.play('invalid');
       for (const [x, y] of [[a, b], [b, a]]) {
         const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
         pieceNodes.get(game.cells[x].piece?.id)?.firstChild.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 220 });
@@ -294,26 +312,19 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null;
   };
   let down = null;
-  board.addEventListener('pointerdown', async (e) => {
+  board.addEventListener('pointerdown', (e) => {
     const i = cellAt(e);
-    if (busy || paused || i === null || game.status !== 'playing') return;
+    if (busy || i === null || game.status !== 'playing') return;
     if (tool) {
-      const name = tool;
-      tool = null;
-      if (game.booster(name, i)) {
-        busy = true; clearTimeout(hintTimer); spend(name);
-        if (name === 'hammer') sound.play('hammer');
-        await specialFX.tool(name, i);
-        if (root.isConnected) run();
-      }
-      hint.textContent = ''; drawBoosters();
+      if (game.booster(tool, i)) { spend(tool); run(); }
+      tool = null; hint.textContent = ''; drawBoosters();
       return;
     }
     down = { i, x: e.clientX, y: e.clientY };
     board.setPointerCapture(e.pointerId);
   });
   board.addEventListener('pointermove', (e) => {
-    if (!down || busy || paused) return;
+    if (!down || busy) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N / 3) return;
     const horizontal = Math.abs(dx) > Math.abs(dy), a = down.i;
@@ -322,7 +333,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     if (r >= 0 && r < N && c >= 0 && c < N) trySwap(a, r * N + c);
   });
   board.addEventListener('pointerup', () => {
-    if (!down || busy || paused) return;
+    if (!down || busy) return;
     const { i } = down;
     down = null;
     const piece = game.cells[i].piece;
@@ -331,105 +342,156 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
   });
 
-  function spend(name) { takeLife(); p.boosters[name]--; if (!test) db.activeRound = checkpoint(game, p.id, started); save(); }
+  function spend(name) {
+    takeLife();
+    if (test) return;
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) return;
+    consumeInGameItem('booster', name)
+      .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+  }
+
   function drawBoosters() {
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
-      return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: async () => {
-        if (busy || paused || game.status !== 'playing') return;
+      return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
+        if (busy) return;
         sound.play('click');
         if (!have) return buyBooster(name);
-        if (name === 'shuffle') {
-          if (game.booster('shuffle')) {
-            busy = true; clearTimeout(hintTimer); spend(name);
-            await specialFX.tool(name);
-            if (root.isConnected) run();
-          }
-          return;
-        }
+        if (name === 'shuffle') { if (game.booster('shuffle')) { spend(name); run(); } return; }
         tool = tool === name ? null : name;
         hint.textContent = tool ? `${t(name)} — ${t('pickTarget')}` : '';
         drawBoosters();
       } }, img(`boosters/${name}`, '', t(name)), el('i', {}, have ? String(have) : '+'), el('small', {}, t(name)));
     }));
   }
+
   function buyBooster(name) {
-    if (p.coins < CONFIG.prices[name]) return toast(t('noCoins'));
-    let bought = false;
-    const dialog = modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), () => {
-      if (bought || !root.isConnected || game.status !== 'playing') return;
-      const result = purchase(p, name, CONFIG);
-      if (result !== 'ok') return toast(t(result === 'funds' ? 'noCoins' : 'invalidBalance'));
-      bought = true; save(); dialog.close(); drawBoosters(); sound.play('reward');
+    const fb = getFirebaseState();
+    if (!fb.configured || !fb.user) {
+      toast(t('cloudNeedSignIn'));
+      openAccount();
+      return;
+    }
+    let busyBuy = false;
+    modal(t(name), [el('p', {}, `🪙 ${CONFIG.prices[name]}`), btn(t('buy'), async () => {
+      if (busyBuy) return;
+      busyBuy = true;
+      try {
+        const res = await buyBoosterServer({ boosterKey: name });
+        if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet });
+        closeAll();
+        drawBoosters();
+        toast(t('bought'));
+      } catch (err) {
+        toast(friendlyFirebaseError(err, db.settings.lang));
+      } finally {
+        busyBuy = false;
+      }
     }, 'gold')]);
   }
-  function exit(next) { if (!test) { delete db.activeRound; save(); } lifetime.abort(); board.getAnimations({ subtree: true }).forEach((animation) => animation.cancel()); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+
+  function exit(next) { specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+
   function pause() {
-    if (finished || paused || !root.isConnected) return;
-    if (busy) { pendingPause = true; toast(t('pausingSoon')); return; }
-    paused = true; specialFX.pause(); down = null; select(null); clearTimeout(hintTimer);
-    const pausedAnimations = board.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-    pausedAnimations.forEach((animation) => animation.pause());
     const m = modal(t('paused'), [
       btn(t('resume'), () => m.close(), 'gold'),
-      btn(t('howToPlay'), openHelp, 'blue'),
-      btn(started ? t('quit') : t('leaveLevel'), () => exit(), 'blue'),
-    ], { closable: false, onClose: () => {
-      paused = false; specialFX.resume();
-      if (root.isConnected) { pausedAnimations.forEach((animation) => { if (animation.playState === 'paused') animation.play(); }); armHint(); }
-    } });
+      btn(t('quit'), () => exit(), 'blue'),
+    ]);
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && root.isConnected && game.status === 'playing') pause();
-  }, { signal: lifetime.signal });
-  board.addEventListener('pointercancel', () => { down = null; });
+
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
-    if (!test) delete db.activeRound;
     if (game.status === 'won') {
       finished = true;
       sound.play('win');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
-      const previousStars = p.levelStars?.[n] ?? (n < p.level ? 3 : 0);
-      const reward = winReward(previousStars, stars, game.moves, CONFIG);
-      const coins = reward.coins;
+      const coins = CONFIG.winCoins + game.moves * 5;
+      let eventPts = 0;
       if (!test) {
-        p.coins += coins; p.stars += reward.stars; p.levelStars ??= {}; p.levelStars[n] = Math.max(previousStars, stars); if (started) p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
-        refreshLives(p);
-        if (n >= p.level) p.level = Math.min(250, n + 1);
-        const clan = db.clans.find((c) => c.joined); if (clan) clan.score += reward.stars * 10;
+        db.rescue = { level: n, count: 0 };
+        if (n >= TOTAL_LEVELS) db.finishedAll = true;
         save();
+        const fb = getFirebaseState();
+        if (fb.configured && fb.user) {
+          Promise.resolve(levelSessionId || ensureLevelSession())
+            .then((sessionId) => {
+              if (!sessionId) throw new Error('Level session unavailable.');
+              return recordLevelResult({ level: n, won: true, stars, movesLeft: game.moves, sessionId }, winReqId);
+            })
+            .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
+            .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+        }
+        eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
       modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
-        n < 250 && btn(t('next'), () => exit(n + 1), 'gold'), btn(t('lobby'), () => exit(), 'blue')], { closable: false });
+        eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
+        n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
+        btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
-      if (!test) save();
       sound.play('lose');
-      const price = CONFIG.prices.moves;
-      let continued = false;
-      const m = modal(t('outMoves'), [img('ui_icons/icecube', 'hero'),
-        btn(`${t('more')} · 🪙 ${price}`, () => {
-          if (continued || !root.isConnected || game.status !== 'lost') return;
-          if (!spendCoins(p, price)) return toast(t('noCoins'));
-          continued = true; save(); m.close(); game.addMoves(5); game.snap([], 'end'); run();
+      if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
+      finished = true;
+      if (db.rescue.level !== n) db.rescue = { level: n, count: 0 };
+      db.rescue.count += 1;
+      const streak = db.rescue.count;
+      const bonus = streak >= 3 ? ['rocketH', 'propeller', 'light'] : streak === 2 ? ['propeller', 'rocketH'] : [];
+      save();
+      const label = streak >= 3 ? t('rescue3') : streak === 2 ? t('rescue2') : t('rescue1');
+      const m = modal(t('outMoves'), [
+        img('ui_icons/icecube', 'hero'),
+        el('b', { class: 'rescue' }, label),
+        bonus.length ? el('div', { class: 'rescue-pieces' }, bonus.map((s) => img(SPECIAL_ART[s], '', s))) : null,
+        btn(t('continue'), () => {
+          m.close();
+          finished = false;
+          game.status = 'playing';
+          game.addMoves(5);
+          game.addSpecials(bonus);
+          save();
+          game.snap([], 'end');
+          run();
         }, 'gold'),
-        btn(t('retry'), () => exit(n), 'blue'), btn(t('giveUp'), () => exit(), 'blue')], { closable: false });
+        btn(`🤝 ${t('coop')}`, () => { m.close(); exit(); import('./coop.js').then((mo) => mo.openCoop(n)); }, 'blue'),
+        btn(t('retry'), () => exit(n), 'blue'),
+        btn(t('giveUp'), () => exit(), 'blue'),
+      ], { closable: false });
     }
   }
 
-  // البلاطات
+  const iceCount = () => game.cells.reduce((cnt, c) => cnt + (/^(ice|armored)/.test((c.over || c.block)?.type || '') ? 1 : 0), 0);
+  const iceStart = iceCount();
+  const iceCleared = () => Math.max(0, iceStart - iceCount());
+
   game.cells.forEach((c, i) => { if (!c.void) { const tile = el('div', { class: 'cell tile' }); pos(tile, i); tiles.append(tile); } });
-  game.snap([], 'state');
+  game.snap([], 'init');
   render(game.takeFrames().at(-1));
   drawBoosters();
   armHint();
+  if (startPieces.length) {
+    const specials = game.cells.filter((c) => c.piece?.special).map((c) => c.piece.id);
+    sound.play('create');
+    setTimeout(() => {
+      specials.forEach((id, k) => {
+        const node = pieceNodes.get(id);
+        const gem = node?.firstChild;
+        if (!gem) return;
+        gem.animate([
+          { transform: 'translateY(-320%) scale(.5)', opacity: 0, filter: 'brightness(2.4)' },
+          { transform: 'translateY(0) scale(1.22)', opacity: 1, filter: 'brightness(1.9)', offset: .72 },
+          { transform: 'translateY(0) scale(1)', opacity: 1, filter: 'brightness(1)' },
+        ], { duration: 900, delay: k * 130, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'both' });
+        node.animate([{ filter: 'drop-shadow(0 0 0 #FBBF24)' }, { filter: 'drop-shadow(0 0 16px #FBBF24)' }, { filter: 'drop-shadow(0 0 0 #FBBF24)' }], { duration: 1100, delay: k * 130 });
+      });
+    }, 520);
+  }
   current = {
     n, game,
     win() { if (busy) return; game.status = 'won'; end(); },
     lose() { if (busy) return; game.moves = 0; game.status = 'lost'; end(); },
   };
-  if (restored && game.status !== 'playing') queueMicrotask(end);
   return root;
 }

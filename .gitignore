@@ -10,3 +10,6 @@ package-lock.json
 !cloudflare-worker/package-lock.json
 cloudflare-worker/.wrangler/
 cloudflare-worker/.dev.vars
+
+!functions/package-lock.json
+!netlify-server/package-lock.json

@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isClanMember(clanId) {
+      return exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid));
+    }
+
+    function isDmParticipant(threadId) {
+      return request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
+    }
+
+    function isValidUserCosmeticUpdate(data, prev) {
+      return data.uid == prev.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 24
+        && data.avatar is int && data.avatar >= 0 && data.avatar <= 20
+        && data.frame is string && data.frame.size() <= 40 && data.frame.matches('^(|[a-z0-9_]+)$')
+        && (data.frame == '' || data.frame in prev.frames)
+        && data.coins == prev.coins
+        && data.gems == prev.gems
+        && data.stars == prev.stars
+        && data.level == prev.level
+        && data.lives == prev.lives
+        && data.frames == prev.frames
+        && data.boosters == prev.boosters
+        && data.helpers == prev.helpers
+        && data.helped == prev.helped
+        && data.clanId == prev.clanId
+        && data.clanRole == prev.clanRole
+        && data.banned == prev.banned
+        && data.createdAt == prev.createdAt;
+    }
+
+    function isValidUserPrivateInfo(data, uid) {
+      return data.uid is string && data.uid == uid && isValidId(data.uid)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24 && data.phone.matches('^(|\\+?[0-9]{7,18})$')))
+        && (!('isAnonymous' in data) || data.isAnonymous is bool);
+    }
+
+    // Public game profile (no PII: no email, no phone). Economy & progression are server-authoritative.
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && resource.data.banned == false;
+      allow create: if false;
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && existing().banned == false
+        && isValidUserCosmeticUpdate(incoming(), existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'frame', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(uid) && docId == 'info' && (request.auth.uid == uid || isAdmin());
+        allow list: if false;
+        allow create: if isSignedIn()
+          && isValidId(uid)
+          && docId == 'info'
+          && request.auth.uid == uid
+          && isValidUserPrivateInfo(incoming(), uid)
+          && incoming().keys().hasAll(['uid', 'updatedAt'])
+          && incoming().keys().hasOnly(['uid', 'email', 'phone', 'isAnonymous', 'updatedAt'])
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(uid)
+          && docId == 'info'
+          && request.auth.uid == uid
+          && isValidUserPrivateInfo(incoming(), uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'isAnonymous', 'updatedAt'])
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /friends/{friendUid} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(friendUid) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == uid || isAdmin()) && resource.data.friendUid is string;
+        allow write: if false;
+      }
+
+      match /blocks/{blockedUid} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(blockedUid) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == uid || isAdmin()) && resource.data.blockedUid is string;
+        allow write: if false;
+      }
+    }
+
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId)
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /clans/{clanId} {
+      allow get: if isSignedIn() && isValidId(clanId);
+      allow list: if isSignedIn() && resource.data.memberCount >= 0;
+      allow write: if false;
+
+      match /members/{uid} {
+        allow get: if isSignedIn() && isValidId(clanId) && isValidId(uid);
+        allow list: if isSignedIn() && isValidId(clanId) && resource.data.uid is string;
+        allow write: if false;
+      }
+
+      match /help_requests/{helpId} {
+        allow get: if isSignedIn() && isValidId(clanId) && isValidId(helpId) && (isClanMember(clanId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(clanId) && resource.data.uid is string && (isClanMember(clanId) || isAdmin());
+        allow write: if false;
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(clanId) && isValidId(messageId) && (isClanMember(clanId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(clanId) && resource.data.uid is string && (isClanMember(clanId) || isAdmin());
+        allow write: if false;
+      }
+    }
+
+    match /global_chat/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn() && resource.data.uid is string;
+      allow write: if false;
+    }
+
+    match /dm_threads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (request.auth.uid in resource.data.participants || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow write: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(threadId) && isValidId(messageId) && (isDmParticipant(threadId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(threadId) && resource.data.uid is string && (isDmParticipant(threadId) || isAdmin());
+        allow write: if false;
+      }
+    }
+
+    match /gem_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (resource.data.reporterUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /app_config/{docId} {
+      allow get: if isSignedIn() && docId == 'public';
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    match /clan_event_progress/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isSignedIn() && resource.data.clan_total_points >= 0;
+      allow write: if false;
+    }
+
+    match /level_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /rate_limits/{key} {
+      allow read, write: if false;
+    }
+
+    match /idempotency/{key} {
+      allow read, write: if false;
+    }
+  }
+}

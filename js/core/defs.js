@@ -15,6 +15,7 @@ export const BLOCKERS = {
   safe:     { kind: 'solid', hp: 3, dmg: 'blast', from: 56,  ar: 'خزنة صقيع', en: 'Frost Safe' },
   gate:     { kind: 'over',  hp: 2, dmg: 'blast', from: 71,  ar: 'بوابة الصقيع', en: 'Frost Gate' },
   glaze:    { kind: 'solid', hp: 1, dmg: 'adj',   from: 86,  ar: 'صقيع متمدد', en: 'Spreading Glaze' },
+  tray:     { kind: 'over',  hp: 3, dmg: 'adj',   from: 96,  ar: 'صينية الجليد', en: 'Ice Tray' },
   shield:   { kind: 'solid', hp: 4, dmg: 'adj',   from: 121, ar: 'درع ملكي', en: 'Royal Shield' },
   giant:    { kind: 'solid', hp: 8, dmg: 'adj',   from: 136, ar: 'صخرة جليدية 2×2', en: 'Glacier Block' },
   trap:     { kind: 'solid', hp: 3, dmg: 'adj',   from: 156, ar: 'فخ متجدد', en: 'Regen Trap' },
