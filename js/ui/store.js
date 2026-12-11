@@ -30,7 +30,7 @@ function fresh() {
       quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
     },
     overrides: { config: {}, sounds: {}, levels: {} },
-    claimedGift: '',
+    claimedGift: '', finishedAll: false,
   };
 }
 
@@ -59,6 +59,7 @@ export function migrate(d) {
   d.chats.clan ??= []; d.chats.friends ??= [];
   d.coop ??= { date: '', used: 0 };
   d.rescue ??= { level: 0, count: 0 };
+  d.finishedAll ??= false;
   d.settings = {
     music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
     quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',

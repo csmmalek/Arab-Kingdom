@@ -15,9 +15,14 @@ node tools/winrate.mjs           # فحص نسب الفوز
 Settings ← Pages ← Source: **Deploy from a branch** ← الفرع `main` والمجلد `/ (root)`.
 المستودع الخاص يحتاج خطة GitHub مدفوعة لتفعيل Pages، أو اجعله عاماً.
 
-## تطبيق أندرويد (اختياري)
-يُبنى APK تلقائياً مع كل دفع إلى `main` (Actions ← Build Android APK ← Artifacts ← `Arab-Kingdom-apk`).
-هو إصدار تجريبي (debug) غير صالح للنشر على Google Play، وقد يلزم حذف النسخة القديمة قبل تثبيت بناء جديد.
+## تطبيق أندرويد (APK)
+يُبنى APK تلقائياً مع كل دفع إلى `main`، ويمكن تشغيله يدوياً:
+```bash
+gh workflow run "Build Android APK" --ref <الفرع>
+```
+- التشغيل اليدوي ينشر الملف في **Releases** (وسم `apk-<رقم التشغيل>`) ويرفعه أيضاً كـ Artifact.
+- آخر بناء: https://github.com/csmmalek/Arab-Kingdom/releases
+- إصدار تجريبي (debug) غير صالح لـ Google Play، وقد يلزم حذف النسخة القديمة قبل تثبيت بناء جديد.
 
 ## الهيكل
 | المسار | المحتوى |

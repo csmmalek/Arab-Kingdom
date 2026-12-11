@@ -125,7 +125,7 @@ function home() {
   const today = new Date().toDateString();
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
-    el('div', { class: 'level-banner' }, `${t('level')} ${p.level}`),
+    el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, img('full_screens/lobby_castle', '', CONFIG.name),
       el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
         onclick: () => { sound.play('click'); openWheel(); } },

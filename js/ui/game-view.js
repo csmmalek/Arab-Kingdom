@@ -258,6 +258,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], ally = n
       const coins = CONFIG.winCoins + game.moves * 5;
       if (!test) {
         db.rescue = { level: n, count: 0 };
+        if (n >= TOTAL_LEVELS) db.finishedAll = true;
         p.coins += coins; p.stars += stars; p.lives = Math.min(CONFIG.maxLives, p.lives + 1);
         if (n >= p.level) p.level = Math.min(TOTAL_LEVELS, n + 1);
         const clan = db.clans.find((c) => c.joined); if (clan) clan.score += stars * 10;

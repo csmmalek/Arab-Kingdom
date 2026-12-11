@@ -337,3 +337,4 @@ html[data-anim="reduced"] .spin-btn,html[data-anim="reduced"] .shine{animation:n
 .chat-tool:active{transform:scale(.9)}
 .clan-actions{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
 .clan-actions .btn{flex:1}
+.level-banner.done{font-size:.95rem;line-height:1.25;text-align:center;padding:0 6%}
