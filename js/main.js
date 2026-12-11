@@ -27,4 +27,6 @@ await Promise.race([Promise.all(assets.map(one)), new Promise((r) => setTimeout(
 const ban = activeBan();
 if (ban) stage.replaceChildren(el('section', { class: 'screen loading' }, el('h1', { class: 'brand' }, 'Arab-Kingdom'), el('p', {}, `${t('banned')}: ${ban.reason || ''}`), el('p', { dir: 'ltr' }, me().id)));
 else go('home');
-addEventListener('pointerdown', () => sound.syncMusic(), { once: true });
+// أعد المحاولة عند التفاعل إذا منع WebView التشغيل التلقائي.
+addEventListener('pointerdown', () => sound.syncMusic());
+document.addEventListener('visibilitychange', () => sound.syncMusic());

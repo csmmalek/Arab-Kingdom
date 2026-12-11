@@ -11,5 +11,5 @@ export const SOUNDS = {
   crack:  CDN + 'glass.mp3',
   win:    CDN + 'bell_ring.mp3',
   lose:   CDN + 'computer_error.mp3',
-  music:  '', // ضع رابط موسيقى خلفية هنا
+  music: 'assets/audio/Winter_season.mp3', // موسيقى محلية مضمّنة في APK
 };

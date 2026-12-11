@@ -50,7 +50,7 @@ class SoundManager {
     } catch { /* لا صوت */ }
   }
   syncMusic() {
-    if (!db.settings.music || !SOUNDS.music) { this.music?.pause(); return; }
+    if (document.hidden || !db.settings.music || !SOUNDS.music) { this.music?.pause(); return; }
     if (!this.music) { this.music = new Audio(SOUNDS.music); this.music.loop = true; this.music.volume = .3; }
     this.music.play().catch(() => {});
   }
