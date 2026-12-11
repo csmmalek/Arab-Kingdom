@@ -356,3 +356,20 @@ button{touch-action:manipulation}
 .fortune-prize{position:absolute;left:50%;top:50%;width:68px;margin-left:-34px;text-align:center;transform:translateY(-50%) rotate(var(--angle)) translateY(-87px) rotate(calc(-1 * var(--angle)));font-size:13px;font-weight:bold;color:#fff7d7;text-shadow:0 2px 2px #000}
 .fortune-pointer{position:absolute;top:-13px;left:calc(50% - 15px);font-size:30px;color:#ffe39b;text-shadow:0 3px 2px #7e4817;z-index:2}.wheel-result{max-height:160px;overflow:auto}.wheel-result p{margin:6px}
 @media(prefers-reduced-motion:reduce){.fortune-disc{transition:none!important}}
+
+/* الدردشة: قاعدة flex قابلة للانكماش؛ متوافقة مع واجهة Firebase أيضًا. */
+.lobby.chat{min-height:0}
+.lobby.chat main{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.lobby.chat main>.chat-body,.lobby.chat main>.chat-panel{flex:1 1 0;min-height:0;overflow:hidden}
+.chat-body,.chat-panel{display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px}
+.chat-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:0 0 auto;margin:0}
+.chat-tabs .btn{min-width:0;width:100%;min-height:40px;padding:4px 2px;border:1px solid #93d9f399;border-image:none;border-radius:12px;background:linear-gradient(#26739e,#15486d);font-size:clamp(.8rem,3.2vw,1rem)}
+.chat-tabs .btn.selected{color:#ffe49b;border-color:#ffda7c;background:linear-gradient(#299bcc,#17608d)}
+.chat-msgs,.chat-messages{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-wrap:anywhere;padding:8px;border:1px solid #8ed7ef55;border-radius:12px;background:#082640b8}
+.chat-composer,.chat-compose{display:flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0;padding:4px 1px}
+.chat-input,.chat-compose input{flex:1 1 0;width:0;min-width:0;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid #8cd9f4;border-radius:14px;background:#0b2545;color:#f8fafc;user-select:text}
+.chat-tool{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #a1def5;border-radius:50%;background:#134074;font-size:19px}
+.chat-tool.send{background:linear-gradient(#ffdc76,#d58b1c);color:#082640}
+.chat-body .stickers{flex-shrink:0;max-height:26dvh;overflow:auto}
+.chat-body>.row:empty{display:none}
+@media(max-height:550px){.screen.chat>.topbar{padding-top:3px}.screen.chat>.navbar{padding-top:3px;padding-bottom:3px}.screen.chat .nav{min-height:42px;padding:2px}.screen.chat .nav img{width:28px;height:28px}.screen.chat .nav span{font-size:.65rem}.chat-tabs .btn{min-height:34px}.chat-tool{width:36px;height:36px;flex-basis:36px}}
