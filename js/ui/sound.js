@@ -1,71 +1,68 @@
-// مؤثرات محلية مع بديل WebAudio، وبحد ثمانية أصوات متزامنة.
+// Decoded WebAudio buffers: no HTMLAudio cloning/decoding on every impact.
 import { SOUNDS } from '../config/sounds.js';
+import { AUDIO_MIX } from '../config/audio-mix.js';
 import { db, log } from './store.js';
-
-const TONES = { click: [660, .05], swap: [420, .07], match: [880, .1], create: [1040, .18], rocket: [300, .25], blast: [110, .35], zap: [1200, .3], lightBurst: [1700, .25], crack: [1500, .08], win: [784, .6], lose: [196, .6] };
-
 class SoundManager {
-  cache = new Map();
-  last = {};
-  ctx = null;
-  music = null;
-  active = new Set();
-  load(name) {
-    const url = SOUNDS[name];
-    if (!url) return null;
-    let e = this.cache.get(url);
-    if (!e) {
-      e = { audio: new Audio(), failed: false };
-      e.audio.preload = 'auto';
-      e.audio.addEventListener('error', () => { e.failed = true; log(`sound failed: ${name}`); });
-      e.audio.src = url;
-      this.cache.set(url, e);
-    }
-    return e;
+  cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
+  constructor(){
+    document.addEventListener('pointerdown',()=>this.unlock(),{passive:true,capture:true});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stopAll();});
   }
-  preload() { Object.keys(SOUNDS).filter((n) => n !== 'music').forEach((n) => this.load(n)); }
-  play(name, { pitch = 1 } = {}) {
-    if (!db.settings.sfx) return;
-    const now = performance.now();
-    if (now - (this.last[name] || 0) < 60) return;
-    this.last[name] = now;
-    const e = this.load(name);
-    if (e && !e.failed && e.audio.readyState >= 2) {
-      const a = e.audio.cloneNode();
-      if (this.active.size >= 8) {
-        const oldest = this.active.values().next().value;
-        oldest.pause(); this.active.delete(oldest);
-      }
-      a.volume = 0.6;
-      a.playbackRate = Math.max(.7, Math.min(1.35, pitch));
-      this.active.add(a);
-      const release = () => this.active.delete(a);
-      a.addEventListener('ended', release, { once: true });
-      a.addEventListener('error', release, { once: true });
-      a.play().catch(() => { release(); this.synth(name); });
-    } else this.synth(name);
+  context(){
+    if(this.ctx)return this.ctx;
+    try{
+      const Context=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Context)return null;
+      this.ctx=new Context({latencyHint:'interactive'});
+      const compressor=this.ctx.createDynamicsCompressor();compressor.threshold.value=-12;compressor.knee.value=16;compressor.ratio.value=4;compressor.attack.value=.003;compressor.release.value=.16;
+      this.master=this.ctx.createGain();this.master.gain.value=this.masterVolume;this.master.connect(compressor);compressor.connect(this.ctx.destination);
+    }catch{this.ctx=null;}
+    return this.ctx;
   }
-  synth(name) {
-    try {
-      const [freq, dur] = TONES[name] || TONES.click;
-      this.ctx ||= new AudioContext();
-      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
-      o.type = name === 'blast' ? 'sawtooth' : 'sine';
-      o.frequency.setValueAtTime(freq, t);
-      o.frequency.exponentialRampToValueAtTime(freq * (name === 'lose' || name === 'blast' ? .5 : 1.5), t + dur);
-      g.gain.setValueAtTime(.12, t);
-      g.gain.exponentialRampToValueAtTime(.001, t + dur);
-      o.connect(g).connect(this.ctx.destination);
-      o.start(t); o.stop(t + dur);
-    } catch { /* لا صوت */ }
+  unlock(){if(!document.hidden&&this.context()?.state==='suspended')this.ctx.resume().catch(()=>{});}
+  load(name){
+    const url=SOUNDS[name];if(!url||name==='music')return Promise.resolve(null);
+    if(this.cache.has(url))return this.cache.get(url);
+    const ctx=this.context();if(!ctx)return Promise.resolve(null);
+    const promise=fetch(url).then(r=>{if(!r.ok)throw new Error('AUDIO_HTTP');return r.arrayBuffer();}).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{log(`sound failed: ${name}`);return null;});
+    this.cache.set(url,promise);return promise;
   }
-  syncMusic() {
-    if (!document.hidden && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
-    if (document.hidden) { this.active.forEach((audio) => audio.pause()); this.active.clear(); }
-    if (document.hidden || !db.settings.music || !SOUNDS.music) { this.music?.pause(); return; }
-    if (!this.music) { this.music = new Audio(SOUNDS.music); this.music.loop = true; this.music.volume = .3; }
-    this.music.play().catch(() => {});
+  preload(){return Promise.all(Object.keys(SOUNDS).filter(n=>n!=='music').map(n=>this.load(n)));}
+  voice(name,buffer,{pitch=1,volume=1,loop=false}={}){
+    const ctx=this.context();if(!ctx||!buffer||document.hidden||!db.settings.sfx)return null;
+    const mix=AUDIO_MIX[name]||{gain:.45};
+    if(mix.priority){for(const handle of [...this.active])if(!handle.priority)handle.stop();}
+    while(this.active.size>=10){const oldest=[...this.active].find(h=>!h.priority);if(!oldest)return null;oldest.stop();}
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;source.loop=loop;source.playbackRate.value=Math.max(.8,Math.min(1.2,pitch));source.connect(gain);gain.connect(this.master);
+    const now=ctx.currentTime,level=mix.gain*Math.max(0,Math.min(1,volume));gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(level,now+.006);
+    let stopped=false;
+    const handle={priority:!!mix.priority,stop:()=>{if(stopped)return;stopped=true;this.active.delete(handle);gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setTargetAtTime(.0001,ctx.currentTime,.008);try{source.stop(ctx.currentTime+.04);}catch{}this.duck();}};
+    source.onended=()=>{this.active.delete(handle);source.disconnect();gain.disconnect();this.duck();};this.active.add(handle);source.start();this.duck();return handle;
   }
-  vibrate(ms = 15) { if (db.settings.vibration) navigator.vibrate?.(ms); }
+  play(name,{pitch=1,volume=1}={}){
+    if(!db.settings.sfx||document.hidden)return;
+    const now=performance.now(),mix=AUDIO_MIX[name]||{gap:70};
+    if(this.last[name]!==undefined&&now-this.last[name]<mix.gap)return;
+    this.last[name]=now;const generation=this.generation;this.unlock();
+    // Pending sounds may start briefly late during first preload, never seconds after an impact.
+    this.load(name).then(buffer=>{if(generation===this.generation&&performance.now()-now<220)this.voice(name,buffer,{pitch,volume});});
+  }
+  startLoop(key,name='propellerLoop',{volume=1}={}){
+    if(!db.settings.sfx||document.hidden)return()=>{};
+    this.stopLoop(key);const record={handle:null,cancelled:false};this.loops.set(key,record);this.unlock();
+    this.load(name).then(buffer=>{if(!record.cancelled)record.handle=this.voice(name,buffer,{loop:true,volume});});
+    return()=>this.stopLoop(key);
+  }
+  stopLoop(key){const record=this.loops.get(key);if(!record)return;record.cancelled=true;record.handle?.stop();this.loops.delete(key);}
+  stopAll(){this.generation++;for(const key of [...this.loops.keys()])this.stopLoop(key);for(const handle of [...this.active])handle.stop();}
+  duck(){if(this.music)this.music.volume=this.active.size ? .16 : .3;}
+  syncMusic(){
+    if(!document.hidden)this.unlock();
+    if(document.hidden||!db.settings.sfx)this.stopAll();
+    if(document.hidden||!db.settings.music||!SOUNDS.music){this.music?.pause();return;}
+    if(!this.music){this.music=new Audio(SOUNDS.music);this.music.loop=true;this.music.volume=.3;}
+    this.duck();this.music.play().catch(()=>{});
+  }
+  setVolume(value){this.masterVolume=Math.max(0,Math.min(1,Number(value)||0));if(this.master)this.master.gain.setTargetAtTime(this.masterVolume,this.ctx.currentTime,.015);}
+  vibrate(ms=15){if(db.settings.vibration)navigator.vibrate?.(ms);}
 }
-export const sound = new SoundManager();
+export const sound=new SoundManager();

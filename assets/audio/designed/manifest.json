@@ -1,0 +1,147 @@
+{
+  "sampleRate": 44100,
+  "channels": 2,
+  "design": "Original deterministic procedural sound design; not field recordings. Music remains the uploaded Winter season track.",
+  "sounds": [
+    {
+      "name": "click",
+      "seconds": 0.13,
+      "peak": 0.398,
+      "rms": 0.0688,
+      "loop": false
+    },
+    {
+      "name": "swap",
+      "seconds": 0.23,
+      "peak": 0.4968,
+      "rms": 0.0828,
+      "loop": false
+    },
+    {
+      "name": "invalid",
+      "seconds": 0.22,
+      "peak": 0.4034,
+      "rms": 0.1209,
+      "loop": false
+    },
+    {
+      "name": "match",
+      "seconds": 0.28,
+      "peak": 0.516,
+      "rms": 0.0849,
+      "loop": false
+    },
+    {
+      "name": "crack",
+      "seconds": 0.56,
+      "peak": 0.6378,
+      "rms": 0.0542,
+      "loop": false
+    },
+    {
+      "name": "blast",
+      "seconds": 1.05,
+      "peak": 0.8248,
+      "rms": 0.13,
+      "loop": false
+    },
+    {
+      "name": "rocket",
+      "seconds": 0.84,
+      "peak": 0.6289,
+      "rms": 0.0889,
+      "loop": false
+    },
+    {
+      "name": "propeller-start",
+      "seconds": 0.46,
+      "peak": 0.482,
+      "rms": 0.118,
+      "loop": false
+    },
+    {
+      "name": "propeller-loop",
+      "seconds": 0.8,
+      "peak": 0.38,
+      "rms": 0.1336,
+      "loop": true
+    },
+    {
+      "name": "propeller-stop",
+      "seconds": 0.3,
+      "peak": 0.5388,
+      "rms": 0.0714,
+      "loop": false
+    },
+    {
+      "name": "zap",
+      "seconds": 0.5,
+      "peak": 0.4748,
+      "rms": 0.0546,
+      "loop": false
+    },
+    {
+      "name": "zap-tick",
+      "seconds": 0.09,
+      "peak": 0.3237,
+      "rms": 0.0439,
+      "loop": false
+    },
+    {
+      "name": "light-burst",
+      "seconds": 0.95,
+      "peak": 0.6406,
+      "rms": 0.0749,
+      "loop": false
+    },
+    {
+      "name": "land",
+      "seconds": 0.15,
+      "peak": 0.383,
+      "rms": 0.0622,
+      "loop": false
+    },
+    {
+      "name": "create",
+      "seconds": 0.64,
+      "peak": 0.636,
+      "rms": 0.1442,
+      "loop": false
+    },
+    {
+      "name": "combo",
+      "seconds": 0.48,
+      "peak": 0.4936,
+      "rms": 0.1112,
+      "loop": false
+    },
+    {
+      "name": "win",
+      "seconds": 2.8,
+      "peak": 0.7372,
+      "rms": 0.1348,
+      "loop": false
+    },
+    {
+      "name": "lose",
+      "seconds": 1.1,
+      "peak": 0.4414,
+      "rms": 0.142,
+      "loop": false
+    },
+    {
+      "name": "reward",
+      "seconds": 0.64,
+      "peak": 0.5474,
+      "rms": 0.1282,
+      "loop": false
+    },
+    {
+      "name": "hammer",
+      "seconds": 0.44,
+      "peak": 0.7045,
+      "rms": 0.1046,
+      "loop": false
+    }
+  ]
+}

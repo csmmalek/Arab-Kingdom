@@ -12,7 +12,7 @@ export function boosterFX(layer, board, size = 8) {
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const point = (i) => [((i % size) + .5) * 100 / size, (Math.floor(i / size) + .5) * 100 / size];
   let particlesLeft = 60, lastShake = -Infinity, disposed = false;
-  const timers = new Set(), animations = new Set();
+  const timers = new Set(), animations = new Set(), rotorStops = new Set();
   function beginFrame() { particlesLeft = 60; }
   function animate(node, frames, ms = 500, options = {}) {
     // لا نحذف صاروخًا أو مروحة قيد الطيران لإفساح مكان لشرارات جديدة.
@@ -37,6 +37,7 @@ export function boosterFX(layer, board, size = 8) {
   function dispose() {
     disposed = true;
     hero.dispose();
+    rotorStops.forEach(stop=>stop()); rotorStops.clear();
     timers.forEach(clearTimeout); timers.clear();
     [...animations].forEach((animation) => animation.cancel()); animations.clear();
     layer.replaceChildren();
@@ -135,8 +136,9 @@ export function boosterFX(layer, board, size = 8) {
         { transform: `translate(calc(-50% + ${dx}px),calc(50% + ${dy}px)) scale(1)`, opacity: .3 },
       ], FX_TIME.flight, { easing: 'linear' });
       animate(node, frames, FX_TIME.flight, { easing: 'linear' });
-      sound.play('rocket');
-      later(() => { ring(f.to); fragments(f.to, 'ice', 6); kick(.45); sound.play('crack'); }, FX_TIME.flight);
+      sound.play('propellerStart');
+      const stopRotor = sound.startLoop(Symbol('rotor')); rotorStops.add(stopRotor);
+      later(() => { stopRotor(); rotorStops.delete(stopRotor); ring(f.to); fragments(f.to, 'ice', 6); kick(.45); sound.play('propellerStop'); }, FX_TIME.flight);
       return FX_TIME.flight + 400;
     }
     return 0;
