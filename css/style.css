@@ -115,7 +115,7 @@ h1,h2,h3{font-weight:800}
 .layer{position:absolute;inset:0;pointer-events:none}
 .cell{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center}
 .tile{background:url(../assets/hud_elements/tile.webp) center/102% 102%;opacity:.9}
-.piece{transition:none;will-change:transform}
+.piece{transition:none}
 .gem{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 2px 2px #0B2545aa)}
 .gem.rocketH{rotate:45deg}.gem.rocketV{rotate:-45deg}
 .gem.rocketH,.gem.rocketV,.gem.light,.gem.tnt,.gem.propeller{filter:drop-shadow(0 0 5px var(--gold))}
@@ -148,7 +148,7 @@ h1,h2,h3{font-weight:800}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* مؤثرات تفعيل المساعدات: طبقة لا تحجب اللمس وتبقى داخل اللوحة. */
-.boost-fx{position:absolute;pointer-events:none;will-change:transform,opacity}
+.boost-fx{position:absolute;pointer-events:none}
 .boost-ring{width:12.5%;aspect-ratio:1;border:3px solid #fff5b3;border-radius:50%;box-shadow:0 0 12px #38bdf8,inset 0 0 10px #fbbf24}
 .boost-spark{width:7px;height:7px;background:#fff5b3;border-radius:2px;box-shadow:0 0 8px #fbbf24}
 .boost-fireball{width:20%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff1a8 20%,#fbbf24bb 45%,#f9731644 65%,transparent 72%)}
@@ -341,3 +341,6 @@ button{touch-action:manipulation}
 .level-tip{margin:4px 10px;display:flex;gap:5px;align-items:center;padding:6px 8px;background:#123c5cee;border:1px solid #92ddff88;border-radius:12px;flex-shrink:0}
 .level-tip p{flex:1;margin:0;font-size:.75rem}.level-tip .btn{padding:5px;font-size:.7rem;min-height:32px}
 .resume-round{align-self:center;font-size:.8rem;min-height:32px;padding:5px 14px}
+
+/* طبقة رسم واحدة للمؤثرات الرئيسية دون فلاتر CSS لكل صاروخ. */
+.hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;contain:strict}

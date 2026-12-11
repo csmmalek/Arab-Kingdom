@@ -51,9 +51,13 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
-  const pieceNodes = new Map();
+  const pieceNodes = new Map(), blockNodes = new Map();
+  let goalsSignature = '';
 
   function renderGoals(goals) {
+    const signature = JSON.stringify(goals);
+    if (signature === goalsSignature) return;
+    goalsSignature = signature;
     goalBox.replaceChildren(...goals.map((g) => el('div', { class: 'goal' }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
   }
   function render(frame) {
@@ -98,23 +102,42 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
     });
     for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
 
-    blocks.replaceChildren();
+    const activeBlocks = new Set();
     frame.cells.forEach((cell, i) => {
       const b = cell.block || cell.over;
       if (!b) return;
       if (b.type === 'giant' && b.anchor !== i) return;
       const closed = b.type !== 'gate' || b.closed;
-      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type, b.hp, b.max), '', b.type));
+      const key = `${b.id}:${i}`;
+      activeBlocks.add(key);
+      let node = blockNodes.get(key);
+      const look = `${b.type}:${b.hp}:${b.max}:${closed}`;
+      if (!node) {
+        node = el('div', { class: `cell blocker b-${b.type}` }, img(art(b.type, b.hp, b.max), '', b.type));
+        blockNodes.set(key, node); blocks.append(node);
+      }
+      node.classList.toggle('open', !closed);
+      node.title = BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'];
+      if (node.dataset.look !== look) {
+        node.dataset.look = look;
+        const pic = node.firstElementChild;
+        pic.getAnimations().forEach(animation => animation.cancel());
+        pic.src = A(art(b.type, b.hp, b.max));
+      }
       node.dataset.at = i;
       node.dataset.hp = b.hp;
       node.style.setProperty('--hp-ratio', b.hp / b.max);
       node.classList.toggle('wounded', b.hp < b.max);
-      if (b.max > 1 && b.type !== 'ice2') node.append(el('i', { class: 'hp' }, String(b.hp)));
+      if (b.max > 1 && b.type !== 'ice2') {
+        let badge = node.querySelector('.hp');
+        if (!badge) { badge = el('i', { class: 'hp' }); node.append(badge); }
+        badge.textContent = b.hp;
+      }
       // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
       if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
       else pos(node, i);
-      blocks.append(node);
     });
+    for (const [key, node] of blockNodes) if (!activeBlocks.has(key)) { node.remove(); blockNodes.delete(key); }
   }
 
   function particles(i) {
@@ -157,7 +180,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
       const gem = node.firstElementChild;
       if (gem) {
         // تشحن القطعة أولاً، ثم تتفتت بالضبط عند مرور الضربة.
-        gem.animate([
+        if (gem.matches('.rocketH,.rocketV,.tnt,.light,.propeller')) gem.animate([
           { transform: 'scale(1)', opacity: 1 },
           { transform: 'scale(1.13,.9)', opacity: 1, offset: .45 },
           { transform: 'scale(1)', opacity: 1, offset: .99 },
@@ -342,7 +365,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
   function pause() {
     if (finished || paused || !root.isConnected) return;
     if (busy) { pendingPause = true; toast(t('pausingSoon')); return; }
-    paused = true; down = null; select(null); clearTimeout(hintTimer);
+    paused = true; specialFX.pause(); down = null; select(null); clearTimeout(hintTimer);
     const pausedAnimations = board.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
     pausedAnimations.forEach((animation) => animation.pause());
     const m = modal(t('paused'), [
@@ -350,7 +373,7 @@ export function startLevel(n, { onExit, test = false, resume = false }) {
       btn(t('howToPlay'), openHelp, 'blue'),
       btn(started ? t('quit') : t('leaveLevel'), () => exit(), 'blue'),
     ], { closable: false, onClose: () => {
-      paused = false;
+      paused = false; specialFX.resume();
       if (root.isConnected) { pausedAnimations.forEach((animation) => { if (animation.playState === 'paused') animation.play(); }); armHint(); }
     } });
   }

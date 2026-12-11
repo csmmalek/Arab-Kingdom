@@ -1,5 +1,6 @@
 import { el, img } from './dom.js';
 import { sound } from './sound.js';
+import { heroCanvas } from './hero-canvas.js';
 import { FX_TIME } from './fx-timeline.js';
 import { obstacleLook, obstacleFamily } from './obstacle-art.js';
 
@@ -7,11 +8,12 @@ export const BURST_ASSETS = ['explosion', 'ice_burst'].flatMap((kind) =>
   [0, 1, 2].map((i) => `assets/relics/fx/${kind}_${i}.${kind === 'explosion' ? 'webp' : 'png'}`));
 
 export function boosterFX(layer, board, size = 8) {
+  const hero = heroCanvas(layer, size);
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const point = (i) => [((i % size) + .5) * 100 / size, (Math.floor(i / size) + .5) * 100 / size];
-  let particlesLeft = 60, burstsLeft = 2, lastShake = -Infinity, disposed = false;
+  let particlesLeft = 60, lastShake = -Infinity, disposed = false;
   const timers = new Set(), animations = new Set();
-  function beginFrame() { particlesLeft = 60; burstsLeft = 2; }
+  function beginFrame() { particlesLeft = 60; }
   function animate(node, frames, ms = 500, options = {}) {
     // لا نحذف صاروخًا أو مروحة قيد الطيران لإفساح مكان لشرارات جديدة.
     const hero = node.matches('.boost-rocket,.boost-propeller,.boost-orb,.boost-tnt-prime');
@@ -34,6 +36,7 @@ export function boosterFX(layer, board, size = 8) {
   };
   function dispose() {
     disposed = true;
+    hero.dispose();
     timers.forEach(clearTimeout); timers.clear();
     [...animations].forEach((animation) => animation.cancel()); animations.clear();
     layer.replaceChildren();
@@ -64,18 +67,6 @@ export function boosterFX(layer, board, size = 8) {
         { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy + 40}px)) rotate(240deg) scale(.2)`, opacity: 0 },
       ], 560);
     }
-  }
-  function spriteBurst(i, kind = 'explosion', radius = 1) {
-    if (burstsLeft-- <= 0) return;
-    BURST_ASSETS.filter((url) => url.includes(`/${kind}_`)).slice(0, reduced() ? 1 : 3).forEach((src, index) => {
-      const node = at(`boost-sprite boost-sprite-${kind}`, i);
-      node.style.width = `${Math.min(85, 24 + radius * 14)}%`;
-      node.append(el('img', { src, alt: '', draggable: 'false' }));
-      animate(node, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.5)' },
-        { opacity: .9, transform: 'translate(-50%,-50%) scale(.9)', offset: .3 },
-        { opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)' }], 520,
-      { delay: index * 80, fill: 'backwards' });
-    });
   }
   function dust(i, material) {
     if (particlesLeft <= 0 || reduced()) return;
@@ -109,47 +100,21 @@ export function boosterFX(layer, board, size = 8) {
   function effect(f) {
     if (f.type === 'crack') { crack(f); return 560; }
     if (f.type === 'row' || f.type === 'col') {
-      const horizontal = f.type === 'row';
-      const origin = f.from ?? (horizontal ? f.r * size + 3 : 3 * size + f.c);
-      charge(origin);
-      later(() => { sound.play('rocket'); kick(.4); }, FX_TIME.charge);
-      for (const direction of [-1, 1]) {
-        const rocket = at('boost-rocket', origin);
-        rocket.append(el('i', { class: 'rocket-plume' }), img('match3_gems/rocket', ''));
-        const axis = horizontal ? origin % size : Math.floor(origin / size);
-        const cells = direction < 0 ? axis + .5 : size - axis - .5;
-        const end = direction * cells * board.clientWidth / size;
-        // الأصل الفني يشير إلى أعلى اليمين؛ لا نعامله كصورة عمودية.
-        const rotation = horizontal ? (direction > 0 ? 45 : -135) : (direction > 0 ? 135 : -45);
-        later(() => animate(rocket, [
-          { transform: `translate(-50%,-50%) rotate(${rotation}deg) scale(1.15)`, opacity: 1 },
-          { transform: `translate(calc(-50% + ${horizontal ? end : 0}px),calc(-50% + ${horizontal ? 0 : end}px)) rotate(${rotation}deg) scale(1.15)`, opacity: 1 },
-        ], cells * FX_TIME.rocketStep, { easing: 'linear' }), FX_TIME.charge);
-        for (let step = 0; step <= Math.ceil(cells); step++) {
-          const target = horizontal ? origin + step * direction : origin + step * size * direction;
-          if (target < 0 || target >= size * size || (horizontal && Math.floor(target / size) !== f.r)) continue;
-          later(() => animate(at('boost-afterglow', target), [{ transform: 'translate(-50%,-50%) scale(1)', opacity: .85 },
-            { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }], 330), FX_TIME.charge + step * FX_TIME.rocketStep);
-        }
-      }
+      if (reduced()) { ring(f.from ?? (f.type === 'row' ? f.r * size + 3 : 3 * size + f.c)); return 100; }
+      hero.emit(f);
+      later(() => sound.play('rocket'), FX_TIME.charge);
       return FX_TIME.charge + size * FX_TIME.rocketStep;
     }
-    if (f.type === 'blast' || f.type === 'create') {
+    if (f.type === 'blast') {
+      if (reduced()) { ring(f.cell); return 100; }
+      hero.emit(f);
+      later(() => { sound.play('blast'); sound.vibrate(25); }, FX_TIME.charge);
+      return FX_TIME.charge + 650;
+    }
+    if (f.type === 'create') {
       charge(f.cell);
-      if (f.type === 'blast' && f.radius === 2) {
-        const prime = at('boost-tnt-prime', f.cell); prime.append(img('boosters/tnt', ''));
-        animate(prime, [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-          { transform: 'translate(-50%,-50%) scale(1.18,.85) rotate(-5deg)', opacity: 1, offset: .6 },
-          { transform: 'translate(-50%,-50%) scale(.75,1.1) rotate(4deg)', opacity: 0 }], FX_TIME.charge);
-      }
-      later(() => {
-        ring(f.cell, f.type === 'blast');
-        if (f.type === 'blast') {
-          spriteBurst(f.cell, 'explosion', f.radius); fragments(f.cell, 'gold', 12);
-          dust(f.cell, 'stone'); kick(1); sound.play('blast'); sound.vibrate(35);
-        }
-      }, FX_TIME.charge);
-      return FX_TIME.charge + 680;
+      later(() => ring(f.cell), FX_TIME.charge);
+      return FX_TIME.charge + 550;
     }
     if (f.type === 'zap') {
       const orb = at('boost-orb', f.from); orb.append(img('specials/light.svg', ''));
@@ -208,5 +173,5 @@ export function boosterFX(layer, board, size = 8) {
     }
     await new Promise((resolve) => setTimeout(resolve, reduced() ? 100 : 400));
   }
-  return { effect, tool, beginFrame, dispose };
+  return { effect, tool, beginFrame, dispose, pause: () => hero.pause(), resume: () => hero.resume() };
 }
