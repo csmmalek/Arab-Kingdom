@@ -4,13 +4,8 @@ import { requireAuth, assertNotBanned, serverTimestamp } from './db.js';
 
 export async function createClan(db, auth, data = {}) {
   const uid = requireAuth(auth);
-  const name = String(data.name || '').trim().slice(0, 32);
-  const description = String(data.description || '').trim().slice(0, 200);
-  const isOpen = data.isOpen !== false;
-
-  if (name.length < 2) {
-    throw new HttpsError('invalid-argument', 'Clan name must be at least 2 characters.');
-  }
+  const settings = clanSettings(data);
+  const {name, description, isOpen, minLevel, badge} = settings;
 
   return db.runTransaction(async (tx) => {
     const userRef = db.doc(`users/${uid}`);
@@ -30,7 +25,7 @@ export async function createClan(db, auth, data = {}) {
       ownerUid: uid,
       score: 0,
       memberCount: 1,
-      isOpen,
+      isOpen, minLevel, badge,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -81,6 +76,8 @@ export async function joinClan(db, auth, data = {}) {
     if (memberSnap.exists) {
       return { ok: true, clanId, role: memberSnap.data().role, alreadyMember: true };
     }
+    if(clan.isOpen === false) throw new HttpsError('failed-precondition','Clan is closed.');
+    if((user.level||1)<(clan.minLevel||1)) throw new HttpsError('failed-precondition','Required level not reached.');
     if ((clan.memberCount || 0) >= GAME_DEFAULTS.maxClanMembers) {
       throw new HttpsError('failed-precondition', 'Clan is full.');
     }
@@ -115,6 +112,7 @@ export async function leaveClan(db, auth) {
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) throw new HttpsError('failed-precondition', 'Profile not initialized.');
     const user = userSnap.data();
+    assertNotBanned(user);
     const clanId = user.clanId;
     if (!clanId) return { ok: true, left: false };
 
@@ -122,6 +120,7 @@ export async function leaveClan(db, auth) {
     const memberRef = db.doc(`clans/${clanId}/members/${uid}`);
     const [clanSnap, memberSnap] = await Promise.all([tx.get(clanRef), tx.get(memberRef)]);
 
+    if(clanSnap.exists && clanSnap.data().ownerUid===uid && (clanSnap.data().memberCount||1)>1) throw new HttpsError('failed-precondition','Transfer leadership before leaving.');
     tx.update(userRef, { clanId: '', clanRole: '', updatedAt: serverTimestamp() });
     if (memberSnap.exists) tx.delete(memberRef);
 
@@ -299,4 +298,41 @@ export async function sendClanHelp(db, auth, data = {}) {
 
     return { ok: true, clanId, helpId, receivedCount: nextCount, status: nextStatus };
   });
+}
+
+// Strict full settings payload: rejected instead of silently truncating user input.
+export function clanSettings(data={}) {
+ const name=typeof data.name==='string'?data.name.trim():'';
+ const description=typeof data.description==='string'?data.description.trim():'';
+ const minLevel=data.minLevel??1,badge=data.badge??0;
+ if(name.length<3||name.length>32||description.length>200||!Number.isInteger(minLevel)||minLevel<1||minLevel>500||!Number.isInteger(badge)||badge<0||badge>5||(data.isOpen!==undefined&&typeof data.isOpen!=='boolean')) throw new HttpsError('invalid-argument','Invalid clan settings.');
+ return {name,description,minLevel,badge,isOpen:data.isOpen!==false};
+}
+export async function updateClanSettings(db,auth,data={}) {
+ const uid=requireAuth(auth),clanId=data.clanId;
+ if(!isValidId(clanId))throw new HttpsError('invalid-argument','Invalid clan ID.');
+ const settings=clanSettings(data);
+ return db.runTransaction(async tx=>{
+  const ref=db.doc(`clans/${clanId}`);
+  const [clan,member,user]=await Promise.all([tx.get(ref),tx.get(db.doc(`clans/${clanId}/members/${uid}`)),tx.get(db.doc(`users/${uid}`))]);
+  if(!user.exists)throw new HttpsError('failed-precondition','Profile not initialized.');assertNotBanned(user.data());
+  if(!clan.exists||clan.data().ownerUid!==uid||!member.exists||member.data().role!=='leader')throw new HttpsError('permission-denied','Only clan leader can edit settings.');
+  tx.update(ref,{...settings,updatedAt:serverTimestamp()});return {ok:true,clanId,...settings};
+ });
+}
+export async function transferClanLeadership(db,auth,data={}) {
+ const uid=requireAuth(auth),{clanId,targetUid}=data;
+ if(!isValidId(clanId)||!isValidId(targetUid)||targetUid===uid)throw new HttpsError('invalid-argument','Invalid leadership target.');
+ return db.runTransaction(async tx=>{
+  const ref=db.doc(`clans/${clanId}`),actorRef=db.doc(`clans/${clanId}/members/${uid}`),targetRef=db.doc(`clans/${clanId}/members/${targetUid}`);
+  const uRef=db.doc(`users/${uid}`),tRef=db.doc(`users/${targetUid}`);
+  const [clan,actor,target,user,next]=await Promise.all([tx.get(ref),tx.get(actorRef),tx.get(targetRef),tx.get(uRef),tx.get(tRef)]);
+  if(!user.exists)throw new HttpsError('failed-precondition','Profile not initialized.');assertNotBanned(user.data());
+  if(!clan.exists||clan.data().ownerUid!==uid||!actor.exists||actor.data().role!=='leader')throw new HttpsError('permission-denied','Only clan leader can transfer leadership.');
+  if(!target.exists||!next.exists||next.data().clanId!==clanId)throw new HttpsError('not-found','Target member not found.');assertNotBanned(next.data());
+  tx.update(ref,{ownerUid:targetUid,updatedAt:serverTimestamp()});
+  tx.update(actorRef,{role:'co',updatedAt:serverTimestamp()});tx.update(targetRef,{role:'leader',updatedAt:serverTimestamp()});
+  tx.update(uRef,{clanRole:'co',updatedAt:serverTimestamp()});tx.update(tRef,{clanRole:'leader',updatedAt:serverTimestamp()});
+  return {ok:true,clanId,ownerUid:targetUid};
+ });
 }

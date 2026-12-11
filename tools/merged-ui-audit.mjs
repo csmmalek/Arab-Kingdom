@@ -15,6 +15,11 @@ try {
    await page.evaluate(async name=>(await import('/js/ui/screens.js')).go(name),name);
    assert.equal(await page.locator('.screen.lobby').count(),1);
   }
+  await page.evaluate(async()=>{(await import('/js/ui/clan-settings.js')).openClanSettings();});
+  assert.equal(await page.locator('.clan-setting-field').count(),5);
+  await page.getByRole('button',{name:'حفظ',exact:true}).click();
+  assert.ok((await page.locator('.dialog [role=status]').innerText()).includes('3–32'));
+  await page.getByRole('button',{name:'إغلاق',exact:true}).click();
   await page.evaluate(async()=>{
     const {startLevel}=await import('/js/ui/game-view.js');
     document.querySelector('#stage').replaceChildren(startLevel(1,{test:true,onExit:()=>{}}));

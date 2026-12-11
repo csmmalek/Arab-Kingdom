@@ -44,3 +44,6 @@ export const resolveReport = wrap(moderation.resolveReport);
 export const banPlayer = wrap(moderation.banPlayer);
 export const unbanPlayer = wrap(moderation.unbanPlayer);
 export const updatePublicConfig = wrap(moderation.updatePublicConfig);
+
+export const updateClanSettings=wrap(clans.updateClanSettings);
+export const transferClanLeadership=wrap(clans.transferClanLeadership);

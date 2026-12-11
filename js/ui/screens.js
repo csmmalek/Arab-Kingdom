@@ -1,3 +1,5 @@
+import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
+import {transferClanLeadership} from '../firebase/clans.js';
 import { scenery, livingKing } from './scenery.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, refreshLives, applyServerProfile } from './store.js';
@@ -513,6 +515,8 @@ function clans() {
     if (triggerBtn) triggerBtn.disabled = true;
     try {
       await fn();
+      const fresh=await syncProfileNow();
+      if(fresh?.profile)applyServerProfile(fresh.profile);
       if (okMsg) toast(okMsg);
       go('clans');
     } catch (err) {
@@ -561,6 +565,7 @@ function clans() {
           if (m.uid !== myUid) {
             if (myRole === 'leader') {
               actBox.append(
+                btn(db.settings.lang==='en'?'Transfer leadership':'نقل القيادة',()=>{let used=false;const confirm=modal(t('settings'),[el('p',{},`${db.settings.lang==='en'?'Transfer leadership to':'نقل القيادة إلى'} ${m.name||m.uid}؟`),btn(t('ok'),(ev)=>{if(used)return;used=true;runAction(ev.currentTarget,()=>transferClanLeadership(clan.id,m.uid),'✓').finally(()=>{confirm.close();});},'gold')]);},'blue small'),
                 m.role === 'co'
                   ? btn(t('demoteMember'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'member'), '✓'), 'blue small')
                   : btn(t('promoteCo'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'co'), '✓'), 'gold small'),
@@ -576,10 +581,12 @@ function clans() {
         container.replaceChildren(
           el('div', { class: 'clan-flag' },
             img('hud_elements/clanflag', 'bg'),
-            el('h2', {}, clan.name),
+            el('h2', {}, `${CLAN_BADGES[clan.badge||0]||CLAN_BADGES[0]} ${clan.name}`),
+            el('p',{},clan.description||''),
+            el('small',{},`${clan.isOpen===false?'🔒':'🌐'} · ${t('level')} ${clan.minLevel||1}+`),
             el('p', {}, `${t('members')}: ${clan.memberCount || sorted.length}/50 · ${t('score')}: ${num(clan.score || 0)}`)),
           el('div', { class: 'clan-actions' },
-            btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
+            myRole === 'leader' ? btn(t('settings'),()=>openClanSettings(clan,()=>go('clans')),'gold small') : null,
             btn(`❤ ${t('requestHelp')}`, (ev) => runAction(ev.currentTarget, () => requestClanHelp(), t('helpRequested')), 'gold small'),
             btn(`🚪 ${t('leaveClan')}`, (ev) => runAction(ev.currentTarget, () => leaveClan(), '✓'), 'blue small')),
           helpCards.length ? el('h3', { class: 'section-title' }, `❤ ${t('helpRequests')}`) : null,
@@ -670,7 +677,7 @@ function clans() {
           el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || 0)}/50 · ⭐ ${num(cl.score || 0)}`)),
           p.clanId === cl.id
             ? el('b', {}, t('joined'))
-            : btn(t('join'), (ev) => runAction(ev.currentTarget, () => joinClan(cl.id).then(() => { clanTab = 'myTeam'; }), '✓ ' + (cl.name || cl.id)), 'gold small'))));
+            : btn(cl.isOpen===false?'🔒':`${t('join')}${(cl.minLevel||1)>p.level?' · '+t('level')+' '+cl.minLevel:''}`, (ev) => runAction(ev.currentTarget, () => joinClan(cl.id).then(() => { clanTab = 'myTeam'; }), '✓ ' + (cl.name || cl.id)), 'gold small',{disabled:cl.isOpen===false||(cl.minLevel||1)>p.level}))));
       };
       searchInput.addEventListener('input', (e) => draw(e.target.value));
       draw();
@@ -678,11 +685,7 @@ function clans() {
         el('div', { class: 'cloud-board' },
           el('h3', {}, `🛡 ${t('createClan')}`),
           clanNameInput,
-          btn(t('createClan'), (ev) => {
-            const nm = clanNameInput.value.trim();
-            if (nm.length < 3) return toast(t('clanName'));
-            runAction(ev.currentTarget, () => createClan({ name: nm }).then(() => { clanTab = 'myTeam'; }), '✓ ' + nm);
-          }, 'gold small')),
+          btn(t('createClan'), () => openClanSettings(null,async()=>{const fresh=await syncProfileNow();if(fresh?.profile)applyServerProfile(fresh.profile);clanTab='myTeam';go('clans');})          , 'gold small')),
         searchInput,
         listBox,
       );

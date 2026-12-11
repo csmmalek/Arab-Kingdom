@@ -2,8 +2,8 @@
 import { callFunction, getServices } from './client.js';
 import { handleFirestoreError, OperationType } from './errors.js';
 
-export const createClan = ({ name, description = '', isOpen = true }) =>
-  callFunction('createClan', { name, description, isOpen });
+export const createClan = ({ name, description = '', isOpen = true, minLevel=1, badge=0 }) =>
+  callFunction('createClan', { name, description, isOpen, minLevel, badge });
 export const joinClan = (clanId) => callFunction('joinClan', { clanId });
 export const leaveClan = () => callFunction('leaveClan', {});
 export const setClanMemberRole = (clanId, targetUid, role) =>
@@ -71,3 +71,6 @@ export async function getClanHelpRequests(clanId, limitN = 20) {
     handleFirestoreError(err, OperationType.LIST, path, auth);
   }
 }
+
+export const updateClanSettings = data => callFunction('updateClanSettings',data);
+export const transferClanLeadership = (clanId,targetUid) => callFunction('transferClanLeadership',{clanId,targetUid});

@@ -396,3 +396,28 @@ test('أدوات التحقق في العميل وبناء رابط واتساب
   assert.equal(decodeURIComponent(url).includes('ORD123'), true);
   assert.equal(decodeURIComponent(url).includes('+966501234567'), true);
 });
+
+test('clan settings are leader-only; closed/min-level joins blocked and leadership transferred atomically',async()=>{
+ const db=createMockDb(),leader=authOf('clan_leader'),member=authOf('clan_member'),outsider=authOf('clan_outsider');
+ for(const auth of [leader,member,outsider])await economy.initPlayerProfile(db,auth,{name:auth.uid});
+ await assert.rejects(clans.createClan(db,leader,{name:'ab'}),/Invalid clan settings/);
+ const made=await clans.createClan(db,leader,{name:'Ice Palace',description:'Original',badge:2,minLevel:1,isOpen:true});
+ const clanId=made.clanId;
+ await clans.joinClan(db,member,{clanId});
+ await assert.rejects(clans.updateClanSettings(db,member,{clanId,name:'Stolen'}),/Only clan leader/);
+ await clans.updateClanSettings(db,leader,{clanId,name:'Royal Ice',description:'New description',badge:4,minLevel:10,isOpen:false});
+ const changed=(await db.doc(`clans/${clanId}`).get()).data();assert.equal(changed.badge,4);assert.equal(changed.description,'New description');
+ await assert.rejects(clans.joinClan(db,outsider,{clanId}),/closed/);
+ await clans.updateClanSettings(db,leader,{clanId,name:'Royal Ice',badge:4,minLevel:10,isOpen:true});
+ await assert.rejects(clans.joinClan(db,outsider,{clanId}),/Required level/);
+ await assert.rejects(clans.leaveClan(db,leader),/Transfer leadership/);
+ await assert.rejects(clans.transferClanLeadership(db,member,{clanId,targetUid:leader.uid}),/Only clan leader/);
+ await assert.rejects(clans.transferClanLeadership(db,leader,{clanId,targetUid:outsider.uid}),/Target member/);
+ await clans.transferClanLeadership(db,leader,{clanId,targetUid:member.uid});
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().ownerUid,member.uid);
+ assert.equal((await db.doc(`users/${member.uid}`).get()).data().clanRole,'leader');
+ assert.equal((await db.doc(`users/${leader.uid}`).get()).data().clanRole,'co');
+ await assert.rejects(clans.updateClanSettings(db,leader,{clanId,name:'Old leader'}),/Only clan leader/);
+ await clans.leaveClan(db,leader);
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,1);
+});
