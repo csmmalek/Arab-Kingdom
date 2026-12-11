@@ -344,3 +344,15 @@ button{touch-action:manipulation}
 
 /* طبقة رسم واحدة للمؤثرات الرئيسية دون فلاتر CSS لكل صاروخ. */
 .hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;contain:strict}
+/* متجر الموارد والعجلة الملكية */
+.royal-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.royal-product{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0;padding:12px 8px;background:linear-gradient(#214d71ee,#102b49ee);border:1px solid #a4dafa66;border-radius:18px}
+.shop-art{width:100%;height:110px;object-fit:contain;filter:drop-shadow(0 5px 5px #0005)}
+.royal-product small{font-size:.74rem;color:#e3f0ff;overflow-wrap:anywhere}.royal-product .btn{margin-top:auto}
+.wheel-entry{position:absolute;top:74px;inset-inline-start:10px;z-index:2;width:58px;height:58px}.wheel-entry img{width:100%;height:100%}
+.fortune-frame{position:relative;width:min(290px,72vw);aspect-ratio:1;margin:22px auto;border-radius:50%;padding:12px;background:repeating-conic-gradient(#fff3bc 0deg 2deg,#d28c28 2deg 15deg);box-shadow:0 9px 0 #70400d,0 14px 20px #0007,inset 0 2px 4px white}
+.fortune-disc{position:relative;width:100%;height:100%;border-radius:50%;border:3px solid #fff0b7;background:repeating-conic-gradient(#1d719e 0deg 45deg,#934357 45deg 90deg);box-shadow:inset 0 0 18px #0009;will-change:transform}
+.fortune-disc::after{content:'♛';display:grid;place-items:center;position:absolute;inset:37%;border-radius:50%;background:linear-gradient(#fff4b0,#d18826);border:3px solid #fff1be;color:#7a4217;box-shadow:0 4px 8px #0008;font-size:28px}
+.fortune-prize{position:absolute;left:50%;top:50%;width:68px;margin-left:-34px;text-align:center;transform:translateY(-50%) rotate(var(--angle)) translateY(-87px) rotate(calc(-1 * var(--angle)));font-size:13px;font-weight:bold;color:#fff7d7;text-shadow:0 2px 2px #000}
+.fortune-pointer{position:absolute;top:-13px;left:calc(50% - 15px);font-size:30px;color:#ffe39b;text-shadow:0 3px 2px #7e4817;z-index:2}.wheel-result{max-height:160px;overflow:auto}.wheel-result p{margin:6px}
+@media(prefers-reduced-motion:reduce){.fortune-disc{transition:none!important}}

@@ -1,3 +1,5 @@
+import {gemCards,coinCards,chestCards,openGems,openCoins,drafts} from './royal-shop.js';
+import {openWheel} from './wheel.js';
 import { restoreCheckpoint } from '../core/checkpoint.js';
 import { CONFIG } from '../config/game.js';
 import { purchase } from '../core/economy.js';
@@ -21,15 +23,15 @@ let dev = false; // يبقى في الذاكرة فقط: إعادة فتح ال�
 const num = (n) => n.toLocaleString('en-US');
 function resource(art, value, id, onPlus) {
   return el('button', { class: `res ${art}`, type: 'button', 'aria-label': `${t({ bar_heart: 'lives', bar_coin: 'coinPack', bar_star: 'stars', bar_gem: 'gems' }[art])}: ${value}`, onclick: () => { sound.play('click'); onPlus?.(); } },
-    img(`hud_elements/${art === 'bar_gem' ? 'bar_coin' : art}`, 'bg'), art === 'bar_gem' && img('rewards/gems.svg', 'resource-gem'), el('span', { id }, value));
+    img(`hud_elements/${art === 'bar_gem' ? 'bar_coin' : art}`, 'bg'), art === 'bar_gem' && img('shop/gems-small.png', 'resource-gem'), el('span', { id }, value));
 }
 function topbar() {
   const p = me();
   const timer = refreshLives(p);
   return el('header', { class: 'topbar', dir: 'ltr' },
     resource('bar_heart', timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`, 'lives', () => go('shop')),
-    resource('bar_coin', num(p.coins), 'coins', () => go('shop')),
-    resource('bar_gem', num(p.gems ?? 0), 'gems', () => go('shop')),
+    resource('bar_coin', num(p.coins), 'coins', () => openCoins(() => go(tab))),
+    resource('bar_gem', num(p.gems ?? 0), 'gems', openGems),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
 function navbar() {
@@ -76,6 +78,7 @@ function home() {
   const today = new Date().toDateString();
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
+    btn(img('ui_icons/royal-wheel.svg', '', ''), () => openWheel(() => go('home')), 'round wheel-entry', {'aria-label': db.settings.lang === 'en' ? 'Royal wheel' : 'العجلة الملكية'}),
     restoreCheckpoint(db.activeRound, p.id) && btn(t('resumeRound'), () => play(db.activeRound.level.id, { resume: true }), 'blue resume-round'),
     el('div', { class: 'castle' }, livingKing(t('greetKing'))),
     el('div', { class: 'home-launch' },
@@ -113,21 +116,12 @@ function shop() {
     ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) => card(`boosters/${k}`, `${t(k)} (${num(p.boosters[k] || 0)})`, pr[k], k)),
     card('hud_elements/bar_heart', t('lives'), pr.lives, 'lives', p.lives >= CONFIG.maxLives),
     el('h3', { class: 'section-title' }, t('gems')),
-    [{ coins: 500, gems: 10 }, { coins: 1500, gems: 25 }, { coins: 4000, gems: 60 }].map((pack) =>
-      el('div', { class: 'row card shop-card' }, img('rewards/gems.svg', 'ico'), el('span', {}, `🪙 ${num(pack.coins)}`),
-        btn(`💎 ${pack.gems}`, () => {
-          const confirm = modal(t('buy'), [el('p', {}, `💎 ${pack.gems} → 🪙 ${num(pack.coins)}`),
-            btn(t('ok'), () => {
-              if (!confirm.root.isConnected) return;
-              if (!Number.isSafeInteger(p.gems) || p.gems < pack.gems) return toast(t('noGems'));
-              if (!Number.isSafeInteger(p.coins) || p.coins < 0 || !Number.isSafeInteger(p.coins + pack.coins)) return toast(t('invalidBalance'));
-              p.gems -= pack.gems; p.coins += pack.coins; save(); confirm.close(); sound.play('reward'); go('shop');
-            }, 'gold')]);
-        }, 'gold small'))),
-
+    el('div', {class:'royal-products'},gemCards()),
     el('h3', { class: 'section-title' }, t('coinPack')),
-    el('p', { class: 'note' }, t('purchasesUnavailable')),
-    [1000, 5000, 12000].map((c) => el('div', { class: 'row card shop-card unavailable' }, img('hud_elements/bar_coin', 'ico wide'), el('span', {}, `${t('coinPack')} ${num(c)}`), btn(t('soon'), null, 'blue small', { disabled: true }))),
+    el('div', {class:'royal-products'},coinCards(() => go('shop'))),
+    el('h3', { class: 'section-title' }, db.settings.lang==='en'?'Treasure chests — guaranteed contents':'الصناديق — محتويات مضمونة'),
+    el('div', {class:'royal-products'},chestCards(() => go('shop'))),
+    el('details',{},el('summary',{},db.settings.lang==='en'?'Local top-up drafts (not sent)':'مسودات الشحن المحلية (لم تُرسل)'),drafts()),
   ];
 }
 
