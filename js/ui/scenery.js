@@ -1,7 +1,6 @@
 import { el, img } from './dom.js';
 
 let activeVideo = null;
-let activeSceneCleanup = null;
 document.addEventListener('visibilitychange', () => {
   if (!activeVideo?.isConnected) { activeVideo = null; return; }
   if (document.hidden) activeVideo.pause();
@@ -9,7 +8,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 export function scenery(home = false) {
-  activeSceneCleanup?.(); activeSceneCleanup = null;
   if (activeVideo) { activeVideo.pause(); activeVideo = null; }
   if (!home) {
     const video = el('video', {
@@ -23,30 +21,18 @@ export function scenery(home = false) {
     requestAnimationFrame(() => { if (video.isConnected && !document.hidden) video.play().catch(() => {}); });
     return el('div', { class: 'scenery video-scenery', 'aria-hidden': 'true' }, video, el('div', { class: 'scene-shade' }));
   }
-  const stage = el('div', { class: 'palace-stage', 'aria-hidden': 'true', 'data-scene': 'loading' });
-  const root = el('div', { class: 'scenery castle-scenery palace-home', 'aria-hidden': 'true' },
-    el('img', { class: 'castle-backdrop', src: 'assets/full_screens/castle_scene.png', alt: '', draggable: 'false' }), stage, el('div', { class: 'scene-shade' }));
-  requestAnimationFrame(async () => {
-    if (!root.isConnected || !('WebGLRenderingContext' in window)) { stage.dataset.scene='fallback'; return; }
-    try {
-      const { mountPalace } = await import('./palace-3d.js');
-      if (!root.isConnected) return;
-      activeSceneCleanup = mountPalace(stage, root.parentElement?.querySelector('.living-king'));
-    } catch { stage.dataset.scene='fallback'; }
-  });
-  return root;
+  const snow = el('div', { class: 'snowfall', 'aria-hidden': 'true' });
+  for (let i = 0; i < 48; i++) {
+    const depth = i % 3;
+    snow.append(el('i', { class: `snowflake depth-${depth}`, style:
+      `--x:${(i * 37.7) % 110}%;--drift:${20 + i % 7 * 9}px;--flake:${2 + depth * 2}px;--duration:${8 + i % 9}s;--delay:-${i * .73}s;--alpha:${.3 + depth * .2}` }));
+  }
+  return el('div', { class: 'scenery castle-scenery', 'aria-hidden': 'true' },
+    el('img', { class: 'castle-backdrop', src: 'assets/full_screens/castle_scene.png', alt: '', draggable: 'false' }),
+    el('div', { class: 'castle-aura' }), snow, el('div', { class: 'scene-shade' }));
 }
 
 export function livingKing(label) {
-  let timer;
-  const king = el('button', { class: 'living-king', type: 'button', 'aria-label': label,
-    onclick: () => {
-      clearTimeout(timer);
-      king.classList.remove('king-greeting');
-      void king.offsetWidth;
-      king.classList.add('king-greeting');
-      timer = setTimeout(() => king.classList.remove('king-greeting'), 1200);
-    },
-  }, img('hud_elements/king', 'king-character', ''));
-  return king;
+  return el('div', { class: 'living-king', role: 'img', 'aria-label': label },
+    img('hud_elements/king', 'king-character', ''));
 }
