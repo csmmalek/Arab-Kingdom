@@ -1,3 +1,4 @@
+import { mountViewport } from './ui/viewport.js';
 import { warmHeroAssets } from './ui/hero-canvas.js';
 import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
@@ -6,6 +7,8 @@ import { t } from './ui/i18n.js';
 import { go } from './ui/screens.js';
 import { OBSTACLE_ASSETS } from './ui/obstacle-art.js';
 import { BURST_ASSETS } from './ui/booster-fx.js';
+
+mountViewport();
 
 document.documentElement.lang = db.settings.lang;
 document.documentElement.dir = db.settings.lang === 'en' ? 'ltr' : 'rtl';

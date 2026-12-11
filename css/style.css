@@ -373,3 +373,8 @@ button{touch-action:manipulation}
 .chat-body .stickers{flex-shrink:0;max-height:26dvh;overflow:auto}
 .chat-body>.row:empty{display:none}
 @media(max-height:550px){.screen.chat>.topbar{padding-top:3px}.screen.chat>.navbar{padding-top:3px;padding-bottom:3px}.screen.chat .nav{min-height:42px;padding:2px}.screen.chat .nav img{width:28px;height:28px}.screen.chat .nav span{font-size:.65rem}.chat-tabs .btn{min-height:34px}.chat-tool{width:36px;height:36px;flex-basis:36px}}
+/* لا تربط عرض اللعبة بارتفاع الشاشة: لوحة المفاتيح لا تصغّر اللوحة أفقيًا. */
+#app{width:min(100vw,480px);height:var(--app-height,100dvh)}
+.keyboard-open .screen.chat>.navbar{display:none}
+.keyboard-open .screen.chat>.topbar{padding-top:2px}
+.keyboard-open .screen.chat main{padding-bottom:2px}
