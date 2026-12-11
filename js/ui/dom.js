@@ -24,18 +24,34 @@ export function btn(label, onClick, cls = 'blue', props = {}) {
 }
 const host = () => document.getElementById('modals');
 export function modal(title, body, { closable = true, onClose } = {}) {
-  const close = () => { wrap.remove(); onClose?.(); };
+  const previousFocus = document.activeElement;
+  const close = () => {
+    if (!wrap.isConnected) return;
+    wrap.remove(); onClose?.();
+    if (previousFocus?.isConnected) previousFocus.focus();
+  };
   const wrap = el('div', { class: 'overlay' },
-    el('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    el('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' },
       el('div', { class: 'dialog-title' }, title),
-      closable && btn('✕', close, 'close', { 'aria-label': 'close' }),
+      closable && btn('✕', close, 'close', { 'aria-label': document.documentElement.lang === 'en' ? 'Close' : 'إغلاق' }),
       el('div', { class: 'dialog-body' }, body)));
+  wrap.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && closable) { event.preventDefault(); event.stopPropagation(); close(); }
+    if (event.key !== 'Tab') return;
+    const controls = [...wrap.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]')];
+    if (!controls.length) { event.preventDefault(); return; }
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && (document.activeElement === first || !controls.includes(document.activeElement))) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && (document.activeElement === last || !controls.includes(document.activeElement))) { event.preventDefault(); first.focus(); }
+  });
   host().append(wrap);
-  return { close: () => wrap.remove(), root: wrap };
+  queueMicrotask(() => { if (wrap.isConnected) (wrap.querySelector('input,textarea,button:not(:disabled)') || wrap.querySelector('.dialog')).focus(); });
+  return { close, root: wrap };
 }
 export const closeAll = () => host().replaceChildren();
 export function toast(msg) {
-  const n = el('div', { class: 'toast' }, msg);
+  document.querySelectorAll('#app > .toast').forEach((node) => node.remove());
+  const n = el('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }, msg);
   document.getElementById('app').append(n);
   setTimeout(() => n.remove(), 1800);
 }

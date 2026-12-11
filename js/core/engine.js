@@ -215,8 +215,8 @@ export class Game {
     const blast = (list) => list.forEach((i) => this.hitCell(i, 'blast', ctx));
     const near = () => [item.i, ...DIRS.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => inB(y, x)).map(([y, x]) => key(y, x))];
     switch (item.special) {
-      case 'rocketH': ctx.fx.push({ type: 'row', r }); blast(this.line(r, c, true)); break;
-      case 'rocketV': ctx.fx.push({ type: 'col', c }); blast(this.line(r, c, false)); break;
+      case 'rocketH': ctx.fx.push({ type: 'row', r, from: item.i }); blast(this.line(r, c, true)); break;
+      case 'rocketV': ctx.fx.push({ type: 'col', c, from: item.i }); blast(this.line(r, c, false)); break;
       case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
       case 'light': {
         const color = this.commonColor();

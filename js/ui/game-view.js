@@ -6,6 +6,9 @@ import { db, save, me, refreshLives, log } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
+import { boosterFX } from './booster-fx.js';
+import { planEffects } from './fx-timeline.js';
+import { scenery } from './scenery.js';
 
 const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
@@ -23,11 +26,13 @@ export function startLevel(n, { onExit, test = false }) {
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
   board.append(tiles, pieces, blocks, fxl);
+  const specialFX = boosterFX(fxl, board, N);
   const movesNum = el('b', {}, String(game.moves));
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
   const boosters = el('div', { class: 'boosters' });
   const root = el('section', { class: 'screen game' },
+    scenery(),
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
@@ -79,6 +84,8 @@ export function startLevel(n, { onExit, test = false }) {
       if (b.type === 'giant' && b.anchor !== i) return;
       const closed = b.type !== 'gate' || b.closed;
       const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type), '', b.type));
+      node.dataset.at = i;
+      node.dataset.hp = b.hp;
       if (b.max > 1 && b.type !== 'ice2') node.append(el('i', { class: 'hp' }, String(b.hp)));
       // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
       if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
@@ -96,33 +103,82 @@ export function startLevel(n, { onExit, test = false }) {
     }
   }
   function effects(list) {
-    const flash = (css, ms = 320) => { const n = el('div', { class: 'flash', style: css }); fxl.append(n); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms }).onfinish = () => n.remove(); };
-    let shake = false;
+    let duration = 0;
     for (const f of list) {
-      if (f.type === 'pop') { particles(f.cell); sound.play('match'); }
-      else if (f.type === 'crack') { particles(f.cell); sound.play('crack'); }
-      else if (f.type === 'create') sound.play('create');
-      else if (f.type === 'row') { flash(`left:0;width:100%;top:${f.r * 12.5}%;height:12.5%`); sound.play('rocket'); shake = true; }
-      else if (f.type === 'col') { flash(`top:0;height:100%;left:${f.c * 12.5}%;width:12.5%`); sound.play('rocket'); shake = true; }
-      else if (f.type === 'blast') { const r = Math.floor(f.cell / N), c = f.cell % N, d = f.radius * 2 + 1; flash(`left:${(c - f.radius) * 12.5}%;top:${(r - f.radius) * 12.5}%;width:${d * 12.5}%;height:${d * 12.5}%;border-radius:50%`, 420); sound.play('blast'); sound.vibrate(40); shake = true; }
-      else if (f.type === 'zap') { f.to.forEach((i) => flash(`left:${(i % N) * 12.5}%;top:${Math.floor(i / N) * 12.5}%;width:12.5%;height:12.5%;border-radius:50%`, 450)); sound.play('blast'); }
-      else if (f.type === 'fly') {
-        const prop = el('div', { class: 'cell flyer' }, img('boosters/propeller', 'gem'));
-        fxl.append(prop);
-        const at = (i) => `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`;
-        prop.animate([{ transform: at(f.from) }, { transform: at(f.to) }], { duration: 380, easing: 'ease-in-out' }).onfinish = () => prop.remove();
-        sound.play('rocket');
-      } else if (f.type === 'shuffle') toast(t('shuffled'));
+      duration = Math.max(duration, specialFX.effect(f));
+      if (f.type === 'pop' || f.type === 'crack') {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
+        sound.play(f.type === 'pop' ? 'match' : 'crack');
+      } else if (f.type === 'create') sound.play('create');
+      else if (['row', 'col', 'fly'].includes(f.type)) sound.play('rocket');
+      else if (['blast', 'zap'].includes(f.type)) { sound.play('blast'); sound.vibrate(35); }
+      else if (f.type === 'shuffle') toast(t('shuffled'));
     }
-    if (shake) board.animate([{ translate: '0 0' }, { translate: '3px -2px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 140 });
+    return duration;
+  }
+  async function present(frame) {
+    const plan = planEffects(frame.fx, N);
+    const timers = [];
+    const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const speed = reduced ? .12 : 1;
+    for (const { fx, start } of plan.scheduled) later(() => effects([fx]), start * speed);
+    const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
+    let last = plan.duration;
+    for (const [id, node] of pieceNodes) {
+      if (nextPieces.has(id)) continue;
+      const cell = Number(node.dataset.at);
+      const impact = plan.hits.get(cell) ?? (plan.scheduled.length ? 130 : 0);
+      last = Math.max(last, impact);
+      const gem = node.firstElementChild;
+      if (gem) {
+        // تشحن القطعة أولاً، ثم تتفتت بالضبط عند مرور الضربة.
+        gem.animate([
+          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' },
+          { transform: 'scale(1.13,.9)', opacity: 1, filter: 'brightness(1.8)', offset: .45 },
+          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)', offset: .99 },
+        ], { duration: Math.max(1, impact * speed), fill: 'forwards' });
+        later(() => {
+          gem.getAnimations().forEach((a) => a.cancel());
+          gem.animate([{ transform: 'scale(1.12)', opacity: 1 }, { transform: 'scale(.15) rotate(24deg)', opacity: 0 }],
+            { duration: 150 * speed, fill: 'forwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
+        }, impact * speed);
+      }
+    }
+    for (const node of blocks.children) {
+      const i = Number(node.dataset.at);
+      const after = frame.cells[i].block || frame.cells[i].over;
+      if (after && String(after.hp) === node.dataset.hp) continue;
+      const impact = plan.hits.get(i) ?? 0;
+      last = Math.max(last, impact);
+      later(() => {
+        const pic = node.firstElementChild;
+        if (!pic) return;
+        pic.animate([
+          { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' },
+          { transform: 'scale(1.13)', opacity: 1, filter: 'brightness(2)', offset: .3 },
+          { transform: after ? 'scale(1)' : 'scale(1.35) rotate(8deg)', opacity: after ? 1 : 0, filter: 'brightness(1)' },
+        ], { duration: 160 * speed, fill: 'forwards', easing: 'ease-out' });
+      }, impact * speed);
+    }
+    for (const fx of frame.fx) {
+      if (fx.type === 'pop' || fx.type === 'crack') later(() => effects([fx]), (plan.hits.get(fx.cell) ?? 0) * speed);
+      else if (fx.type === 'shuffle') effects([fx]);
+    }
+    if (plan.scheduled.length || frame.kind === 'clear') {
+      await wait((last + 160) * speed);
+      if (!root.isConnected) { timers.forEach(clearTimeout); return false; }
+    }
+    render(frame);
+    await wait(({ swap: 170, clear: 50, fall: 300, transform: 240, shuffle: 400 }[frame.kind] ?? 20) * speed);
+    return root.isConnected;
   }
   async function run() {
     busy = true;
+    clearTimeout(hintTimer);
+    pieces.querySelectorAll('.hinting,.selected,.combo').forEach((node) => node.classList.remove('hinting', 'selected', 'combo'));
     for (const frame of game.takeFrames()) {
-      if (!root.isConnected) return;
-      effects(frame.fx);
-      render(frame);
-      await wait({ swap: 170, clear: 180, fall: 300, transform: 350, shuffle: 400 }[frame.kind] ?? 20);
+      if (!root.isConnected || !await present(frame)) return;
     }
     busy = false;
     drawBoosters();
@@ -172,12 +228,18 @@ export function startLevel(n, { onExit, test = false }) {
     return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null;
   };
   let down = null;
-  board.addEventListener('pointerdown', (e) => {
+  board.addEventListener('pointerdown', async (e) => {
     const i = cellAt(e);
     if (busy || i === null || game.status !== 'playing') return;
     if (tool) {
-      if (game.booster(tool, i)) { spend(tool); run(); }
-      tool = null; hint.textContent = ''; drawBoosters();
+      const name = tool;
+      tool = null;
+      if (game.booster(name, i)) {
+        busy = true; clearTimeout(hintTimer); spend(name);
+        await specialFX.tool(name, i);
+        if (root.isConnected) run();
+      }
+      hint.textContent = ''; drawBoosters();
       return;
     }
     down = { i, x: e.clientX, y: e.clientY };
@@ -206,11 +268,18 @@ export function startLevel(n, { onExit, test = false }) {
   function drawBoosters() {
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
-      return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
+      return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: async () => {
         if (busy) return;
         sound.play('click');
         if (!have) return buyBooster(name);
-        if (name === 'shuffle') { if (game.booster('shuffle')) { spend(name); run(); } return; }
+        if (name === 'shuffle') {
+          if (game.booster('shuffle')) {
+            busy = true; clearTimeout(hintTimer); spend(name);
+            await specialFX.tool(name);
+            if (root.isConnected) run();
+          }
+          return;
+        }
         tool = tool === name ? null : name;
         hint.textContent = tool ? `${t(name)} — ${t('pickTarget')}` : '';
         drawBoosters();

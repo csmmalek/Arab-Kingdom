@@ -1,3 +1,10 @@
+/* خطوط محلية مضمّنة: لا تعتمد الواجهة على Google Fonts أو الاتصال. */
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:500;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:500;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-500-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-700-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-800-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-800-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
 :root{--deep:#0B2545;--sapphire:#134074;--ice:#38BDF8;--sky:#7DD3FC;--frost:#E0F2FE;--snow:#F8FAFC;--gold:#FBBF24;--amber:#D97706}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--deep);color:var(--snow);font-family:'Baloo Bhaijaan 2','Cairo',system-ui,sans-serif;overscroll-behavior:none}
@@ -140,8 +147,122 @@ h1,h2,h3{font-weight:800}
 @keyframes in{from{scale:.85;opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* خلفية الرئيسية المحلية: تعمل أيضاً داخل APK دون اتصال. */
-.screen.home > .home-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
-.screen.home::before{inset:0;height:100%;background:linear-gradient(#0b254566,transparent 45%,#0b2545aa);opacity:1;z-index:1}
-.screen.home > .topbar,.screen.home > main,.screen.home > .navbar{z-index:2}
-.screen.home .castle img{visibility:hidden}
+/* مؤثرات تفعيل المساعدات: طبقة لا تحجب اللمس وتبقى داخل اللوحة. */
+.boost-fx{position:absolute;pointer-events:none;will-change:transform,opacity}
+.boost-ring{width:12.5%;aspect-ratio:1;border:3px solid #fff5b3;border-radius:50%;box-shadow:0 0 12px #38bdf8,inset 0 0 10px #fbbf24}
+.boost-spark{width:7px;height:7px;background:#fff5b3;border-radius:2px;box-shadow:0 0 8px #fbbf24}
+.boost-fireball{width:20%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff1a8 20%,#fbbf24bb 45%,#f9731644 65%,transparent 72%)}
+.boost-beam{height:3px;transform-origin:left center;background:#fff;box-shadow:0 0 5px #fff,0 0 12px #38bdf8}
+.boost-trail{background:linear-gradient(transparent,#7dd3fcbb,#fff,#fbbf24aa,transparent);box-shadow:0 0 12px #38bdf8}
+.boost-trail.horizontal{left:0;width:100%;height:7%;translate:0 -50%}
+.boost-trail.vertical{top:0;height:100%;width:7%;translate:-50% 0;background:linear-gradient(90deg,transparent,#7dd3fcbb,#fff,#fbbf24aa,transparent)}
+.boost-rocket,.boost-propeller,.boost-tool{width:12.5%;aspect-ratio:1;filter:drop-shadow(0 0 7px #fbbf24)}
+.boost-tool{width:22%}
+.boost-fx img{width:100%;height:100%;object-fit:contain}
+.boost-propeller img{animation:boost-spin .15s linear infinite}
+@keyframes boost-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.boost-propeller img{animation:none}.boost-fx{will-change:opacity}}
+.boost-charge{width:17%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 5%,#fef3c788 30%,#38bdf866 50%,transparent 70%);mix-blend-mode:screen}
+.boost-afterglow{width:15%;aspect-ratio:1;border-radius:40%;background:radial-gradient(#fff,#fbbf24aa 25%,#38bdf866 55%,transparent 75%);mix-blend-mode:screen}
+.boost-debris{width:9px;height:12px;background:linear-gradient(135deg,#fff,#7dd3fc 40%,#0284c7);clip-path:polygon(0 0,100% 20%,70% 100%,10% 70%)}
+.boost-debris.debris-1{background:linear-gradient(135deg,#fff,#fbbf24,#d97706);width:7px;height:9px}
+.boost-debris.debris-2{width:5px;height:6px;background:#e0f2fe}
+.boost-rocket img{filter:drop-shadow(0 8px 4px #38bdf8)}
+
+/* تنسيق الواجهة الملكية — شارة المرحلة وزر البدء في وحدة سفلية واحدة. */
+html,body{font-weight:500;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{touch-action:manipulation}
+.res span,.level-number,.moves b,.goal span,.booster i,.rank,.step b,.hp{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"tnum";font-weight:800}
+.lobby.home main{min-height:0;padding:6px 14px 12px;gap:0}
+.home .brand{font-size:clamp(1.5rem,5.5vw,2rem);letter-spacing:.02em;margin-top:8px;text-shadow:0 2px 0 #9b570b,0 4px 14px #06182f}
+.home .castle{flex:1 1 0;min-height:12px}
+.home-launch{width:100%;position:relative;isolation:isolate;padding:0 10px 14px;margin-top:28px;border:1px solid #a6ddff66;border-radius:28px;background:linear-gradient(155deg,#164b77ee,#081f3af5);box-shadow:inset 0 1px 0 #e0f2fe55,0 8px 24px #03102480}
+.home-launch::before{content:'';position:absolute;inset:4px;border:1px solid #fbbf2444;border-radius:23px;pointer-events:none;z-index:-1}
+.home .level-banner{width:min(85%,300px);aspect-ratio:460/150;margin:-35px auto 0;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 24px 18px;background-size:100% 100%;text-shadow:0 2px 2px #061a32}
+.level-caption{font-size:1rem;font-weight:700;color:#e0f2fe}
+.level-number{font-size:1.8rem;line-height:1;color:#ffe6a3;min-width:1.2ch}
+.home .play-row{gap:10px;align-items:center;margin-top:0}
+.home .btn.big.play{min-width:0;min-height:66px;border:1px solid #fff2a5;border-bottom:4px solid #976013;border-image:none;border-radius:19px;padding:9px 12px;background:linear-gradient(180deg,#fff0ad 0%,#fbd464 42%,#efad31 44%,#e99a22 100%);box-shadow:inset 0 2px 0 #fff8d7,0 4px 0 #59350c,0 7px 15px #020e2566;color:#432b12;text-shadow:0 1px 0 #fff0b8;transition:transform .15s,filter .15s,box-shadow .15s}
+.home .btn.big.play b{font-size:1.85rem;line-height:1.2;font-weight:800}
+.home .btn.big.play:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff8d7,0 1px 0 #59350c}
+.home .btn.round{width:52px;height:52px;border:1px solid #b3e5ff;border-bottom:3px solid #071d39;border-radius:17px;background:linear-gradient(145deg,#397da7,#133858);box-shadow:inset 0 1px 0 #ffffff66,0 3px 8px #020e2555;padding:6px}
+.home .btn.round img{height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #04172a99)}
+.home .navbar{flex-shrink:0;margin-top:0}
+.nav{font-size:.82rem;line-height:1.4;gap:3px;min-height:64px}
+.nav.selected{border-radius:14px 14px 0 0;background:linear-gradient(transparent,#7dd3fc18);text-shadow:0 2px 4px #031024}
+.res span{font-size:clamp(.65rem,3.1vw,.95rem);text-shadow:0 2px 2px #06182f;direction:ltr}
+.row{border-width:1px;box-shadow:inset 0 1px 0 #e0f2fe22,0 3px 8px #03102422;border-radius:14px}
+.dialog{border-width:2px;box-shadow:0 0 0 2px #7dd3fc88,inset 0 1px 0 #ffffff44,0 16px 45px #020e25aa}
+.field{border-width:1px;min-height:44px;box-shadow:inset 0 2px 5px #020e2544}
+.game-head{border-width:2px;box-shadow:inset 0 1px 0 #ffffff66,0 4px 12px #020e2544}
+@media(max-height:650px){.home .brand{margin-top:0;font-size:1.4rem}.home-launch{padding-bottom:9px;margin-top:22px;border-radius:22px}.home .level-banner{width:70%;margin-top:-29px}.home .btn.big.play{min-height:54px}.home .btn.big.play b{font-size:1.55rem}.home .btn.round{width:44px;height:44px}.nav img{width:40px;height:40px}.nav{min-height:54px;font-size:.73rem}}
+
+/* مشهد الرئيسية الحي والفيديو في بقية الشاشات. */
+.screen > .scenery{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:#123e63}
+.scenery .scene-video,.castle-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.castle-backdrop{animation:castle-breathe 22s ease-in-out infinite alternate;transform-origin:50% 65%}
+.scene-shade{position:absolute;inset:0;background:linear-gradient(#061b3b66,transparent 28%,#061b3b22 60%,#061b3bbd)}
+.video-scenery .scene-shade{background:linear-gradient(#061b3b99,#061b3b88 60%,#061b3bcc)}
+.castle-aura{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#b7efff33,transparent 60%);animation:castle-light 7s ease-in-out infinite alternate;mix-blend-mode:screen}
+.screen.lobby::before,.screen.game::before{display:none}
+.screen.lobby > :not(.scenery),.screen.game > :not(.scenery){position:relative;z-index:1}
+.screen.home .castle{display:flex;align-items:flex-end;justify-content:flex-start;width:100%;overflow:visible;min-height:0}
+.screen.home .castle img{visibility:visible}
+.living-king{height:clamp(140px,29dvh,300px);max-height:100%;width:58%;position:relative;flex-shrink:1;align-self:flex-end;transform-origin:50% 96%;animation:king-idle 4s ease-in-out infinite;filter:drop-shadow(0 9px 6px #0b254555);padding:0;pointer-events:auto}
+.living-king::after{content:'';position:absolute;bottom:0;left:15%;width:65%;height:7%;border-radius:50%;background:#0b254533;filter:blur(5px);z-index:-1}
+.living-king .king-character{position:relative!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:bottom!important;mask-image:none!important}
+.living-king.king-greeting{animation:king-hello 1.2s cubic-bezier(.22,.8,.3,1)}
+.living-king:focus-visible{outline-offset:0;border-radius:30px}
+.snowfall{position:absolute;inset:0;overflow:hidden}
+.snowflake{position:absolute;left:var(--x);top:-15%;width:var(--flake);height:var(--flake);border-radius:50%;background:#fff;opacity:var(--alpha);animation:snow-drift var(--duration) var(--delay) linear infinite;box-shadow:0 0 5px #e0f2fe88}
+.snowflake.depth-2{filter:blur(1px)}
+@keyframes snow-drift{0%{transform:translate3d(0,-20px,0)}50%{transform:translate3d(calc(var(--drift) * -1),55dvh,0)}100%{transform:translate3d(var(--drift),115dvh,0)}}
+@keyframes castle-breathe{from{transform:scale(1.02)}to{transform:scale(1.07) translateY(-.6%)}}
+@keyframes castle-light{to{opacity:.35}}
+@keyframes king-idle{0%,100%{transform:translateY(0) rotate(-1deg) scale(1,1)}50%{transform:translateY(-4px) rotate(1deg) scale(1.015,1.025)}}
+@keyframes king-hello{0%,100%{transform:rotate(0)}25%{transform:translateY(-10px) rotate(-5deg) scale(1.04)}50%{transform:translateY(-5px) rotate(4deg)}75%{transform:translateY(-8px) rotate(-3deg)}}
+
+/* شريط زجاج ثلجي عائم مع مؤشر منزلق حقيقي، يدعم الاتجاهين. */
+.screen.lobby > .ice-navbar{position:relative;isolation:isolate;display:flex;gap:0;flex-shrink:0;margin:0 8px calc(8px + env(safe-area-inset-bottom));padding:6px;border:1px solid #e0f2fe88;border-radius:24px;background:linear-gradient(135deg,#d9f4ff33,#579ec92b 45%,#0b315666);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);box-shadow:inset 0 1px 0 #ffffff99,inset 0 -1px 0 #b0e7ff44,0 8px 24px #03162d66;overflow:hidden}
+.ice-navbar::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 10%,#fff1 30%,transparent 50%);pointer-events:none}
+.nav-slider{position:absolute;inset-inline-start:6px;top:6px;bottom:6px;width:calc((100% - 12px) / var(--nav-count));border:1px solid #dff7ffbb;border-radius:18px;background:linear-gradient(145deg,#e2f8ff66,#7dd3fc33 50%,#aedfff44);box-shadow:inset 0 1px 0 #fff,0 0 15px #7dd3fc22;transform:translateX(calc(var(--nav-sign) * var(--nav-to) * 100%));animation:ice-slide .4s cubic-bezier(.22,.8,.25,1) both;pointer-events:none;z-index:0}
+.ice-navbar .nav{position:relative;z-index:1;flex:1;min-width:0;min-height:68px;padding:3px 1px 4px;border:0;border-radius:18px;color:#d9edfa;background:none;font-size:clamp(.66rem,2.8vw,.82rem);transition:color .2s,transform .2s;gap:2px;text-shadow:0 1px 4px #03162d}
+.ice-navbar .nav img{width:42px;height:42px;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .3s;filter:drop-shadow(0 3px 3px #03162d66);opacity:.86}
+.ice-navbar .nav.selected{color:#fff;background:none;border:0}
+.ice-navbar .nav.selected img{transform:translateY(-3px) scale(1.1);filter:drop-shadow(0 0 6px #c6f2ff88);opacity:1}
+.ice-navbar .nav:active{transform:scale(.91)}
+@media(hover:hover){.ice-navbar .nav:hover{background:#e0f2fe15;color:white}}
+@keyframes ice-slide{from{transform:translateX(calc(var(--nav-sign) * var(--nav-from) * 100%))}to{transform:translateX(calc(var(--nav-sign) * var(--nav-to) * 100%))}}
+.home-launch{background:linear-gradient(155deg,#164b77bb,#081f3acc);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media(max-height:650px){.living-king{height:25dvh}.ice-navbar .nav{min-height:54px}.ice-navbar .nav img{width:34px;height:34px}.screen.lobby > .ice-navbar{border-radius:20px;margin-bottom:calc(5px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.snowflake{animation:none;top:calc(var(--x) * .8)}.castle-backdrop,.living-king,.castle-aura{animation:none}}
+
+/* الشاشات الثانوية: تمرير مستقل وبطاقات مقروءة فوق الفيديو. */
+.lobby main{min-height:0;scrollbar-width:thin;scrollbar-color:#b8eaff66 transparent;overscroll-behavior-y:contain}
+.lobby:not(.home) main{padding:12px 14px 18px;gap:10px}
+.page-title{font-size:1.65rem;line-height:1.4;text-align:center;color:#fff1bf;text-shadow:0 2px 5px #03162d;margin:0}
+.page-subtitle{font-size:.9rem;color:#d6edff;text-align:center;margin:-5px 0 4px}
+.section-title{font-size:1.05rem;color:#fff1bf;margin-top:8px;padding-inline:4px}
+.shop-card{min-height:78px;margin-bottom:0;padding:10px;gap:10px;background:linear-gradient(130deg,#1b547de8,#0a2c4ee8);border-color:#a1dfff55;border-radius:18px;box-shadow:inset 0 1px 0 #e0f2fe33,0 5px 14px #020e2544}
+.shop-card .ico{width:50px;height:50px;flex-shrink:0;filter:drop-shadow(0 3px 4px #03162d88)}
+.shop-card > span{font-size:.95rem;font-weight:700;line-height:1.5}
+.shop-card .btn{flex-shrink:0;min-width:82px;min-height:44px;font-size:.85rem}
+.shop-card.unavailable{background:#0a2c4ecc;opacity:.8}
+.demo-notice{align-self:center;max-width:100%;padding:4px 14px;border:1px solid #b9eaff55;border-radius:20px;background:#0a294add;color:#dbf3ff;font-size:.76rem;text-align:center}
+.lobby .tabs{flex-shrink:0;gap:6px;margin:0;padding:5px;border:1px solid #a1dfff44;border-radius:18px;background:#09294be8}
+.lobby .tabs .btn.tab{min-width:0;min-height:44px;border:1px solid transparent;border-image:none;border-radius:13px;padding:5px 8px;background:none;font-size:.88rem;color:#c6deee;opacity:1}
+.lobby .tabs .btn.tab.selected{background:linear-gradient(#b4edff44,#4599cc55);border-color:#b4edff88;color:white;transform:none}
+.member{min-height:76px;background:#123b5ee8;border-color:#a1dfff55;gap:7px;margin-bottom:0}
+.member .btn{min-height:44px;max-width:42%;white-space:normal;line-height:1.4}
+.member strong{display:block;overflow-wrap:anywhere;font-size:.9rem}
+.member small{line-height:1.5;color:#c7e6fa}
+.member .rank{font-size:.8rem;min-width:24px;direction:ltr}
+.member .avatar{width:42px;height:42px;flex-shrink:0}
+.podium{flex-shrink:0;padding-top:6px;gap:8px}
+.podium .step{border-width:1px;border-radius:18px 18px 8px 8px;background:linear-gradient(#24618ae8,#0a2847f5);padding:12px 4px 10px;gap:4px;box-shadow:inset 0 1px 0 #e0f2fe44,0 5px 12px #03162d44}
+.podium .p1{min-height:190px}.podium .p2{min-height:166px}.podium .p3{min-height:148px}
+.empty-state{padding:24px 14px;text-align:center;color:#e0f2fe;border:1px dashed #a1dfff66;border-radius:18px;background:#0a294acc;line-height:1.7}
+.empty-state .btn{margin-top:12px}
+.toggle{min-height:44px;min-width:78px;font-size:.85rem}
+.toast{max-width:calc(100% - 24px);white-space:normal;text-align:center;overflow-wrap:anywhere;box-shadow:0 6px 20px #020e2588}
+@media(max-width:350px){.shop-card{padding:8px;gap:6px}.shop-card .ico{width:40px;height:40px}.shop-card > span{font-size:.83rem}.shop-card .btn{min-width:72px}.member .avatar{width:34px;height:34px}.member .btn{font-size:.67rem}.member small{font-size:.66rem}}

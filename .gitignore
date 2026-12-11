@@ -3,3 +3,6 @@ node_modules/
 www/
 android/
 package-lock.json
+
+# Local tooling and preview scratch files
+.arena/

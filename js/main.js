@@ -4,6 +4,7 @@ import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
 import { go } from './ui/screens.js';
 
+document.documentElement.lang = db.settings.lang;
 document.documentElement.dir = db.settings.lang === 'en' ? 'ltr' : 'rtl';
 const stage = document.getElementById('stage');
 const bar = document.getElementById('progress');
