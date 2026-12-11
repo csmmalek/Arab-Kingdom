@@ -9,7 +9,7 @@ export function openClanSettings(clan=null,onSaved=()=>{}) {
  const description=el('textarea',{class:'field',rows:3,maxlength:200,'aria-label':txt('الوصف','Description')},clan?.description||'');
  const minLevel=el('input',{class:'field',type:'number',min:1,max:500,step:1,value:clan?.minLevel||1,'aria-label':txt('المستوى المطلوب','Required level')});
  const badge=el('select',{class:'field','aria-label':txt('الشعار','Badge')},CLAN_BADGES.map((icon,i)=>el('option',{value:i,selected:i===(clan?.badge||0)},icon)));
- const access=el('select',{class:'field','aria-label':txt('الانضمام','Joining')},el('option',{value:'open',selected:clan?.isOpen!==false},txt('مفتوح','Open')),el('option',{value:'closed',selected:clan?.isOpen===false},txt('مغلق — لا يقبل أعضاء جدد','Closed — no new members')));
+ const access=el('select',{class:'field','aria-label':txt('الانضمام','Joining')},el('option',{value:'open',selected:clan?.isOpen!==false},txt('مفتوح','Open')),el('option',{value:'closed',selected:clan?.isOpen===false},txt('بطلب موافقة','Approval required')));
  const status=el('p',{role:'status',class:'note'});let busy=false;
  const submit=btn(txt('حفظ','Save'),async()=>{
   if(busy||!m.root.isConnected)return;

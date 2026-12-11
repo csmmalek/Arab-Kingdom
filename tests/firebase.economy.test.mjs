@@ -421,3 +421,20 @@ test('clan settings are leader-only; closed/min-level joins blocked and leadersh
  await clans.leaveClan(db,leader);
  assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,1);
 });
+
+test('closed clan join requests require officer review and cannot grant membership twice',async()=>{
+ const db=createMockDb(),leader=authOf('req_leader'),applicant=authOf('req_player'),other=authOf('req_other');
+ for(const auth of [leader,applicant,other])await economy.initPlayerProfile(db,auth,{name:auth.uid});
+ const {clanId}=await clans.createClan(db,leader,{name:'Requests',isOpen:false});
+ await clans.requestClanJoin(db,applicant,{clanId});await clans.requestClanJoin(db,applicant,{clanId});
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,1);
+ await assert.rejects(clans.reviewClanJoin(db,other,{clanId,targetUid:applicant.uid,decision:'accepted'}),/Leader or co-leader/);
+ await clans.reviewClanJoin(db,leader,{clanId,targetUid:applicant.uid,decision:'accepted'});
+ const duplicate=await clans.reviewClanJoin(db,leader,{clanId,targetUid:applicant.uid,decision:'accepted'});
+ assert.equal(duplicate.deduplicated,true);assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,2);
+ assert.equal((await db.doc(`users/${applicant.uid}`).get()).data().clanId,clanId);
+ await clans.requestClanJoin(db,other,{clanId});
+ await clans.reviewClanJoin(db,leader,{clanId,targetUid:other.uid,decision:'rejected'});
+ assert.equal((await db.doc(`users/${other.uid}`).get()).data().clanId,'');
+ await assert.rejects(clans.reviewClanJoin(db,leader,{clanId,targetUid:other.uid,decision:'accepted'}),/already reviewed/);
+});

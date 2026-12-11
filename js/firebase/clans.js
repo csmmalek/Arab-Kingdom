@@ -74,3 +74,10 @@ export async function getClanHelpRequests(clanId, limitN = 20) {
 
 export const updateClanSettings = data => callFunction('updateClanSettings',data);
 export const transferClanLeadership = (clanId,targetUid) => callFunction('transferClanLeadership',{clanId,targetUid});
+export const requestClanJoin=clanId=>callFunction('requestClanJoin',{clanId});
+export const reviewClanJoin=(clanId,targetUid,decision)=>callFunction('reviewClanJoin',{clanId,targetUid,decision});
+export async function getClanJoinRequests(clanId){
+ const {fsMod,db}=await getServices();
+ const q=fsMod.query(fsMod.collection(db,`clans/${clanId}/join_requests`),fsMod.where('status','==','pending'),fsMod.limit(50));
+ const snap=await fsMod.getDocs(q);return snap.docs.map(d=>({id:d.id,...d.data()}));
+}

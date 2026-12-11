@@ -1,3 +1,4 @@
+import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../firebase/clans.js';
 import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
 import {transferClanLeadership} from '../firebase/clans.js';
 import { scenery, livingKing } from './scenery.js';
@@ -594,6 +595,7 @@ function clans() {
           el('h3', { class: 'section-title' }, `👥 ${t('members')}`),
           ...memberCards,
         );
+        if(['leader','co'].includes(myRole)){const requests=el('div');container.append(requests);getClanJoinRequests(clan.id).then(rows=>{if(!container.isConnected)return;requests.replaceChildren(el('h3',{},db.settings.lang==='en'?'Join requests':'طلبات الانضمام'),...rows.map(r=>el('div',{class:'row card'},el('span',{},r.name||r.uid),btn('✓',(ev)=>runAction(ev.currentTarget,()=>reviewClanJoin(clan.id,r.uid,'accepted'),'✓'),'gold small'),btn('✕',(ev)=>runAction(ev.currentTarget,()=>reviewClanJoin(clan.id,r.uid,'rejected'),'✓'),'blue small'))));}).catch(err=>{requests.textContent=friendlyFirebaseError(err,fbLang());});}
       }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
     }
   } else if (clanTab === 'friends') {
@@ -677,7 +679,7 @@ function clans() {
           el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || 0)}/50 · ⭐ ${num(cl.score || 0)}`)),
           p.clanId === cl.id
             ? el('b', {}, t('joined'))
-            : btn(cl.isOpen===false?'🔒':`${t('join')}${(cl.minLevel||1)>p.level?' · '+t('level')+' '+cl.minLevel:''}`, (ev) => runAction(ev.currentTarget, () => joinClan(cl.id).then(() => { clanTab = 'myTeam'; }), '✓ ' + (cl.name || cl.id)), 'gold small',{disabled:cl.isOpen===false||(cl.minLevel||1)>p.level}))));
+            : btn(cl.isOpen===false?(db.settings.lang==='en'?'Request to join':'طلب انضمام'):`${t('join')}${(cl.minLevel||1)>p.level?' · '+t('level')+' '+cl.minLevel:''}`, (ev) => runAction(ev.currentTarget, () => (cl.isOpen===false?requestClanJoin(cl.id):joinClan(cl.id)).then(() => {if(cl.isOpen!==false) clanTab = 'myTeam';}), '✓ ' + (cl.name || cl.id)), 'gold small',{disabled:(cl.minLevel||1)>p.level}))));
       };
       searchInput.addEventListener('input', (e) => draw(e.target.value));
       draw();

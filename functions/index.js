@@ -47,3 +47,5 @@ export const updatePublicConfig = wrap(moderation.updatePublicConfig);
 
 export const updateClanSettings=wrap(clans.updateClanSettings);
 export const transferClanLeadership=wrap(clans.transferClanLeadership);
+export const requestClanJoin=wrap(clans.requestClanJoin);
+export const reviewClanJoin=wrap(clans.reviewClanJoin);
