@@ -10,7 +10,8 @@ import { t } from './i18n.js';
 const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
 const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
-export const goalArt = (type) => type === 'key' ? 'blockers/key' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
+const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
+export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // للوحة المطور
 
@@ -78,8 +79,8 @@ export function startLevel(n, { onExit, test = false }) {
       if (!b) return;
       if (b.type === 'giant' && b.anchor !== i) return;
       const closed = b.type !== 'gate' || b.closed;
-      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(art(b.type), '', b.type));
-      if (b.max > 1 && b.type !== 'ice2') node.append(el('i', { class: 'hp' }, String(b.hp)));
+      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(blockArt(b), '', b.type));
+      if (b.max > 1 && !['ice2', 'tray'].includes(b.type)) node.append(el('i', { class: 'hp' }, String(b.hp)));
       // الصخرة 2×2 أكبر من الخلية، فنضعها بـ left/top
       if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
       else pos(node, i);

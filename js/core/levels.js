@@ -53,6 +53,7 @@ export function generateLevel(n, override) {
     if (def.hp >= 3 || def.dmg === 'blast') count = Math.round(3 + ramp * 3);
     if (type === 'glaze' || type === 'royallock') count = 4;
     if (type === 'node') count = 2;
+    if (type === 'tray') count = 2 + Math.round(ramp * 2); // 2..4 صواني فقط: كل واحدة 3 ضربات
     // توزيع متناظر في النصف السفلي؛ لا نغلق الصف العلوي حتى تبقى القطع تتساقط
     const spots = [];
     for (let r = 2; r < 8; r++) for (let c = 0; c < 4; c++) spots.push([r, c]);

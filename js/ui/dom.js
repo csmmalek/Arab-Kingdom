@@ -12,7 +12,7 @@ export function el(tag, props = {}, ...kids) {
   n.append(...kids.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
   return n;
 }
-export const A = (path) => `assets/${path}.${path.startsWith('blockers/') || /hexagon|propeller|tnt/.test(path) ? 'svg' : 'webp'}`;
+export const A = (path) => (/\.[a-z0-9]+$/i.test(path) ? `assets/${path}` : `assets/${path}.${path.startsWith('blockers/') || /hexagon|propeller|tnt/.test(path) ? 'svg' : 'webp'}`);
 // بديل بنفس الهوية إن تعطّل تحميل صورة
 export function img(path, cls = '', alt = '') {
   const i = el('img', { src: A(path), class: cls, alt, draggable: 'false' });
@@ -31,7 +31,7 @@ export function modal(title, body, { closable = true, onClose } = {}) {
       closable && btn('✕', close, 'close', { 'aria-label': 'close' }),
       el('div', { class: 'dialog-body' }, body)));
   host().append(wrap);
-  return { close: () => wrap.remove(), root: wrap };
+  return { close, root: wrap };
 }
 export const closeAll = () => host().replaceChildren();
 export function toast(msg) {

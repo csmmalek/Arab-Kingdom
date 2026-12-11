@@ -23,7 +23,7 @@ test('كل المراحل الـ250 تُولَّد وفيها حركة صالح�
   }
 });
 
-test('كل العوائق الخمسة عشر تظهر ضمن المراحل', () => {
+test('كل العوائق الستة عشر تظهر ضمن المراحل', () => {
   const seen = new Set();
   for (let n = 1; n <= 250; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
   assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).sort());
@@ -80,6 +80,17 @@ test('الانزلاق القطري يملأ الخلية تحت عائق ثاب
   g.cells[4 * N + 3].piece = null;
   g.gravity();
   assert.ok(g.cells[4 * N + 3].piece);
+});
+
+test('صينية الجليد تتكسر على ثلاث ضربات وتترك القطعة', () => {
+  const g = board({ blockers: [{ type: 'tray', r: 4, c: 4 }] });
+  const at = 4 * N + 4;
+  for (const hp of [2, 1]) { g.hitCell(at, 'adj', g.newCtx()); assert.equal(g.cells[at].over.hp, hp); assert.ok(g.cells[at].piece); }
+  g.hitCell(at, 'adj', g.newCtx());
+  assert.equal(g.cells[at].over, null);
+  assert.ok(g.cells[at].piece, 'القطعة تبقى بعد كسر الصينية');
+  g.hitCell(at, 'match', g.newCtx());
+  assert.equal(g.cells[at].piece, null, 'بعدها تُطابق القطعة عادةً');
 });
 
 test('مطرقة الجليد لا تستهلك حركة', () => {

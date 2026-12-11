@@ -1,10 +1,16 @@
 import { CONFIG } from '../config/game.js';
 import { DEV_ACCOUNT } from '../config/admin.js';
-import { db, save, me, refreshLives } from './store.js';
+import { db, save, me, refreshLives, pendingOrders, openReports } from './store.js';
 import { sound } from './sound.js';
 import { el, img, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
 import { startLevel } from './game-view.js';
+import { FRAMES, FRAME_MAP } from '../config/frames.js';
+import { PACKS, usd } from '../core/pricing.js';
+import { FREE_MS } from '../core/wheel.js';
+import { avatar } from './avatar.js';
+import { openWheel } from './wheel.js';
+import { createOrder } from './store.js';
 
 const stage = () => document.getElementById('stage');
 let tab = 'home';
@@ -15,13 +21,31 @@ function resource(art, value, id, onPlus) {
   return el('button', { class: `res ${art}`, type: 'button', onclick: () => { sound.play('click'); onPlus?.(); } },
     img(`hud_elements/${art}`, 'bg'), el('span', { id }, value));
 }
+function musicBtn() {
+  const on = db.settings.music;
+  return el('button', {
+    class: `icon musicbtn ${on ? 'on' : 'off'}`, type: 'button', 'aria-label': t('music'),
+    'aria-pressed': String(on), title: t('music'),
+    onclick: () => { sound.play('click'); sound.toggleMusic(); refreshMusicBtn(); },
+  });
+}
+function refreshMusicBtn() {
+  const on = db.settings.music;
+  document.querySelectorAll('.musicbtn').forEach((b) => {
+    b.classList.toggle('on', on); b.classList.toggle('off', !on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
 function topbar() {
   const p = me();
   const timer = refreshLives(p);
   return el('header', { class: 'topbar', dir: 'ltr' },
     resource('bar_heart', timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`, 'lives', () => go('shop')),
     resource('bar_coin', num(p.coins), 'coins', () => go('shop')),
-    resource('bar_star', num(p.stars), 'stars', () => go('leaders')),
+    el('button', { class: 'gem-chip', type: 'button', 'aria-label': t('gems'),
+      onclick: () => { sound.play('click'); shopTab = 'gems'; go('shop'); } },
+      img('rewards/gems.svg', 'gem-ico'), el('b', {}, num(p.gems ?? 0))),
+    musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
 function navbar() {
@@ -54,7 +78,11 @@ function home() {
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
     el('div', { class: 'level-banner' }, `${t('level')} ${p.level}`),
-    el('div', { class: 'castle' }, img('full_screens/lobby_castle', '', CONFIG.name)),
+    el('div', { class: 'castle' }, img('full_screens/lobby_castle', '', CONFIG.name),
+      el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
+        onclick: () => { sound.play('click'); openWheel(); } },
+        img('ui_icons/wheel.svg', 'wheel-art'),
+        Date.now() - (db.wheel?.at || 0) >= FREE_MS ? el('i', { class: 'dot' }) : null)),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => modal(t('gift'), [img('ui_icons/gift', 'hero'),
         db.claimedGift === today ? el('p', {}, t('claimed')) : btn(`${t('claim')} 🪙 100`, () => { p.coins += 100; db.claimedGift = today; save(); go(); }, 'gold')]), 'round', { 'aria-label': t('gift') }),
@@ -63,30 +91,102 @@ function home() {
   ];
 }
 
+let shopTab = 'boosters';
+
+function orderPack(pack) {
+  const p = me();
+  const order = createOrder(pack, p);
+  sound.play('win');
+  modal(t('priceList'), [
+    img('rewards/gems.svg', 'hero'),
+    el('p', {}, `${num(pack.gems)} ${t('gems')} · ${usd(pack.usd)}`),
+    el('p', { class: 'order-id', dir: 'ltr' }, `#${order.id}`),
+    el('b', { class: 'ok' }, t('orderSent')),
+    el('small', { class: 'note' }, t('orderNote')),
+    btn(t('ok'), () => closeAll(), 'gold'),
+  ]);
+}
+
+function gemShop() {
+  return [
+    el('h3', { class: 'section-title' }, `💎 ${t('gemsShop')}`),
+    el('div', { class: 'pack-grid' }, PACKS.map((pack, i) => el('div', { class: `pack ${pack.gems === 100 ? 'base' : ''}` },
+      pack.discount ? el('i', { class: 'badge' }, `${t('discount')} ${pack.discount}%`) : el('i', { class: 'badge base' }, t('priceList')),
+      img('rewards/gems.svg', 'pack-art'),
+      el('b', { class: 'pack-gems' }, num(pack.gems)),
+      el('small', {}, t('gems')),
+      el('span', { class: 'pack-price' }, usd(pack.usd)),
+      el('small', { class: 'per' }, `${usd(pack.perGem)} ${t('perGem')}`),
+      btn(t('order'), () => orderPack(pack), `gold small ${i === PACKS.length - 1 ? 'shine' : ''}`)))),
+    el('p', { class: 'note' }, t('orderNote')),
+  ];
+}
+
+function frameCard(f) {
+  const p = me();
+  const owned = (p.frames || []).includes(f.id);
+  const equipped = p.frame === f.id;
+  const action = equipped ? btn('✓ ' + t('equipped'), () => { p.frame = ''; save(); go('shop'); }, 'blue small')
+    : owned ? btn(t('equip'), () => { p.frame = f.id; save(); go('shop'); }, 'gold small')
+    : btn(`💎 ${f.gems}`, () => {
+      if ((p.gems || 0) < f.gems) return toast(t('noGems'));
+      p.gems -= f.gems; p.frames.push(f.id); p.frame = f.id; save(); sound.play('create'); toast(t('bought')); go('shop');
+    }, 'gold small');
+  return el('div', { class: `frame-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''}` },
+    avatar({ avatar: p.avatar, frame: f.id, name: f[db.settings.lang === 'en' ? 'en' : 'ar'] }, equipped ? 'equipped' : ''),
+    el('strong', {}, f[db.settings.lang === 'en' ? 'en' : 'ar']),
+    owned ? el('small', { class: 'owned-tag' }, '✓ ' + t('owned')) : null,
+    action);
+}
+
 function shop() {
   const p = me();
+  const pr = CONFIG.prices;
   const buy = (price, apply) => () => {
     if (p.coins < price) return toast(t('noCoins'));
     p.coins -= price; apply(); save(); toast(t('bought')); go('shop');
   };
   const card = (art, title, price, apply) => el('div', { class: 'row card' }, img(art, 'ico'), el('span', {}, title), btn(`🪙 ${num(price)}`, buy(price, apply), 'gold small'));
-  const pr = CONFIG.prices;
-  const bundle = Math.round((pr.hammer + pr.arrow + pr.cannon + pr.shuffle) * .75);
+  const body = {
+    boosters: () => {
+      const bundle = Math.round((pr.hammer + pr.arrow + pr.cannon + pr.shuffle) * .75);
+      return [
+        card('ui_icons/gift', t('bundle'), bundle, () => ['hammer', 'arrow', 'cannon', 'shuffle'].forEach((k) => { p.boosters[k]++; })),
+        ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) => card(`boosters/${k}`, `${t(k)} (${p.boosters[k]})`, pr[k], () => { p.boosters[k]++; })),
+        card('ui_icons/shield', t('lives'), pr.lives, () => { p.lives = CONFIG.maxLives; p.lifeAt = 0; }),
+      ];
+    },
+    gems: gemShop,
+    frames: () => [
+      el('h3', { class: 'section-title' }, `🖼 ${t('frames')}`),
+      el('div', { class: 'frames-grid' }, FRAMES.map(frameCard)),
+      el('p', { class: 'note' }, `${t('frame')}: ${t('equip')} / ✓ ${t('equipped')}`),
+    ],
+    coins: () => [
+      el('h3', { class: 'section-title' }, `🪙 ${t('coinShop')}`),
+      el('div', { class: 'row card' }, img('rewards/coin.svg', 'ico'), el('span', {}, `${t('coins')}: ${num(p.coins)}`)),
+      CONFIG.coinPacks.map((pack) => el('div', { class: 'row card' }, img('rewards/coin.svg', 'ico wide'),
+        el('span', {}, `${num(pack.coins)} ${t('coins')}`),
+        btn(`💎 ${pack.gems}`, () => {
+          if ((p.gems || 0) < pack.gems) return toast(t('noGems'));
+          p.gems -= pack.gems; p.coins += pack.coins; save(); toast(t('bought')); go('shop');
+        }, 'gold small'))),
+    ],
+  }[shopTab];
   return [
     el('h2', { class: 'ribbon' }, `Royal Ice ${t('shop')}`),
-    card('ui_icons/gift', t('bundle'), bundle, () => ['hammer', 'arrow', 'cannon', 'shuffle'].forEach((k) => { p.boosters[k]++; })),
-    ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) => card(`boosters/${k}`, `${t(k)} (${p.boosters[k]})`, pr[k], () => { p.boosters[k]++; })),
-    card('ui_icons/shield', t('lives'), pr.lives, () => { p.lives = CONFIG.maxLives; p.lifeAt = 0; }),
-    [1000, 5000, 12000].map((c) => el('div', { class: 'row card' }, img('hud_elements/bar_coin', 'ico wide'), el('span', {}, `${t('coinPack')} ${num(c)}`), btn(t('soon'), null, 'blue small', { disabled: true }))),
+    tabs({ boosters: 'boostersTab', gems: 'gemsTab', frames: 'frames', coins: 'coinsTab' }, shopTab, (k) => { shopTab = k; go('shop'); }),
+    body(),
   ];
 }
 
 function tabs(list, active, pick) {
-  return el('div', { class: 'tabs' }, list.map((k) => btn(t(k), () => pick(k), `tab ${k === active ? 'selected' : ''}`)));
+  const items = Array.isArray(list) ? list.map((k) => [k, k]) : Object.entries(list); // [المفتاح, مفتاح الترجمة]
+  return el('div', { class: 'tabs' }, items.map(([k, label]) => btn(t(label), () => pick(k), `tab ${k === active ? 'selected' : ''}`)));
 }
 let clanTab = 'myTeam';
 function memberRow(pl, i, action) {
-  return el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), img(`hud_elements/avatar${pl.avatar ?? 3}`, 'avatar'),
+  return el('div', { class: 'row member' }, el('b', { class: `rank r${i + 1}` }, `#${i + 1}`), avatar(pl),
     el('span', {}, el('strong', {}, pl.name), el('small', {}, `${pl.role === 'leader' ? '👑 Leader · ' : pl.role === 'co' ? 'Co-Leader · ' : ''}${t('helped')}: ${pl.helped}`)), action);
 }
 function sendLife(pl) {
@@ -121,7 +221,7 @@ function leaders() {
   const list = boardTab === 'players'
     ? [...db.players].sort((a, b) => b.stars - a.stars).map((p) => ({ name: p.name, value: p.stars, avatar: p.avatar }))
     : [...db.clans].sort((a, b) => b.score - a.score).map((c) => ({ name: c.name, value: c.score }));
-  const pic = (x) => img(x.avatar !== undefined ? `hud_elements/avatar${x.avatar}` : 'ui_icons/shield', 'avatar');
+  const pic = (x) => (x.avatar !== undefined ? avatar(x) : img('ui_icons/shield', 'avatar'));
   return [
     tabs(['players', 'teams'], boardTab, (k) => { boardTab = k; go('leaders'); }),
     el('div', { class: 'podium', dir: 'ltr' }, [1, 0, 2].map((i) => list[i] && el('div', { class: `step p${i + 1}` }, pic(list[i]), el('strong', {}, list[i].name), el('span', {}, `${num(list[i].value)}`), el('b', {}, `#${i + 1}`)))),
@@ -133,7 +233,7 @@ function leaders() {
 export function openSettings() {
   const s = db.settings, p = me();
   const toggle = (k) => {
-    const b = btn(s[k] ? 'ON' : 'OFF', () => { s[k] = !s[k]; save(); sound.syncMusic(); b.textContent = s[k] ? 'ON' : 'OFF'; b.classList.toggle('on', s[k]); }, `toggle ${s[k] ? 'on' : ''}`, { 'aria-label': t(k) });
+    const b = btn(s[k] ? 'ON' : 'OFF', () => { s[k] = !s[k]; save(); sound.syncMusic(); if (k === 'music') refreshMusicBtn(); b.textContent = s[k] ? 'ON' : 'OFF'; b.classList.toggle('on', s[k]); }, `toggle ${s[k] ? 'on' : ''}`, { 'aria-label': t(k) });
     return el('div', { class: 'row' }, el('span', {}, t(k)), b);
   };
   const inGame = !!document.querySelector('.screen.game');
@@ -149,7 +249,7 @@ export function openSettings() {
       if (p.email) { p.email = ''; dev = false; save(); m.close(); openSettings(); } else signIn(() => { m.close(); openSettings(); });
     }),
     // لا يوجد أي أثر للوحة المطور لغير حساب المطور بعد تحققه
-    dev && p.email === DEV_ACCOUNT.email && btn('🛠 Admin', async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'),
+    dev && p.email === DEV_ACCOUNT.email && btn(`🛠 Admin${pendingOrders() + openReports() ? ` · ${pendingOrders() + openReports()}` : ''}`, async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'),
     el('small', { class: 'note' }, `v${CONFIG.version}`),
   ]);
 }

@@ -1,7 +1,7 @@
 // لوحة المطور — تُحمَّل فقط بعد تسجيل دخول حساب المطور
 import { CONFIG } from '../config/game.js';
 import { SOUNDS } from '../config/sounds.js';
-import { db, save, me, logs, log, importData, resetAll, applyOverrides } from './store.js';
+import { db, save, me, logs, log, importData, resetAll, applyOverrides, pendingOrders, openReports } from './store.js';
 import { el, btn, modal, toast, closeAll } from './dom.js';
 import { generateLevel } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
@@ -19,11 +19,11 @@ function players(box) {
     const s = q.value.toLowerCase();
     list.replaceChildren(...db.players.filter((p) => `${p.name} ${p.id} ${p.email}`.toLowerCase().includes(s)).map((p) => {
       const f = {};
-      for (const k of ['coins', 'lives', 'stars', 'level']) f[k] = field(p[k], k, 'number');
+      for (const k of ['coins', 'gems', 'lives', 'stars', 'level']) f[k] = field(p[k] ?? 0, k, 'number');
       return el('details', {}, el('summary', {}, `${p.name} · ${p.id}${p.demo ? ' (demo)' : ''}`),
         Object.entries(f).map(([k, input]) => el('label', {}, k, input)),
         row(btn('حفظ', () => { for (const k in f) p[k] = Math.max(k === 'level' ? 1 : 0, Math.min(k === 'level' ? 250 : 1e9, Number(f[k].value) || 0)); done('player ' + p.id); }, 'gold small'),
-          btn('تصفير', () => { const backup = { ...p, backup: undefined, boosters: { ...p.boosters } }; Object.assign(p, { coins: CONFIG.startCoins, stars: 0, level: 1, lives: CONFIG.maxLives, boosters: { ...CONFIG.startBoosters }, backup }); done('reset ' + p.id); draw(); }, 'blue small'),
+          btn('تصفير', () => { const backup = { ...p, backup: undefined, boosters: { ...p.boosters } }; Object.assign(p, { coins: CONFIG.startCoins, gems: CONFIG.startGems, stars: 0, level: 1, lives: CONFIG.maxLives, boosters: { ...CONFIG.startBoosters }, frame: '', frames: [], backup }); done('reset ' + p.id); draw(); }, 'blue small'),
           p.backup && btn('استعادة', () => { Object.assign(p, p.backup, { backup: undefined }); done('restore ' + p.id); draw(); }, 'blue small')));
     }));
   };
@@ -60,8 +60,6 @@ function clans(box) {
   }
 }
 function moderation(box, redraw) {
-  box.append(el('h3', {}, 'البلاغات'), ...db.reports.map((r) => row(el('span', {}, `${r.id} · ${r.from} · ${r.reason} · ${r.status}`),
-    btn(r.status === 'open' ? 'إغلاق' : 'إعادة فتح', () => { r.status = r.status === 'open' ? 'closed' : 'open'; done('report ' + r.id); redraw(); }, 'blue small'))));
   const id = field('', 'معرّف اللاعب'), reason = field('', 'السبب'), hours = field(24, 'ساعات (0 = دائم)', 'number');
   box.append(el('h3', {}, 'الحظر'), id, reason, hours, btn('حظر', () => {
     if (!db.players.some((p) => p.id === id.value.trim())) return toast('معرّف غير موجود');
@@ -74,6 +72,52 @@ function moderation(box, redraw) {
       btn('فك', () => { b.lifted = true; db.punishLog.push({ ...b, action: 'unban', at: Date.now() }); done('unban ' + b.playerId); redraw(); }, 'blue small'))),
     el('h3', {}, 'سجل العقوبات'), el('pre', {}, db.punishLog.map((x) => `${new Date(x.at).toLocaleString()} ${x.action} ${x.playerId} ${x.reason}`).join('\n') || '—'));
 }
+
+const STATUS = { pending: 'قيد الانتظار', done: 'مكتمل', rejected: 'مرفوض' };
+function mailbox(box, redraw) {
+  let tab = 'orders';
+  const draw = () => {
+    const orders = db.orders.length, reports = db.reports.length;
+    box.replaceChildren(el('div', { class: 'tabs' },
+      btn(`الطلبات (${orders})`, () => { tab = 'orders'; draw(); }, `tab ${tab === 'orders' ? 'selected' : ''}`),
+      btn(`البلاغات (${reports})`, () => { tab = 'reports'; draw(); }, `tab ${tab === 'reports' ? 'selected' : ''}`)));
+    const body = el('div');
+    if (tab === 'orders') {
+      const pending = db.orders.filter((o) => o.status === 'pending');
+      const total = pending.reduce((s, o) => s + o.usd, 0);
+      body.append(el('p', { class: 'note' }, `طلبات قيد الانتظار: ${pending.length} · إجمالي ${total.toFixed(2)}$`));
+      if (!db.orders.length) body.append(el('p', { class: 'note' }, 'لا توجد طلبات بعد — تصل من متجر الجواهر.'));
+      for (const o of db.orders) {
+        const set = (status) => { o.status = status; o.doneAt = Date.now(); done(`order ${o.id} ${status}`); draw(); };
+        body.append(el('div', { class: 'row wrap' },
+          el('span', {}, el('b', { dir: 'ltr' }, o.id), el('small', { dir: 'ltr' }, `${o.packId} · ${o.gems}💎 · ${o.usd.toFixed(2)}$`),
+            el('small', {}, `${o.playerName} · ${o.email || '—'} · ${new Date(o.at).toLocaleString()}`)),
+          el('b', { class: `status ${o.status}` }, STATUS[o.status] || o.status),
+          o.status !== 'done' && btn('إتمام', () => set('done'), 'gold small'),
+          o.status !== 'rejected' && btn('رفض', () => set('rejected'), 'blue small')));
+      }
+    } else {
+      body.append(el('h3', {}, 'البلاغات'));
+      if (!db.reports.length) body.append(el('p', { class: 'note' }, 'لا توجد بلاغات بعد.'));
+      for (const r of db.reports) {
+        body.append(el('div', { class: 'row wrap' },
+          el('span', {}, el('b', { dir: 'ltr' }, r.id), el('small', {}, `${r.from} · ${new Date(r.at).toLocaleString()}`), el('small', {}, r.reason)),
+          el('b', { class: `status ${r.status}` }, r.status === 'open' ? 'مفتوح' : 'مغلق'),
+          btn(r.status === 'open' ? 'إغلاق' : 'إعادة فتح', () => { r.status = r.status === 'open' ? 'closed' : 'open'; done('report ' + r.id); draw(); }, 'blue small')));
+      }
+      const id = field('', 'معرّف اللاعب المحظور'), reason = field('', 'سبب البلاغ'), hours = field(0, 'حظر لساعات (0 = بلا حظر)', 'number');
+      body.append(el('h3', {}, 'حظر سريع'), id, reason, hours, btn('حظر', () => {
+        if (!db.players.some((p) => p.id === id.value.trim())) return toast('معرّف غير موجود');
+        const h = Number(hours.value) || 0;
+        if (h > 0) { db.bans.push({ id: 'B-' + Date.now().toString(36), playerId: id.value.trim(), reason: reason.value, until: Date.now() + h * 3600000 }); done('ban ' + id.value); draw(); }
+        else toast('حدد عدد الساعات');
+      }, 'gold small'));
+    }
+    box.append(body);
+  };
+  draw();
+}
+
 function data(box) {
   const area = el('textarea', { class: 'field', rows: 7, dir: 'ltr', 'aria-label': 'JSON' });
   const json = (label, getter, setter) => row(btn(`عرض ${label}`, () => { area.value = JSON.stringify(getter(), null, 2); area.dataset.target = label; }, 'blue small'),
@@ -93,7 +137,7 @@ function data(box) {
 export function openAdmin() {
   closeAll();
   const box = el('div', { class: 'admin' });
-  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, 'البلاغات': moderation, 'البيانات': data };
+  const pages = { 'اللاعبون': players, 'المراحل': levels, 'التحالفات': clans, [`بريد المطور (${pendingOrders() + openReports()})`]: mailbox, 'الحظر': moderation, 'البيانات': data };
   let active = 'اللاعبون';
   const draw = () => {
     box.replaceChildren(el('div', { class: 'tabs' }, Object.keys(pages).map((k) => btn(k, () => { active = k; draw(); }, `tab ${k === active ? 'selected' : ''}`))));

@@ -11,5 +11,7 @@ export const SOUNDS = {
   crack:  CDN + 'glass.mp3',
   win:    CDN + 'bell_ring.mp3',
   lose:   CDN + 'computer_error.mp3',
-  music:  '', // ضع رابط موسيقى خلفية هنا
+  // موسيقى خلفية محلية داخل المستودع (تعمل دون إنترنت).
+  // ضع رابطاً خارجياً هنا إن أردت، أو اتركه فارغاً لتعطيل الموسيقى كلياً.
+  music:  './Winter_season.mp3',
 };

@@ -27,6 +27,8 @@ h1,h2,h3{font-weight:800}
 .btn.icon{width:44px;height:44px;min-height:44px;border:0;border-image:none;padding:0;background:center/contain no-repeat}
 .settingsbtn{background-image:url(../assets/buttons/settings.webp)!important}
 .pausebtn{background-image:url(../assets/buttons/pause.webp)!important}
+.btn.icon.musicbtn{width:38px;height:38px;min-height:38px;padding:4px;flex-shrink:0;background:center/78% no-repeat url(../assets/ui_icons/music.svg)}
+.btn.icon.musicbtn.off{background-image:url(../assets/ui_icons/music_off.svg);opacity:.72}
 
 .topbar{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 4px}
 .res{flex:1;position:relative;min-width:0}
@@ -38,7 +40,7 @@ h1,h2,h3{font-weight:800}
 .lobby.home main{overflow:hidden;align-items:center}
 .level-banner{width:70%;aspect-ratio:460/150;display:grid;place-items:center;background:url(../assets/hud_elements/banner.webp) center/contain no-repeat;color:var(--gold);font-weight:800;font-size:1.3rem;margin-top:-6px}
 .castle{flex:1;min-height:0;width:calc(100% + 24px);position:relative}
-.castle img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:bottom;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.castle>img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:bottom;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
 .play-row{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
 .btn.big{flex:1;flex-direction:column;gap:0;line-height:1.1;min-height:84px;border-width:18px 34px;border-image:url(../assets/buttons/big.webp) 50 80 fill/18px 34px;color:var(--gold)}
 .btn.big b{font-size:2rem}
@@ -139,3 +141,105 @@ h1,h2,h3{font-weight:800}
 @keyframes spin{to{rotate:720deg}}
 @keyframes in{from{scale:.85;opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== العملات المدفوعة ===== */
+.gem-chip{display:flex;align-items:center;gap:2px;height:38px;padding:0 6px;border-radius:12px;border:2px solid var(--gold);background:linear-gradient(#134074,#0B2545);flex-shrink:0;box-shadow:0 0 8px #FBBF2444}
+.gem-chip .gem-ico{width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 0 3px #38BDF8)}
+.gem-chip b{font-size:.72rem;color:var(--gold);white-space:nowrap}
+.gem-chip:active{transform:scale(.95)}
+
+/* ===== الإطارات ===== */
+.avatar-wrap{position:relative;display:inline-grid;place-items:center;width:56px;height:56px;flex:none}
+.row .avatar-wrap{width:48px;height:48px}
+.avatar-wrap .avatar-img{width:56%;height:56%;border-radius:50%;object-fit:cover;background:#0B2545}
+.avatar-wrap .avatar-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.avatar-wrap.has-frame::before{content:'';position:absolute;inset:2%;border-radius:50%;pointer-events:none;opacity:.4;
+  background:conic-gradient(from 0deg,transparent 0 52%,#FFFFFF 68%,transparent 84% 100%);mix-blend-mode:screen;
+  -webkit-mask:radial-gradient(circle,transparent 39%,#000 45%,#000 57%,transparent 62%);
+  mask:radial-gradient(circle,transparent 39%,#000 45%,#000 57%,transparent 62%);
+  animation:frameSweep 5s linear infinite}
+.anim-shimmer::before{animation-duration:3.2s}
+.anim-turn::before{animation-duration:7.5s}
+.anim-pulse .avatar-frame{animation:framePulse 3s ease-in-out infinite}
+.avatar-frame.holo{filter:saturate(1.15) drop-shadow(0 0 4px #7DD3FC99)}
+.avatar-wrap.equipped::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1px solid #FBBF2488;animation:frameRing 2.4s ease-out infinite;pointer-events:none}
+@keyframes frameSweep{to{transform:rotate(360deg)}}
+@keyframes framePulse{50%{transform:scale(1.06);filter:brightness(1.2) drop-shadow(0 0 9px #FBBF24aa)}}
+@keyframes frameRing{0%{transform:scale(.94);opacity:.8}100%{transform:scale(1.12);opacity:0}}
+
+/* ===== المتجر: الباقات والإطارات ===== */
+.section-title{text-align:center;color:var(--gold);font-size:1rem;margin:2px 0}
+.pack-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:12px 6px 8px;border-radius:16px;
+  border:2px solid var(--sky);background:radial-gradient(130% 90% at 50% 0%,#155A9A,#0B2545 72%);box-shadow:inset 0 0 16px #38BDF822}
+.pack.base{border-color:var(--gold)}
+.pack-art{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 9px #38BDF899)}
+.pack-gems{font-size:1.25rem;color:var(--gold);line-height:1.1}
+.pack>small{opacity:.9;font-size:.68rem}
+.pack-price{font-weight:800;font-size:1.05rem;margin-top:2px}
+.pack .per{font-size:.6rem;color:var(--frost)}
+.pack .btn{width:100%;margin-top:6px}
+.badge{position:absolute;top:-9px;inset-inline-start:6px;font-style:normal;font-weight:800;font-size:.6rem;padding:2px 8px;border-radius:10px;
+  background:linear-gradient(#FBBF24,#D97706);color:#0B2545;box-shadow:0 2px 6px #0B254599}
+.badge.base{background:linear-gradient(#7DD3FC,#38BDF8)}
+.shine{box-shadow:0 0 14px #FBBF2488;animation:shinePulse 2.2s ease-in-out infinite}
+@keyframes shinePulse{50%{box-shadow:0 0 22px #FBBF24cc}}
+.frames-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.frame-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px 8px;border-radius:16px;border:2px solid var(--sky);
+  background:linear-gradient(#134074,#0B2545);text-align:center;position:relative;overflow:hidden}
+.frame-card.equipped{border-color:var(--gold);box-shadow:0 0 14px #FBBF2455}
+.frame-card.owned:not(.equipped){border-color:#7DD3FC88}
+.frame-card .avatar-wrap{width:78px;height:78px;margin-bottom:2px}
+.frame-card strong{font-size:.78rem;line-height:1.15}
+.frame-card .owned-tag{position:absolute;top:4px;inset-inline-end:6px;color:#86EFAC;font-size:.6rem}
+.frame-card .btn.small{min-height:28px;font-size:.72rem;padding:0 8px}
+.frames-grid .avatar-wrap::before{animation-play-state:paused}
+.frames-grid .frame-card:hover .avatar-wrap::before,
+.frames-grid .frame-card.equipped .avatar-wrap::before{animation-play-state:running}
+.order-id{font-family:ui-monospace,monospace;letter-spacing:1px;color:var(--gold);font-size:.95rem}
+.ok{color:#86EFAC}
+.status{font-size:.72rem;padding:2px 8px;border-radius:9px;background:#0B2545;border:1px solid var(--sky)}
+.status.pending,.status.open{color:var(--gold);border-color:var(--gold)}
+.status.done{color:#86EFAC;border-color:#86EFAC}
+.status.rejected,.status.closed{color:#FDA4AF;border-color:#FDA4AF}
+
+/* ===== عجلة الحظ ===== */
+.wheel-fab{position:absolute;top:0;inset-inline-end:2px;width:64px;height:64px;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(#1B5B96,#0B2545);border:3px solid var(--gold);
+  box-shadow:0 0 16px #FBBF2455,inset 0 0 12px #38BDF855;z-index:2}
+.wheel-fab .wheel-art{width:47px;height:47px;animation:frameSweep 10s linear infinite;filter:drop-shadow(0 0 4px #7DD3FC)}
+.wheel-fab:active{transform:scale(.93)}
+.wheel-fab .dot{position:absolute;top:3px;inset-inline-end:3px;width:13px;height:13px;border-radius:50%;background:#F43F5E;border:2px solid #fff;animation:dotPulse 1.2s infinite}
+@keyframes dotPulse{50%{transform:scale(1.25);box-shadow:0 0 10px #F43F5E}}
+
+.wheel-body{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wheel-title{font-weight:800;color:var(--gold);letter-spacing:3px;font-size:1.05rem;display:flex;gap:10px;align-items:center}
+.wheel-title span{color:#7DD3FC;font-size:.8rem}
+.wheel-stage{position:relative;width:min(74vw,300px);aspect-ratio:1;display:grid;place-items:center;margin:6px 0 2px}
+.wheel{position:absolute;inset:0;border-radius:50%;border:7px solid var(--gold);overflow:hidden;will-change:transform;
+  box-shadow:0 0 0 3px #D97706,0 0 26px #38BDF866,inset 0 0 24px #0B2545aa}
+.wheel::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #FDE68A55,inset 0 -14px 26px #0B2545aa;pointer-events:none}
+.arm{position:absolute;inset:0;pointer-events:none}
+.slot{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:30%;display:flex;flex-direction:column;align-items:center;line-height:1.05;color:#fff;text-shadow:0 2px 3px #0B2545}
+.slot .wheel-ico{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 1px 2px #0B2545)}
+.slot b{font-size:.95rem;color:#FFFBEB}
+.slot small{font-size:.5rem;opacity:.9;white-space:nowrap}
+.arm.jackpot .slot b{color:#FDE68A;text-shadow:0 0 6px #FBBF24}
+.wheel-pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-inline:13px solid transparent;border-top:24px solid var(--gold);filter:drop-shadow(0 3px 3px #0B254599);z-index:3}
+.wheel-pointer::before{content:'';position:absolute;left:-9px;top:-16px;width:18px;height:18px;border-radius:50%;background:radial-gradient(#FDE68A,#D97706);border:2px solid #0B2545}
+.wheel-status{font-size:.75rem;color:var(--frost)}
+.wheel-status.ready{color:#86EFAC;font-weight:800;animation:shinePulse 1.8s infinite}
+.wheel-result{min-height:1.6em;font-weight:800;color:var(--gold);opacity:0;transform:scale(.7)}
+.wheel-result.show{opacity:1;transform:scale(1);transition:.3s cubic-bezier(.2,1.6,.4,1)}
+.spin-btn{min-width:62%;font-size:1.05rem;padding:6px 22px}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:4}
+.confetti i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:2px;background:var(--gold);
+  transform:rotate(var(--a)) translateY(-12px);animation:burst 1s ease-out forwards;animation-delay:calc(var(--t) * .12s)}
+.confetti i:nth-child(3n){background:#7DD3FC}
+.confetti i:nth-child(3n+1){background:#F8FAFC}
+@keyframes burst{to{transform:rotate(var(--a)) translateY(calc(-1 * var(--d) * 3)) scale(.2);opacity:0}}
+
+/* ===== صينية الجليد ===== */
+.b-tray{opacity:1}
+.b-tray img{animation:trayGlisten 3.4s ease-in-out infinite}
+@keyframes trayGlisten{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.2) saturate(1.12)}}
