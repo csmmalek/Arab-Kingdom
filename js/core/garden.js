@@ -1,11 +1,11 @@
 // Original local restoration progression. Never reads or mutates Firebase currency.
 export const GARDEN_TASKS=[
- {id:'clear',ar:'تنظيف الحديقة من الثلج والحطام',en:'Clear snow and debris',cost:1},
+ {id:'clear',ar:'تنظيف الحديقة من الحطام والأعشاب',en:'Clear debris and weeds',cost:1},
  {id:'path',ar:'ترميم الممر الحجري',en:'Restore the stone path',cost:1},
  {id:'trees',ar:'زراعة الأشجار الملكية',en:'Plant royal trees',cost:2},
  {id:'fountain',ar:'إصلاح النافورة وتشغيل المياه',en:'Repair the fountain',cost:2},
  {id:'flowers',ar:'زراعة الأزهار وإضاءة الفوانيس',en:'Plant flowers and light lanterns',cost:2},
- {id:'gate',ar:'ترميم بوابة القصر',en:'Restore the palace gate',cost:3},
+ {id:'gate',ar:'ترميم بوابة القصر وواجهته',en:'Restore the palace gate and facade',cost:3},
 ];
 export const freshGarden=()=>({version:1,stars:0,completed:[],wonLevels:[]});
 export function readGarden(raw){

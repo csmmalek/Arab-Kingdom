@@ -1,5 +1,5 @@
 import {GARDEN_TASKS,readGarden,gardenWin,buildGarden} from '../core/garden.js';
-import {gardenScene} from './garden-scene.js';
+import {estateScene} from './estate-scene.js';
 import {el,btn,modal,toast} from './dom.js';
 import {db,me,save} from './store.js';
 import {sound} from './sound.js';
@@ -17,7 +17,7 @@ export function openGarden(onPlay){
  let busy=false;
  function draw(){
   const state=loadLocalGarden(storageKey),next=GARDEN_TASKS[state.completed.length];
-  scene.innerHTML=gardenScene(state.completed.length);
+  scene.replaceChildren(estateScene(state.completed.length));
   scene.setAttribute('aria-label',txt(`حديقة القصر — ${state.completed.length} من 6 مهام`,`Palace garden — ${state.completed.length} of 6 tasks`));
   info.replaceChildren(el('strong',{},`${txt('نجوم البناء المحلية','Local building stars')} ★ ${state.stars}`),el('span',{},`${state.completed.length}/${GARDEN_TASKS.length}`),el('progress',{max:GARDEN_TASKS.length,value:state.completed.length,'aria-label':txt('تقدم الترميم','Restoration progress')}));
   tasks.replaceChildren(...GARDEN_TASKS.map((task,i)=>el('div',{class:`garden-task ${i<state.completed.length?'complete':task===next?'current':'locked'}`},el('span',{},i<state.completed.length?'✓':String(i+1)),el('strong',{},en?task.en:task.ar),el('small',{},i<state.completed.length?txt('مكتمل','Done'):`★ ${task.cost}`),task===next?btn(txt('ترميم','Restore'),()=>{
@@ -34,6 +34,6 @@ export function openGarden(onPlay){
  }
  const m=modal(txt('ترميم حديقة القصر','Restore the palace garden'),[
   el('p',{class:'note'},txt('تقدم محلي على هذا الجهاز فقط. أول فوز بكل مرحلة يمنح نجمة بناء واحدة، منفصلة عن رصيد Firebase. مسح بيانات التطبيق يحذف هذا التقدم.','Saved on this device only. First win per level grants one building star, separate from Firebase currency. Clearing app data deletes this progress.')),
-  scene,info,tasks,btn(txt('العب واجمع النجوم','Play and earn stars'),()=>{m.close();onPlay?.();},'blue')]);
+  scene,btn(txt('تكبير تفاصيل القصر','Enlarge palace details'),()=>{scene.classList.toggle('estate-expanded');},'blue small',{'data-estate-zoom':'true'}),info,tasks,btn(txt('العب واجمع النجوم','Play and earn stars'),()=>{m.close();onPlay?.();},'blue')]);
  m.root.querySelector('.dialog').classList.add('garden-dialog');draw();return m;
 }
