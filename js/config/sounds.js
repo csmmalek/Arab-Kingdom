@@ -1,8 +1,8 @@
 // تصميم صوتي أصلي متعدد الطبقات؛ التوليد موثّق في assets/audio/designed/.
 const AUDIO = 'assets/audio/designed/';
 export const SOUNDS = {
-  click: AUDIO + 'click.wav',
-  swap: AUDIO + 'swap.wav',
+  click: 'assets/audio/kenney/click.ogg',
+  swap: 'assets/audio/kenney/swap.ogg',
   invalid: AUDIO + 'invalid.wav',
   match: AUDIO + 'match.wav',
   create: AUDIO + 'create.wav',
@@ -11,11 +11,11 @@ export const SOUNDS = {
   crack: AUDIO + 'crack.wav',
   win: AUDIO + 'win.wav',
   lose: AUDIO + 'lose.wav',
-  hammer: AUDIO + 'hammer.wav',
+  hammer: 'assets/audio/kenney/hammer.ogg',
   zap: AUDIO + 'zap.wav',
   lightBurst: AUDIO + 'light-burst.wav',
-  reward: AUDIO + 'reward.wav',
-  land: AUDIO + 'land.wav',
+  reward: 'assets/audio/kenney/reward.ogg',
+  land: 'assets/audio/kenney/land.ogg',
   combo: AUDIO + 'combo.wav',
   propellerStart: AUDIO + 'propeller-start.wav',
   propellerLoop: AUDIO + 'propeller-loop.wav',

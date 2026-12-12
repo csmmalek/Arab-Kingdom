@@ -26,3 +26,13 @@
 - Debug keystore is now cached in Actions; cache eviction can still lose it. Secure permanent release signing needs repository-secret permissions (current GitHub integration returns HTTP 403 for Actions secrets). Do not commit private signing material.
 - Verify every published APK with apksigner, include certificate report and SHA-256 digest. No bypass of Android signature checks.
 - Production backend deployment remains blocked; no cloud-sync completion claims without acknowledgement from real server.
+
+## Implemented after APK 32
+- Phase 1 foundation: shared royal colors, spacing, typography usage, radii, shadows, focus and timing tokens; component CSS on actual index page; short-height home adjustments; real heart icon in life purchase and wheel.
+- Phase 2/3 production parity: split-sprite rockets, body/rotor flight, carried special art, double-light anticipation/expanding nova, impact-dependent chain timing and jagged multistroke lightning. No engine/result changes.
+- Five original downloaded CC0 Ogg cues integrated into existing audio manager for click/swap/land/reward/hammer. This is a limited asset replacement, not a claim that all sound design is complete.
+- Wheel frame/hub polish and reduced-motion spin; closing cancels RAF/finish handler/timers. Acknowledged server wallet applied before visual spin, not replayed as a stale wallet on animation completion. Delayed responses guarded against account switch.
+- Tests: 125 unit tests; hero, light, actual production helper, audio lifecycle/decode, merged gameplay/routes, chat layout, royal wheel RTL/English/short viewport audits pass. Browser timings are sandbox observations, not phone FPS measurements.
+
+## Still outstanding
+Phases 1–4 are partial, not declared complete. Full home/map/shop/profile/inventory redesign, entire realistic audio library, ordinary piece replacement, daily missions, offline wallet/gameplay + verified cloud replay, boss fights, five distinct region environments/audio/obstacles, further buildings, companions, artifacts, dynamic hazards, achievements and replay remain unimplemented. No empty menu or fake unlock is substituted for those systems. Existing backend integration/deployment limitations remain unchanged.

@@ -104,8 +104,10 @@ export function boosterFX(layer, board, size = 8) {
     if (f.type === 'blast') {
       if (reduced()) { ring(f.cell); return 100; }
       hero.emit(f);
-      later(() => { sound.play('blast'); sound.vibrate(25); }, FX_TIME.charge);
-      return FX_TIME.charge + 650;
+      const release = f.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge;
+      if (f.radius >= size) sound.play('zap');
+      later(() => { sound.play(f.radius >= size ? 'lightBurst' : 'blast'); sound.vibrate(25); }, release);
+      return release + 650;
     }
     if (f.type === 'create') {
       charge(f.cell);
@@ -123,6 +125,7 @@ export function boosterFX(layer, board, size = 8) {
       if (reduced()) { later(() => { ring(f.to); sound.play('propellerStop'); }, FX_TIME.flight); return FX_TIME.flight + 100; }
       const node = at('boost-propeller', f.from);
       node.append(img('new-boosters/propeller-body.png', 'flight-body'), img('new-boosters/propeller-rotor.png', 'flight-rotor'));
+      if (f.carry) node.append(img(`new-boosters/${f.carry === 'tnt' ? 'barrel' : f.carry === 'rocketH' ? 'rocket-h' : 'rocket-v'}.png`, 'flight-cargo'));
       const [x, y] = point(f.from), [tx, ty] = point(f.to);
       const dx = (tx - x) * board.clientWidth / 100, dy = (ty - y) * board.clientHeight / 100;
       const frames = propellerFrames(dx, dy);

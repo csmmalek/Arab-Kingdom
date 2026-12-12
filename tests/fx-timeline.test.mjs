@@ -41,3 +41,15 @@ test('كرة الضوء لا تزيل أي هدف قبل تحديد جميع ا�
   const plan = planEffects([f, { type: 'blast', cell: 63, radius: 1 }]);
   assert.equal(plan.scheduled[1].start, release);
 });
+test('double-light charges before its wave and activates chained helpers at impact',()=>{
+ const fx={type:'blast',cell:27,radius:8};
+ assert.equal(impactDelay(fx,27),FX_TIME.novaCharge);
+ assert.ok(impactDelay(fx,63)>FX_TIME.novaCharge);
+ const plan=planEffects([fx,{type:'row',r:7,from:63}]);
+ assert.equal(plan.scheduled[1].start,impactDelay(fx,63));
+});
+test('carried help is visual metadata, not a mutation of simulation effects',()=>{
+ const list=[{type:'fly',from:0,to:63},{type:'blast',cell:63,radius:2}];
+ const before=structuredClone(list),plan=planEffects(list);
+ assert.equal(plan.scheduled[0].carry,'tnt');assert.deepEqual(list,before);
+});

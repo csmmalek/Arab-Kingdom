@@ -110,6 +110,38 @@ export function heroCanvas(layer, size = 8) {
     }
     ctx.globalAlpha = 1;
   }
+  function nova(job, elapsed) {
+    const [x,y] = point(job.fx.cell), unit = width/size;
+    if (elapsed < FX_TIME.novaCharge) {
+      const q = elapsed/FX_TIME.novaCharge, radius = unit*.48*(1-q);
+      glow(x,y,unit*(.6+q*.6),.5);
+      if (orbArt.complete && orbArt.naturalWidth) for (let k=0;k<2;k++) {
+        const angle=elapsed/160+k*Math.PI;
+        ctx.drawImage(orbArt,x+Math.cos(angle)*radius-unit*.43,y+Math.sin(angle)*radius*.5-unit*.43,unit*.86,unit*.86);
+      }
+      return;
+    }
+    const q=clamp((elapsed-FX_TIME.novaCharge)/520), radius=Math.hypot(width,height)*(1-(1-q)**3);
+    glow(x,y,width*(.3+q), (1-q)*.55);
+    ctx.strokeStyle=`rgba(164,232,255,${1-q})`;ctx.lineWidth=unit*.045;
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+  }
+  function lightning(x,y,tx,ty,elapsed,color,reach) {
+    const dx=(tx-x)*reach,dy=(ty-y)*reach,d=Math.hypot(dx,dy);
+    if(d<1)return;
+    const nx=-dy/d,ny=dx/d,n=Math.max(5,Math.ceil(d/18));
+    for(let pass=0;pass<3;pass++) {
+      ctx.strokeStyle=pass===2?'#f9ffff':color;ctx.globalAlpha=pass===0?.16:pass===1?.85:1;ctx.lineWidth=pass===0?7:pass===1?2.7:.9;
+      ctx.beginPath();
+      for(let j=0;j<=n;j++) {
+        const q=j/n,v=j===0||j===n?0:Math.sin(j*17.3+Math.floor(elapsed/90)*7.2)*Math.sin(q*Math.PI)*10;
+        const px=x+dx*q+nx*v,py=y+dy*q+ny*v;
+        if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
   function zap(job, elapsed) {
     const f = job.fx, targets = job.targets, release = job.release;
     const [x, y] = point(f.from), unit = width / size;
@@ -130,8 +162,7 @@ export function heroCanvas(layer, size = 8) {
       if (elapsed >= FX_TIME.charge && marked < targets.length) {
         const [tx, ty] = point(targets[marked]), t = (firing % FX_TIME.zapStep) / FX_TIME.zapStep;
         const hx = x + (tx-x)*t, hy = y + (ty-y)*t;
-        ctx.strokeStyle = colors[marked % colors.length]; ctx.lineWidth = unit * .055;
-        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(hx,hy); ctx.stroke();
+        lightning(x,y,tx,ty,elapsed,colors[marked % colors.length],t);
         glow(hx,hy,unit*.18,.9);
       }
     } else {
@@ -144,7 +175,7 @@ export function heroCanvas(layer, size = 8) {
     raf = 0; if (dead || pausedAt) return;
     ctx.clearRect(0, 0, width, height);
     jobs = jobs.filter(job => now - job.at < job.duration);
-    for (const job of jobs) { if (job.fx.type === 'blast') blast(job, now - job.at); else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
+    for (const job of jobs) { if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
     if (jobs.length) raf = requestAnimationFrame(tick);
   }
   return {
@@ -153,7 +184,7 @@ export function heroCanvas(layer, size = 8) {
       measure();
       // التجميع الكثير لا يحجب الصاروخ الأساسي ولا يراكم صور الانفجار بلا حدود.
       if (jobs.length >= 24) jobs.shift();
-      jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? FX_TIME.charge + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
+      jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? (fx.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge) + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
       if (!raf && !pausedAt) raf = requestAnimationFrame(tick);
     },
     pause() { if (!pausedAt) { pausedAt = performance.now(); cancelAnimationFrame(raf); raf = 0; } },

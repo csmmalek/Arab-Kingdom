@@ -174,7 +174,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed = reduced ? .12 : 1;
-    for (const { fx, start } of plan.scheduled) later(() => effects([fx]), start * speed);
+    for (const { fx, start, carry } of plan.scheduled) later(() => effects([carry ? {...fx, carry} : fx]), start * speed);
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
     let last = plan.duration;
     for (const [id, node] of pieceNodes) {

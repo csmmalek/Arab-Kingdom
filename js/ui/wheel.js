@@ -25,7 +25,10 @@ const clock = (ms) => {
 
 export function openWheel() {
   const p = me();
-  let spinning = false, rotation = 0;
+  let spinning = false, rotation = 0, closed = false;
+  let spinRaf = 0, finishTimer = 0;
+  let activeFinish = null;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wheel = el('div', { class: 'wheel', role: 'img', 'aria-label': t('wheel') });
   wheel.style.background = `conic-gradient(${PRIZES.map((_, i) => `${COLORS[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(',')})`;
   PRIZES.forEach((prize, i) => {
@@ -85,14 +88,15 @@ export function openWheel() {
   }
 
   function animateTo(idx, prize, serverWallet) {
+    if (serverWallet) applyServerProfile({uid: me().uid, ...serverWallet});
     result.classList.remove('show');
     const jitter = (Math.random() * 2 - 1) * 12;
     const desired = 360 * 5 + (((360 - (idx * 45 + 22.5) - (rotation % 360)) % 360) + 360) % 360 + jitter;
     rotation += desired;
-    wheel.style.transition = 'transform 4.6s cubic-bezier(.14,.86,.08,1)';
+    wheel.style.transition = reduced ? 'none' : 'transform 4.6s cubic-bezier(.14,.86,.08,1)';
     wheel.style.transform = `rotate(${rotation}deg)`;
 
-    let last = landedIndex(rotation), raf = 0;
+    let last = landedIndex(rotation);
     const tick = () => {
       try {
         const m = new DOMMatrixReadOnly(getComputedStyle(wheel).transform);
@@ -100,21 +104,26 @@ export function openWheel() {
         const now = landedIndex(deg);
         if (now !== last) { last = now; sound.play('click'); }
       } catch { /* متصفح بلا DOMMatrix */ }
-      raf = requestAnimationFrame(tick);
+      if (!closed) spinRaf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    if (!reduced) spinRaf = requestAnimationFrame(tick);
 
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(spinRaf);
+      clearTimeout(finishTimer);
+      wheel.removeEventListener('transitionend', finish);
+      activeFinish = null;
+      if (closed) return;
       spinning = false;
-      showWin(prize, serverWallet);
+      showWin(prize, null);
       paint();
     };
+    activeFinish = finish;
     wheel.addEventListener('transitionend', finish, { once: true });
-    setTimeout(finish, 4900);
+    finishTimer = setTimeout(finish, reduced ? 80 : 4900);
   }
 
   async function spin(paid = false) {
@@ -138,13 +147,16 @@ export function openWheel() {
     paint();
     try {
       const res = await spinWheelServer(paid);
+      // Never apply a delayed response to an account that replaced the requester.
+      if (getFirebaseState().user?.uid !== fb.user.uid || me().uid !== p.uid) return;
+      // An acknowledged reward must reach the profile even if the dialog was closed.
+      if (closed) { if (res.wallet) applyServerProfile({uid: me().uid, ...res.wallet}); return; }
       const idx = Number.isInteger(res.prizeIndex) ? res.prizeIndex : PRIZES.findIndex((x) => x.id === res.prize?.id);
       const prize = PRIZES[idx] || res.prize;
       animateTo(idx >= 0 ? idx : 0, prize, res.wallet);
     } catch (err) {
       spinning = false;
-      paint();
-      toast(friendlyFirebaseError(err, db.settings.lang));
+      if (!closed) { paint(); toast(friendlyFirebaseError(err, db.settings.lang)); }
     }
   }
 
@@ -155,5 +167,8 @@ export function openWheel() {
     el('p', { class: 'note' }, t('wheelNote')));
   paint();
   const timer = setInterval(paint, 1000);
-  return modal(t('wheel'), body, { onClose: () => clearInterval(timer) });
+  return modal(t('wheel'), body, { onClose: () => {
+    closed = true; clearInterval(timer); clearTimeout(finishTimer); cancelAnimationFrame(spinRaf);
+    if (activeFinish) wheel.removeEventListener('transitionend', activeFinish);
+  } });
 }

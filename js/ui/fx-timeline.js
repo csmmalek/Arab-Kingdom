@@ -1,5 +1,5 @@
 // توقيت مرئي مستقل عن المحاكاة؛ جميع القيم بالمللي ثانية.
-export const FX_TIME = { charge: 180, rocketStep: 100, flight: 1200, blastStep: 50, zap: 380, zapStep: 100, zapHold: 180 };
+export const FX_TIME = { charge: 180, rocketStep: 100, flight: 1200, blastStep: 50, zap: 380, zapStep: 100, zapHold: 180, novaCharge: 1050, novaStep: 22 };
 export const zapTargets = f => [...new Set(f.to)].filter(cell => cell !== f.from);
 export const zapRelease = f => FX_TIME.charge + zapTargets(f).length * FX_TIME.zapStep + FX_TIME.zapHold;
 const distance = (a, b, n) => Math.hypot(a % n - b % n, Math.floor(a / n) - Math.floor(b / n));
@@ -10,7 +10,7 @@ export function impactDelay(f, cell, n = 8) {
   if (f.type === 'col' && cell % n === f.c)
     return FX_TIME.charge + Math.abs(Math.floor(cell / n) - (origin === undefined ? Math.floor((n - 1) / 2) : Math.floor(origin / n))) * FX_TIME.rocketStep;
   if (f.type === 'blast' && Math.max(Math.abs(f.cell % n - cell % n), Math.abs(Math.floor(f.cell / n) - Math.floor(cell / n))) <= f.radius)
-    return FX_TIME.charge + distance(f.cell, cell, n) * FX_TIME.blastStep;
+    return (f.radius >= n ? FX_TIME.novaCharge : FX_TIME.charge) + distance(f.cell, cell, n) * (f.radius >= n ? FX_TIME.novaStep : FX_TIME.blastStep);
   if (f.type === 'fly' && cell === f.to) return FX_TIME.flight;
   if (f.type === 'zap' && (cell === f.from || f.to.includes(cell))) return zapRelease(f);
   return null;
@@ -31,6 +31,11 @@ export function planEffects(effects, n = 8) {
         impacts.set(i, fx);
       }
     }
+  }
+  for (const job of scheduled) if (job.fx.type === 'fly') {
+    const carried = scheduled.find(other => other !== job && other.start >= job.start + FX_TIME.flight &&
+      (other.fx.cell ?? other.fx.from) === job.fx.to && ['blast','row','col'].includes(other.fx.type));
+    job.carry = carried ? (carried.fx.type === 'blast' ? 'tnt' : carried.fx.type === 'row' ? 'rocketH' : 'rocketV') : null;
   }
   return { scheduled, hits, impacts, duration: Math.max(0, ...hits.values()) };
 }
