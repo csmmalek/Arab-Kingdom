@@ -26,7 +26,7 @@ jobs:
           result=$?
           cat emulator-test.log
           if [ "$result" -ne 0 ]; then
-            python3 -c "import pathlib; text=pathlib.Path('emulator-test.log').read_text(errors='replace')[-24000:]; print('::error::'+repr(text)[1:-1].replace('%','%25'))"
+            python3 -c "import pathlib; text=pathlib.Path('emulator-test.log').read_text(errors='replace'); text=text.split('failing tests:')[-1][-3400:]; print('::error::'+repr(text)[1:-1].replace('%','%25'))"
           fi
           exit "$result"
       - name: Prepare web files
