@@ -1,3 +1,4 @@
+import {serverTimestamp as adminTimestamp} from '../../functions/src/db.js';
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -159,8 +160,8 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
     reason: 'مخالفة',
     status: 'open',
     adminNote: '',
-    createdAt: fsClient.serverTimestamp(),
-    updatedAt: fsClient.serverTimestamp(),
+    createdAt: adminTimestamp(),
+    updatedAt: adminTimestamp(),
   });
 
   const aliceDb = testEnv.authenticatedContext('alice_uid', { email_verified: true }).firestore();
