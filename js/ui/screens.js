@@ -1,3 +1,4 @@
+import {openKingdoms} from './kingdoms.js';
 import {openGarden,loadLocalGarden} from './garden.js';
 import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../firebase/clans.js';
 import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
@@ -227,6 +228,7 @@ function home() {
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
+    btn(db.settings.lang==='en'?'✦ Kingdom atlas · Play offline':'✦ أطلس الممالك · العب دون إنترنت',()=>openKingdoms(playGardenLocal),'blue atlas-entry'),
     btn(db.settings.lang==='en'?'🌿 Restore the garden':'🌿 ترميم الحديقة',()=>openGarden(()=>playGardenLocal()),'blue garden-entry'),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),

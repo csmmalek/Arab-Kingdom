@@ -1,3 +1,5 @@
+import {kingdomForLevel} from '../core/kingdoms.js';
+import {journeyOwner,saveJourneyResult} from './journal.js';
 import {awardGardenWin} from './garden.js';
 import { boosterFX } from './booster-fx.js';
 import { planEffects, FX_TIME } from './fx-timeline.js';
@@ -35,6 +37,15 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
+  const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
+  let journalSaved=false;
+  function recordOutcome(){
+    if(journalSaved || (test&&!gardenPractice) || !['won','lost'].includes(game.status))return;
+    const won=game.status==='won';
+    const stars=won?(game.moves>=level.moves*.3?3:game.moves>=level.moves*.1?2:1):0;
+    journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
+    if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
+  }
   let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
@@ -45,7 +56,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
   const boosters = el('div', { class: 'boosters' });
-  const root = el('section', { class: 'screen game' }, scenery(),
+  const root = el('section', { class: 'screen game' }, scenery(false,gardenPractice?kingdomForLevel(n):null),
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, `${gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
@@ -393,7 +404,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 'gold')]);
   }
 
-  function exit(next) { specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) { recordOutcome(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
 
   function pause() {
     const m = modal(t('paused'), [
@@ -408,13 +419,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if (game.status === 'won') {
       finished = true;
       sound.play('win');
+      recordOutcome();
       const localGardenWin=gardenPractice&&test;
-      if(localGardenWin&&!awardGardenWin(n))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
+      if(localGardenWin&&!awardGardenWin(n,sessionOwner))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
       let eventPts = 0;
       if (!test) {
-        if(!awardGardenWin(n))toast(db.settings.lang==='en'?'Building star could not be saved':'تعذر حفظ نجمة البناء');
+        if(!awardGardenWin(n,sessionOwner))toast(db.settings.lang==='en'?'Building star could not be saved':'تعذر حفظ نجمة البناء');
         db.rescue = { level: n, count: 0 };
         if (n >= TOTAL_LEVELS) db.finishedAll = true;
         save();

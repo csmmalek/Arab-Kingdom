@@ -1,3 +1,4 @@
+import {kingdomScene} from './kingdom-scene.js';
 import { el, img } from './dom.js';
 
 let activeVideo = null;
@@ -7,8 +8,14 @@ document.addEventListener('visibilitychange', () => {
   else activeVideo.play().catch(() => {});
 });
 
-export function scenery(home = false) {
+export function scenery(home = false, region = null) {
   if (activeVideo) { activeVideo.pause(); activeVideo = null; }
+  if (region) {
+    const art=el('div',{class:'region-backdrop'});
+    art.innerHTML=kingdomScene(region);
+    art.querySelector('svg').setAttribute('preserveAspectRatio','xMidYMid slice');
+    return el('div',{class:`scenery region-scenery region-${region.id}`,'aria-hidden':'true'},art,el('div',{class:'scene-shade'}));
+  }
   const video = el('video', {
     class: 'scene-video', src: 'assets/icy_castle_snowstorm.mp4',
     autoplay: true, loop: true, muted: true, playsinline: true,

@@ -5,9 +5,9 @@ import {db,me,save} from './store.js';
 import {sound} from './sound.js';
 const key=()=>`arab-kingdom-garden-v1:${me().uid||me().id}`;
 export function loadLocalGarden(storageKey=key()) {try{return readGarden(JSON.parse(localStorage.getItem(storageKey)));}catch{return readGarden(null);}}
-export function awardGardenWin(level){
+export function awardGardenWin(level,owner=me().uid||me().id){
  save();
- const storageKey=key(),state=gardenWin(loadLocalGarden(storageKey),level);
+ const storageKey=`arab-kingdom-garden-v1:${owner}`,state=gardenWin(loadLocalGarden(storageKey),level);
  try{localStorage.setItem(storageKey,JSON.stringify(state));return true;}catch{return false;}
 }
 export function openGarden(onPlay){

@@ -36,3 +36,6 @@
 
 ## Still outstanding
 Phases 1–4 are partial, not declared complete. Full home/map/shop/profile/inventory redesign, entire realistic audio library, ordinary piece replacement, daily missions, offline wallet/gameplay + verified cloud replay, boss fights, five distinct region environments/audio/obstacles, further buildings, companions, artifacts, dynamic hazards, achievements and replay remain unimplemented. No empty menu or fake unlock is substituted for those systems. Existing backend integration/deployment limitations remain unchanged.
+
+## Next implemented slice — kingdom atlas and journal
+See `docs/kingdom-atlas.md` for exact behavior and limitations. Actual home navigation, five original region illustrations/environments on the local board, all 500 level slots with contiguous local progression, and four derived local achievement badges are now implemented. Local per-level completed-round statistics persist and retain bests. No server wallet or campaign API was changed. Region-specific mechanics/audio and bosses remain outstanding, so phase 5 is still partial. Unit count is now 130; actual board-move, persistence/result fixture, reload, identity isolation, Arabic/English/mobile atlas checks and existing regression audits pass. These changes are after APK 33 and have not yet been packaged in a new APK.

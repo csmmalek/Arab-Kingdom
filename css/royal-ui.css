@@ -19,3 +19,46 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .wheel-stage::before{content:'';position:absolute;inset:0;border:5px solid var(--royal-gold-dark);border-radius:50%;box-shadow:inset 0 0 0 2px var(--royal-gold),0 0 0 2px var(--royal-gold);pointer-events:none;z-index:2}
 .wheel-stage::after{content:'✦';position:absolute;inset:40%;display:grid;place-items:center;border-radius:50%;background:var(--royal-panel);border:3px solid var(--royal-gold);color:var(--royal-gold);font-size:1.7rem;box-shadow:0 3px 8px #020d2399;pointer-events:none;z-index:3}
 .wheel-result.show{color:var(--royal-gold);text-shadow:0 0 16px #f4ce7855}
+/* Original kingdom atlas: readable cards, native scrolling and account-local journal. */
+.atlas-dialog{width:min(100%,460px)}
+.atlas-dialog .dialog-body{padding:12px}
+.kingdom-atlas{display:flex;flex-direction:column;gap:14px;min-width:0}
+.atlas-tabs{display:flex;gap:8px;position:sticky;top:0;z-index:2;background:var(--royal-panel);padding-block:4px}
+.atlas-tabs>.btn{flex:1;min-width:0}
+.atlas-notice{font-size:.78rem;line-height:1.7;color:var(--royal-muted);text-align:start}
+.kingdom-cards{display:grid;gap:16px}
+.kingdom-card{border:1px solid var(--royal-line);border-radius:18px;overflow:hidden;background:var(--royal-ink);padding-bottom:12px}
+.kingdom-card>.btn{margin-inline:12px}
+.kingdom-landscape{aspect-ratio:24/11;overflow:hidden;background:var(--royal-ink);width:100%}
+.kingdom-landscape svg{width:100%;height:100%;display:block}
+.kingdom-caption{display:flex;justify-content:space-between;gap:8px;padding:12px 12px 4px;align-items:start}
+.kingdom-caption h3{font-size:1.15rem;color:var(--region-accent,var(--royal-gold))}
+.kingdom-caption p{font-size:.78rem;color:var(--royal-muted)}
+.kingdom-range{font-size:.75rem;white-space:nowrap;border:1px solid var(--royal-line);border-radius:8px;padding:3px 6px}
+.kingdom-progress{display:flex;align-items:center;gap:12px;padding:4px 12px 12px;font-size:.8rem}
+.kingdom-progress progress{flex:1;width:0;accent-color:var(--region-accent)}
+.atlas-region-hero{border-radius:14px}
+.atlas-levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.atlas-level{min-width:0;min-height:58px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:14px;border:1px solid var(--royal-line);background:var(--royal-panel-raised);color:var(--royal-text);gap:2px;touch-action:manipulation}
+.atlas-level small{font-size:.62rem;color:var(--royal-gold)}
+.atlas-level.current{border:2px solid var(--royal-gold);box-shadow:0 0 12px #f4ce7822}
+.atlas-level.complete{background:#164c48}
+.atlas-level.locked{opacity:.48;cursor:default}
+.atlas-level:active:not(:disabled){transform:scale(.95)}
+.journal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.journal-stats>div{display:flex;flex-direction:column;text-align:center;padding:12px 4px;border:1px solid var(--royal-line);border-radius:14px}
+.journal-stats b{font-size:1.7rem;color:var(--royal-gold)}
+.journal-stats small{font-size:.72rem;color:var(--royal-muted)}
+.journal-achievement{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--royal-line);border-radius:14px}
+.journal-achievement>div{flex:1;min-width:0}.journal-achievement>span{font-size:2rem;color:var(--royal-muted)}
+.journal-achievement.earned>span{color:var(--royal-gold)}
+.journal-achievement p{font-size:.78rem;color:var(--royal-muted)}
+.journal-achievement progress{width:100%;accent-color:var(--royal-jade);height:6px}
+.region-motes{animation:region-shimmer 4s ease-in-out infinite alternate}
+@keyframes region-shimmer{from{opacity:.35}to{opacity:.85}}
+.home .atlas-entry{align-self:center;max-width:100%;flex-shrink:0}
+@media(max-height:650px){.home .atlas-entry{font-size:.8rem;min-height:36px;padding-block:0}}
+@media(prefers-reduced-motion:reduce){.region-motes{animation:none}.atlas-level:active:not(:disabled){transform:none}}
+.region-backdrop{position:absolute;inset:0}
+.region-backdrop svg{display:block;width:100%;height:100%;opacity:.85}
+.region-scenery .scene-shade{background:linear-gradient(#061b3b99,#061b3baa 55%,#061b3bdd)}
