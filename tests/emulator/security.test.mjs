@@ -142,7 +142,7 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
   await adminDb.doc('admins/bob_uid').set({ role: 'admin' }); // even if bob had marker, unverified context below must be denied!
 
   const ord = await orders.createGemOrder(adminDb, aliceAuth, {
-    packId: 'gems-250',
+    packId: 'gems-2500',
     phone: '+966501112233',
     requestId: 'emu_ord_1',
   });
@@ -254,7 +254,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
 
   // Gem order approval happens strictly once
   const ord = await orders.createGemOrder(adminDb, aliceAuth, {
-    packId: 'gems-100',
+    packId: 'gems-1000',
     phone: '+966501112233',
     requestId: 'emu_ord_dup_1',
   });
@@ -263,7 +263,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     decision: 'approved',
     requestId: 'emu_rev_1',
   });
-  assert.equal(rev.newGemsBalance, 150);
+  assert.equal(rev.newGemsBalance, 1050);
 
   await assert.rejects(
     orders.reviewGemOrder(adminDb, adminAuth, {

@@ -20,7 +20,15 @@ jobs:
           npm --prefix netlify-server install --no-audit --no-fund
       - run: npm test
       - name: Run Firebase Emulator security tests
-        run: npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-arab-kingdom "npm run test:emulator"
+        run: |
+          set +e
+          npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-arab-kingdom "npm run test:emulator" > emulator-test.log 2>&1
+          result=$?
+          cat emulator-test.log
+          if [ "$result" -ne 0 ]; then
+            tail -80 emulator-test.log | sed 's/^/::error::/'
+          fi
+          exit "$result"
       - name: Prepare web files
         run: |
           mkdir www
