@@ -1,3 +1,4 @@
+import {loadLocalRound,saveLocalRound} from './local-round.js';
 import {recordReplay} from '../core/replay.js';
 import {saveReplay} from './replays.js';
 import {BossGame,bossForId,bossLevel} from '../core/bosses.js';
@@ -39,12 +40,14 @@ export let current = null; // لاختبار المراحل من لوحة الم
 export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
   const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n]);
+  const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
+  const localRound=!!(test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
+  const restored=localRound?loadLocalRound(sessionOwner,n):null;
   const seed=(Date.now() % 1e9)^level.seed;
-  const game = boss?new BossGame(boss,seed):new Game(level,seed);
+  const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed));
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
-  const replayRecorder=!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
+  const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
   let replaySaved=false;
   let journalSaved=false;
   function recordOutcome(){
@@ -55,7 +58,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
     if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
   }
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false;
+  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = !!restored?.started;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
@@ -256,6 +259,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     return root.isConnected;
   }
   async function run() {
+    persistLocalRound();
     busy = true;
     for (const frame of game.takeFrames()) {
       if (!root.isConnected) return;
@@ -417,7 +421,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 'gold')]);
   }
 
-  function exit(next) { recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) { persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
 
   function pause() {
     const m = modal(t('paused'), [
@@ -496,6 +500,23 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         btn(t('giveUp'), () => exit(), 'blue'),
       ], { closable: false });
     }
+  }
+
+  let checkpointWarning=false;
+  function persistLocalRound(){
+    if(!localRound||journeyOwner()!==sessionOwner)return;
+    if(!saveLocalRound(sessionOwner,game,started)&&!checkpointWarning){checkpointWarning=true;toast(db.settings.lang==='en'?'Could not save local round.':'تعذر حفظ الجولة المحلية.');}
+  }
+  const saveWhenHidden=()=>{if(document.hidden)persistLocalRound();};
+  if(localRound){
+    document.addEventListener('visibilitychange',saveWhenHidden);
+    queueMicrotask(()=>{
+      if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
+      persistLocalRound();
+      if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
+      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound();document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);observer.disconnect();}});
+      observer.observe(root.parentNode,{childList:true});
+    });
   }
 
   const iceCount = () => game.cells.reduce((cnt, c) => cnt + (/^(ice|armored)/.test((c.over || c.block)?.type || '') ? 1 : 0), 0);

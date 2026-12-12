@@ -26,3 +26,11 @@ test('multi-cell giant restores shared damage identity', () => {
   assert.equal(result.game.cells[35].block, result.game.cells[36].block);
   assert.equal(result.game.cells[35].block, result.game.cells[43].block);
 });
+test('checkpoint supports existing full 500-level campaign and rejects out-of-range ids',()=>{
+ for(const n of [251,301,401,500]){
+  const game=new Game(generateLevel(n),987);game.swap(...game.possibleMoves()[0]);game.takeFrames();
+  const data=checkpoint(game,'local',false),restored=restoreCheckpoint(data,'local');
+  assert.ok(restored);assert.deepEqual(restored.game.cells,game.cells);assert.equal(restored.game.rng(),game.rng());
+  data.level.id=501;assert.equal(restoreCheckpoint(data,'local'),null);
+ }
+});

@@ -1,6 +1,7 @@
 // نسخة جولة محلية؛ ليست برهانًا موثوقًا لنتيجة أونلاين.
 import { BLOCKERS, SPECIALS } from './defs.js';
 import { Game } from './engine.js';
+import {TOTAL_LEVELS} from './levels.js';
 import { makeRng } from './rng.js';
 export function checkpoint(game, owner, started) {
   return JSON.parse(JSON.stringify({ version: 1, owner, started, at: Date.now(), level: game.level,
@@ -14,7 +15,7 @@ export function restoreCheckpoint(data, owner) {
     if (!Array.isArray(s?.cells) || s.cells.length !== 64 || !Array.isArray(s.goals) || !s.goals.length ||
       !['playing', 'won', 'lost'].includes(s.status) || !Number.isSafeInteger(s.moves) || s.moves < 0 || s.moves > 1000 ||
       !Number.isSafeInteger(s.nextId) || s.nextId < 1 || !Number.isSafeInteger(s.turn) || s.turn < 0 ||
-      !Number.isInteger(data.level?.id) || data.level.id < 1 || data.level.id > 250) return null;
+      !Number.isInteger(data.level?.id) || data.level.id < 1 || data.level.id > TOTAL_LEVELS) return null;
     if (s.goals.some(g => !g || typeof g.type !== 'string' || !Number.isInteger(g.left) || g.left < 0 || !Number.isInteger(g.count) || g.count < 1)) return null;
     const game = new Game(data.level, 1);
     const state = JSON.parse(JSON.stringify(s));
