@@ -3,7 +3,7 @@
 export const GAME_DEFAULTS = {
   maxLives: 5,
   lifeMinutes: 25,
-  startCoins: 2000,
+  startCoins: 500,
   startGems: 50,
   winCoins: 50,
   startBoosters: { hammer: 3, arrow: 2, cannon: 2, shuffle: 3 },

@@ -136,6 +136,9 @@ test('شراء العملات والمعززات والإطارات والعجل
   const db = createMockDb();
   const u1 = authOf('user_1');
   await economy.initPlayerProfile(db, u1, { name: 'Hero' });
+  assert.equal((await db.doc('users/user_1').get()).data().coins,500);
+  // Spending scenario starts with an explicitly funded fixture, not the welcome balance.
+  await db.doc('users/user_1').set({coins:2000},{merge:true});
 
   // Buy coin pack 0: 10 gems -> +500 coins
   const r1 = await economy.buyCoinPack(db, u1, { packIndex: 0, requestId: 'req_coin_1' });

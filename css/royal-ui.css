@@ -187,3 +187,33 @@ html[data-power=on] .estate-water i,html[data-anim=off] .estate-water i{animatio
 .companion-skill img{width:30px;height:30px;object-fit:contain;border-radius:50%}
 .relic-equipped .board{outline:2px solid var(--relic-accent);outline-offset:3px;box-shadow:0 0 13px color-mix(in srgb,var(--relic-accent) 35%,transparent)}
 @media(max-width:350px){.game-foot:has(.companion-skill){gap:3px;padding-inline:4px}.game-foot:has(.companion-skill) .boosters{gap:2px;flex:1;min-width:0}}
+/* Player identity is anchored to physical top-left, independently of RTL. */
+.home-topbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:58px 36px;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px;z-index:4}
+.home-topbar>.home-profile{grid-row:1;grid-column:1/3;justify-self:start;display:flex;align-items:center;gap:9px;background:linear-gradient(110deg,#082743e8,#193c5580,transparent);padding:3px 16px 3px 3px;border-radius:30px;max-width:100%;min-height:54px;text-align:left;border:0;box-shadow:none}
+.home-profile .avatar-wrap{width:51px;height:51px;flex:0 0 51px;border:2px solid #e7c77c;border-radius:17px;background:linear-gradient(#4d8ba6,#123450);box-shadow:0 2px 9px #00182b88,inset 0 0 0 2px #fff3;overflow:visible}
+.home-profile .avatar-img{width:100%;height:100%;object-fit:contain;border-radius:14px}
+.home-profile .avatar-frame{position:absolute;inset:-10%;width:120%;height:120%;max-width:none}
+.home-profile-copy{display:flex;flex-direction:column;gap:3px;min-width:0;color:#fff}
+.home-profile-copy strong{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
+.home-profile-copy small{color:#ffe4a0;font-size:.73rem}
+.home-topbar>.res{grid-row:2;width:100%;height:36px}
+.home-topbar>.settingsbtn{grid-row:1;grid-column:3;justify-self:end;align-self:center}
+.home-topbar>.musicbtn{display:none}
+.profile-overview{display:flex;flex-direction:column;align-items:center;gap:10px}.profile-overview .avatar-wrap{width:88px;height:88px}
+.home main>.brand{font-size:clamp(.85rem,4vw,1.3rem);color:#fff0c3;text-shadow:0 2px 6px #092a48;margin-block:0}
+.home main>.home-shortcuts{top:32px;bottom:112px;gap:8px;justify-content:flex-start}
+.home .home-shortcuts .feature-disc{width:43px;height:43px}
+.home .home-shortcuts>.feature-entry{font-size:.63rem;gap:3px}
+.home .feature-disc::after{content:'';position:absolute;inset:-70%;pointer-events:none;background:linear-gradient(115deg,transparent 43%,#fff8 50%,transparent 57%);transform:translateX(-80%) rotate(8deg);animation:medallion-glint 7s ease-in-out infinite}
+.home .feature-entry:nth-child(2n) .feature-disc::after{animation-delay:2s}
+.home .play-row>.play{position:relative;overflow:hidden;box-shadow:0 7px 0 #8b590b,0 11px 18px #00162a66;transition:transform .15s}
+.home .play-row>.play:active{transform:translateY(4px) scale(.98)}
+.home .play-row>.play::after{content:'';position:absolute;inset:-100%;pointer-events:none;background:linear-gradient(110deg,transparent 44%,#fff5 50%,transparent 56%);animation:medallion-glint 5.5s ease-in-out infinite}
+.living-king .king-character{transform-origin:50% 95%;animation:king-welcome-breathe 5s ease-in-out infinite}
+@keyframes medallion-glint{0%,65%{transform:translateX(-80%) rotate(8deg)}90%,100%{transform:translateX(80%) rotate(8deg)}}
+@keyframes king-welcome-breathe{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-3px) rotate(.6deg)}}
+.expedition-loadout{padding-top:8px}.dialog:has(.expedition-loadout){max-height:85dvh}.dialog:has(.expedition-loadout) .dialog-body{overflow-y:auto;max-height:69dvh;padding-top:18px}
+.board.input-queued{outline:2px solid #fff0a5;outline-offset:2px}
+@media(max-height:650px){.home-topbar{grid-template-rows:46px 30px;gap:3px;padding-top:calc(3px + env(safe-area-inset-top))}.home-topbar>.res{height:30px}.home-topbar>.home-profile{min-height:44px}.home-profile .avatar-wrap{width:40px;height:40px;flex-basis:40px}.home main>.home-shortcuts{top:24px;bottom:82px;gap:6px}.home .home-shortcuts .feature-disc{width:36px;height:36px}.home .home-shortcuts>.feature-entry{font-size:.58rem}}
+@media(prefers-reduced-motion:reduce){.home .feature-disc::after,.home .play-row>.play::after,.living-king .king-character{animation:none!important}}
+html[data-power=on] .home .feature-disc::after,html[data-anim=off] .home .feature-disc::after,html[data-quality=low] .home .feature-disc::after,html[data-power=on] .home .play-row>.play::after,html[data-anim=off] .home .play-row>.play::after,html[data-power=on] .king-character,html[data-anim=off] .king-character{animation:none!important}

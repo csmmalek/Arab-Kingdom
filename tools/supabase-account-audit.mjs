@@ -11,7 +11,7 @@ try {
   const errors = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://localhost:8080/index.html');
   await page.waitForSelector('.living-king');
-  await page.locator('.supabase-entry').click();
+  await page.locator('.home-profile').click();await page.getByRole('button',{name:'ملف Supabase الجديد',exact:true}).click();
   await page.waitForSelector('.supabase-account input[type=email]');
   assert.equal(await page.locator('.supabase-account input[type=password]').count(),1);
   assert.ok((await page.locator('.supabase-account').textContent()).includes('لم تُنقل بعد'));

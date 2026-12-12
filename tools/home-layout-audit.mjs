@@ -16,14 +16,17 @@ try {
     for(const lang of ['ar','en']){
       await page.evaluate(async lang=>{const {db}=await import('/js/ui/store.js');db.settings.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang;(await import('/js/ui/screens.js')).go('home');await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},lang);
       const result=await page.evaluate(()=>{
-        const selectors=['.atlas-entry','.garden-entry','.wheel-entry','.supabase-entry','.living-king','.level-banner','.play-row','.navbar'];
-        const rects=selectors.map(s=>({s,r:document.querySelector(s).getBoundingClientRect()}));
+        const selectors=['.atlas-entry','.garden-entry','.wheel-entry','.events-entry','.tasks-entry','.companions-entry','.relics-entry','.living-king','.level-banner','.play-row','.navbar'];
+        const rail=document.querySelector('.home-shortcuts').getBoundingClientRect();
+        const rects=selectors.map(s=>{const node=document.querySelector(s),r=node.getBoundingClientRect();
+          if(node.closest('.home-shortcuts'))return {s,r:{left:r.left,right:r.right,top:Math.max(r.top,rail.top),bottom:Math.max(Math.max(r.top,rail.top),Math.min(r.bottom,rail.bottom))}};
+          return {s,r};}).filter(({r})=>r.bottom>r.top);
         const overlaps=[];
         for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
           const a=rects[i],b=rects[j];if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>1&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>1)overlaps.push([a.s,b.s]);
         }
         const nav=[...document.querySelectorAll('.navbar .nav')];if(nav.length===5&&nav[2].dataset.tab!=='home')throw new Error('Home must be central');
-        const discs=[...document.querySelectorAll('.home-shortcuts .feature-disc')];if(discs.length!==4||!discs.every(n=>{const r=n.getBoundingClientRect();return Math.abs(r.width-r.height)<1&&getComputedStyle(n).borderRadius==='50%';}))throw new Error('feature circles invalid '+JSON.stringify(discs.map(n=>({r:n.getBoundingClientRect().toJSON(),radius:getComputedStyle(n).borderRadius}))));
+        const discs=[...document.querySelectorAll('.home-shortcuts .feature-disc')];if(discs.length!==7||!discs.every(n=>{const r=n.getBoundingClientRect();return Math.abs(r.width-r.height)<1&&getComputedStyle(n).borderRadius==='50%';}))throw new Error('feature circles invalid '+JSON.stringify(discs.map(n=>({r:n.getBoundingClientRect().toJSON(),radius:getComputedStyle(n).borderRadius}))));
         if(discs.some(n=>n.getBoundingClientRect().width>50))throw new Error('Side medallions must be compact');
         return {rects:rects.map(({s,r})=>({s,top:r.top,bottom:r.bottom,left:r.left,right:r.right})),overlaps,bounds:rects.every(({r})=>r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1)};
       });

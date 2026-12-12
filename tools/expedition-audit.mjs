@@ -17,10 +17,11 @@ try {
   for(const task of GARDEN_TASKS)g=buildGarden(g,task.id).state;
   saveJournalSelection(owner,j);localStorage.setItem(`arab-kingdom-garden-v1:${owner}`,JSON.stringify(g));
  });
- await page.locator('.atlas-entry').click();await page.getByRole('button',{name:'المرافقون والتحف',exact:true}).click();
- assert.equal(await page.locator('.expedition-card').count(),6);
- await page.locator('.expedition-card').nth(1).getByRole('button').click();await page.locator('.expedition-card').nth(5).getByRole('button').click();
- assert.equal(await page.locator('.expedition-card.equipped').count(),2);
+ await page.locator('.companions-entry').click();
+ assert.equal(await page.locator('.expedition-card').count(),3);
+ await page.locator('.expedition-card').nth(1).getByRole('button').click();assert.equal(await page.locator('.expedition-card.equipped').count(),1);
+ await page.locator('.overlay .close').click();await page.locator('.relics-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.expedition-card').nth(2).getByRole('button').click();
+ assert.equal(await page.locator('.expedition-card.equipped').count(),1);
  await page.screenshot({path:'.arena/expedition-loadout.png'});
  await page.locator('.overlay .close').click();
  const enter=async()=>{await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();await page.waitForSelector('.companion-skill');};

@@ -1,3 +1,4 @@
+import {openExpedition} from './expedition.js';
 import {openSyncStatus} from './sync-status.js';
 import {openDailyJourney} from './daily-journey.js';
 import {openSupabaseAccount} from './supabase-account.js';
@@ -108,10 +109,15 @@ function topbar() {
   const p = me();
   const signed = isFbSignedIn();
   const timer = signed ? refreshLives(p) : null;
-  const livesText = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
-  return el('header', { class: 'topbar', dir: 'ltr' },
+  const livesText = signed ? (p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)) : `${p.lives>=CONFIG.maxLives?CONFIG.maxLives:p.lives}${p.lives>=CONFIG.maxLives?' MAX':''}`;
+  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(p.stars)} · ${signed?(db.settings.lang==='en'?'Cloud':'سحابي'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>modal(db.settings.lang==='en'?'Player profile':'ملف اللاعب',[
+    el('div',{class:'profile-overview'},avatar(p,'profile-large'),el('h3',{},p.name||'Player'),el('p',{},`★ ${num(p.stars)}`)),
+    btn(db.settings.lang==='en'?'Current account':'الحساب الحالي',()=>{closeAll();openAccount();},'gold'),
+    btn(db.settings.lang==='en'?'New Supabase profile':'ملف Supabase الجديد',()=>{closeAll();openSupabaseAccount();},'blue')
+  ]),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
+  return el('header', { class: `topbar${tab==='home'?' home-topbar':''}`, dir: 'ltr' },tab==='home'?profile:null,
     resource('bar_heart', livesText, 'lives', () => go('shop')),
-    resource('bar_coin', num(signed ? p.coins : 0), 'coins', () => { shopTab = 'coins'; go('shop'); }),
+    resource('bar_coin', num(p.coins), 'coins', () => { shopTab = 'coins'; go('shop'); }),
     resource('bar_gem', num(signed ? (p.gems ?? 0) : 0), 'gems', () => { shopTab = 'gems'; go('shop'); }),
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
@@ -135,7 +141,7 @@ setInterval(() => {
     const signed = isFbSignedIn();
     const p = me();
     const timer = signed ? refreshLives(p) : null;
-    n.textContent = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
+    n.textContent = p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
   }
 }, 1000);
 
@@ -242,7 +248,10 @@ function home() {
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
       featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS}),
-      featureEntry({label:db.settings.lang==='en'?'Profile':'الملف الشخصي',art:'ui_icons/crown_s',onOpen:openSupabaseAccount,className:'supabase-entry'})),
+      featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Relics':'التحف',art:'ui_icons/crown_s',onOpen:()=>openExpedition('relics'),className:'relics-entry'})),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       null),

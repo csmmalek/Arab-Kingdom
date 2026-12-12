@@ -240,7 +240,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     { nowMs: t0 + 10_000 },
   );
   assert.equal(res.wallet.level, 2);
-  assert.equal(res.wallet.coins, 2000 + 50 + 40);
+  assert.equal(res.wallet.coins, 500 + 50 + 40);
 
   // Replay with a brand-new requestId MUST fail
   await assert.rejects(

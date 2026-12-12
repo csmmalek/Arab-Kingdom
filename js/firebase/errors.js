@@ -31,9 +31,9 @@ export function buildFirestoreErrorInfo(error, operationType, path, auth) {
 }
 
 export function handleFirestoreError(error, operationType, path, auth) {
-  const errInfo = buildFirestoreErrorInfo(error, operationType, path, auth);
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const original=String(error?.code||'').replace(/^firestore\//,'');
+  const code=original==='permission-denied'||/insufficient permissions|permission.denied/i.test(error?.message||'')?'permission-denied':original==='unavailable'?'unavailable':'unknown';
+  throw Object.assign(new Error(code==='permission-denied'?'Permission denied':'Cloud request failed'),{code:`firestore/${code}`});
 }
 
 export function friendlyFirebaseError(err, lang = 'ar') {

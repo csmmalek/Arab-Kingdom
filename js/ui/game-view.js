@@ -1,3 +1,4 @@
+import {createInputBuffer} from '../core/input-buffer.js';
 import {localExpedition} from './expedition.js';
 import {bestMove} from '../core/ally.js';
 import {loadLocalRound,saveLocalRound} from './local-round.js';
@@ -60,6 +61,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
     if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
   }
+  const inputBuffer=createInputBuffer();let renderedCells=[];
   let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = !!restored?.started;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
@@ -105,6 +107,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     goalBox.replaceChildren(...goals.map((g) => el('div', { class: 'goal' }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
   }
   function render(frame) {
+    renderedCells=frame.cells;
     movesNum.textContent = frame.moves;
     guardian?.update(frame.cells,frame.boss);
     renderGoals(frame.goals);
@@ -116,7 +119,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       let node = pieceNodes.get(piece.id);
       const look = `${piece.color}|${piece.special}|${piece.key}`;
       if (!node) {
-        node = el('div', { class: 'cell piece' });
+        node = el('div', { class: 'cell piece','data-piece-id':String(piece.id) });
         pos(node, frame.kind === 'fall' ? (i % N) - N : i);
         pieces.append(node);
         pieceNodes.set(piece.id, node);
@@ -186,7 +189,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function particles(i) {
-    for (let k = 0; k < 6; k++) {
+    if(!animOn()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const count=Math.min(maxParticles(),48-fxl.childElementCount);
+    for (let k = 0; k < count; k++) {
       const dot = el('i', { class: `shard ${k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
       fxl.append(dot);
       const a = (k / 6) * 6.28 + Math.random();
@@ -216,6 +221,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed = reduced ? .12 : 1;
+    if(heroClear&&!reduced&&animOn()&&db.settings.quality!=='low'){
+      board.animate([{boxShadow:'inset 0 0 0 #ffe7a100'},{boxShadow:'inset 0 0 22px #ffe7a166',offset:.4},{boxShadow:'inset 0 0 0 #ffe7a100'}],{duration:460});
+    }
     for (const { fx, start, carry } of plan.scheduled) later(() => effects([carry ? {...fx, carry} : fx]), start * speed);
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
     let last = plan.duration;
@@ -285,7 +293,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     busy = false;
     drawBoosters();
     armHint();
-    if (game.status !== 'playing') end();
+    if (game.status !== 'playing'){inputBuffer.clear();board.classList.remove('input-queued');end();}
+    else if(inputBuffer.pending){const move=inputBuffer.take(game.cells);board.classList.remove('input-queued');if(move)trySwap(...move);}
   }
   function armHint() {
     clearTimeout(hintTimer);
@@ -341,6 +350,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function trySwap(a, b) {
+    if(busy){
+      if(inputBuffer.queue(renderedCells[a]?.piece?.id,renderedCells[b]?.piece?.id)){board.classList.add('input-queued');hint.textContent=db.settings.lang==='en'?'Next move queued':'تم حفظ الحركة التالية';sound.vibrate();}
+      return;
+    }
+    hint.textContent='';
     select(null);
     if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
     else if (a !== b) {
@@ -358,8 +372,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   let down = null;
   board.addEventListener('pointerdown', (e) => {
     const i = cellAt(e);
-    if (busy || i === null || game.status !== 'playing') return;
+    if (i === null || game.status !== 'playing') return;
     if (tool) {
+      if(busy)return;
       if (game.booster(tool, i)) { spend(tool); run(); }
       tool = null; hint.textContent = ''; drawBoosters();
       return;
@@ -368,7 +383,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     board.setPointerCapture(e.pointerId);
   });
   board.addEventListener('pointermove', (e) => {
-    if (!down || busy) return;
+    if (!down) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N / 3) return;
     const horizontal = Math.abs(dx) > Math.abs(dy), a = down.i;
@@ -377,9 +392,10 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if (r >= 0 && r < N && c >= 0 && c < N) trySwap(a, r * N + c);
   });
   board.addEventListener('pointerup', () => {
-    if (!down || busy) return;
+    if (!down) return;
     const { i } = down;
     down = null;
+    if(busy){if(renderedCells[i]?.piece?.special)trySwap(i,i);return;}
     const piece = game.cells[i].piece;
     if (selected !== null && selected !== i && game.adjacent(selected, i)) trySwap(selected, i);
     else if (piece?.special && selected === i) trySwap(i, i);
@@ -437,7 +453,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 'gold')]);
   }
 
-  function exit(next) { persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  board.addEventListener('pointercancel',()=>{down=null;});
+  function exit(next) { inputBuffer.clear();persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
 
   function pause() {
     const m = modal(t('paused'), [

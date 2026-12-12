@@ -22,7 +22,7 @@ export function openKingdoms(onPlay,onBoss){
   if(n>campaignFrontier(wins()))return toast(txt('أكمل المرحلة السابقة أولًا','Complete the previous level first'));
   m.close();onPlay(n);
  }
- function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'),btn(txt('المرافقون والتحف','Companions and relics'),()=>{if(valid()){m.close();openExpedition();}},'blue small'));}
+ function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'),btn(txt('المرافقون','Companions'),()=>{if(valid()){m.close();openExpedition('companions');}},'blue small'),btn(txt('التحف','Relics'),()=>{if(valid()){m.close();openExpedition('relics');}},'blue small'));}
  function guardianCard(k,frontier){
   const boss=BOSSES.find(b=>b.region===k.id),unlocked=frontier>boss.level,done=loadBossRecord(owner).defeated.includes(boss.id);
   const art=el('div',{class:'guardian-card-art'});art.innerHTML=guardianArt(boss);

@@ -14,11 +14,11 @@ const emptyPlayer = (name = 'Player', extra = {}) => ({
   uid: '',
   name,
   email: '',
-  coins: 0,
+  coins: CONFIG.startCoins,
   gems: 0,
   stars: 0,
   level: 1,
-  lives: 0,
+  lives: CONFIG.maxLives,
   lifeAt: 0,
   boosters: { hammer: 0, arrow: 0, cannon: 0, shuffle: 0 },
   frames: [],
@@ -77,6 +77,7 @@ export function migrate(d) {
   }
   for (const p of d.players) {
     p.uid ??= '';
+    if(!p.uid&&!p.localWelcomeV1){p.coins=CONFIG.startCoins;p.lives=CONFIG.maxLives;p.localWelcomeV1=true;}
     p.gems ??= 0;
     p.coins ??= 0;
     p.lives ??= 0;
