@@ -1,10 +1,11 @@
+import {openSupabaseShop} from './supabase-shop.js';
 import {getSupabase,initializeSupabaseProfile,supabaseMessage} from '../supabase/client.js';
 import {el,btn,modal} from './dom.js';
 import {db} from './store.js';
 export function openSupabaseAccount(){
  const en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar,body=el('div',{class:'supabase-account'});
  const m=modal(txt('حساب المملكة الجديد','New kingdom account'),body);let busy=false,closed=false,epoch=0;
- const notice=()=>el('p',{class:'note'},txt('Supabase · ربط الحسابات قيد النقل. هذا الحساب مستقل عن Firebase القديم. المشتريات والدردشة ورفع التقدم لم تُنقل بعد؛ لا توجد مزامنة تلقائية حاليًا.','Supabase · account migration in progress. Separate from old Firebase accounts. Purchases, chat and progress upload are not migrated; no automatic synchronization yet.'));
+ const notice=()=>el('p',{class:'note'},txt('Supabase · ربط الحسابات قيد النقل. هذا الحساب مستقل عن Firebase القديم. متجر العملة الجديد متاح؛ الدردشة ورفع التقدم لم تُنقل بعد، ولا توجد مزامنة تلقائية حاليًا.','Supabase · account migration in progress. Separate from old Firebase accounts. The new currency shop is available; chat and progress upload are not migrated. No automatic synchronization yet.'));
  const errorBox=()=>el('p',{class:'note',role:'status','aria-live':'polite'});
  const field=(label,type='text')=>el('input',{class:'field',type,placeholder:label,'aria-label':label,dir:type==='email'||type==='password'?'ltr':undefined,autocomplete:type==='password'?'current-password':type==='email'?'email':'nickname'});
  async function action(fn,status){
@@ -37,7 +38,7 @@ export function openSupabaseAccount(){
   if(closed||ticket!==epoch||!m.root.isConnected)return;
   const name=field(txt('اسم اللاعب','Player name')),status=errorBox();name.value=profile.name;name.maxLength=24;
   body.replaceChildren(notice(),el('h3',{},profile.name),el('p',{dir:'ltr'},data.session.user.email||''),
-   el('p',{class:'note'},txt(`رصيد الحساب الجديد على السيرفر: ${profile.coins} عملة · ${profile.gems} جوهرة. الإنفاق غير مفعّل بعد.`,`New account server balance: ${profile.coins} coins · ${profile.gems} gems. Spending is not enabled yet.`)),name,
+   el('p',{class:'note'},txt(`رصيد الحساب الجديد على السيرفر: ${profile.coins} عملة · ${profile.gems} جوهرة.`,`New account server balance: ${profile.coins} coins · ${profile.gems} gems.`)),btn(txt('متجر الحساب الجديد','New account shop'),()=>{m.close();openSupabaseShop(profile.uid);},'gold',{'data-supabase-shop':'true'}),name,
    btn(txt('حفظ الاسم','Save name'),()=>action(async()=>{
     if(!name.value.trim())return;const {error}=await c.rpc('ak_update_cosmetics',{p_name:name.value.replace(/[<>\p{Cc}]/gu,'').trim().slice(0,24),p_avatar:profile.avatar});if(error)throw error;await draw();
    },status),'gold'),

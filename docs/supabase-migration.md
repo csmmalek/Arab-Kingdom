@@ -31,3 +31,19 @@
 5. Test two real accounts, privacy, concurrent/idempotent economy operations and real Android connectivity. Then switch the main provider deliberately and build/sign a new APK.
 
 No new APK built in this slice. No claim of complete migration or working cloud synchronization.
+
+## Second deployed slice — atomic commerce
+- Applied `002_commerce.sql` as `arab_kingdom_atomic_commerce` on the same new project. Adds owner-only inventory/receipts, authenticated-read-only catalog, and authenticated `ak_shop_state` / `ak_purchase` SQL RPCs.
+- 13 server-priced items: all six existing coin conversions, four tools, three existing fixed-reward chests. Seed data generated from the existing commerce/pricing definitions and checked by tests. No cash top-up, order delivery or paid-gem approval feature added.
+- Purchase transaction locks the owner's wallet, checks a (uid, UUID request ID) receipt before applying new changes, rejects the same ID for a different item, checks server costs/funds and enforces 500 ms successful-purchase spacing. Wallet, inventory and receipt writes are atomic. Replay returns the original receipt but never an old wallet snapshot to overwrite newer balances.
+- New-account panel now links to its own Supabase shop. It does not replace the Firebase store. Balances/inventory/catalog are read from the real SDK/RPCs. Spending requires confirmation. A pending operation blocks new purchases and offers reconfirmation using the SAME persisted ID. No optimistic rewards or balance mutation.
+- Intent is written before sending the purchase; unknown/transport outcomes remain pending across reload. Definitive SQL rejection clears it. Storage failure prevents sending a new operation. Account changes close the shop and prevent cross-account response rendering. There is deliberately no automatic background purchase replay.
+- Clients cannot change catalog prices. Future catalog repricing must account for consent on outstanding intents (prefer versioned item IDs/quote checking before any price updates).
+- Tools are saved on the server but consumption in production Supabase gameplay has NOT been linked yet. The shop explicitly discloses this. Local campaign progress upload, wheel/social/clan migration remain outstanding.
+
+### Commerce verification
+- Real Postgres role/RLS/RPC tests in `supabase/commerce-security-check.sql` passed: exchange, tool purchase, duplicate retry, same-ID/different-item rejection, insufficient-funds rollback, rate limit, owner isolation, direct inventory write/forged receipt denial and anonymous access denial. A separate real-database chest transaction verified reward application exactly once.
+- Both tests used synthetic fixture identities inside transactions that were rolled back. Post-test query returned 13 catalog items, zero permanent profiles, zero permanent receipts, and RLS enabled on all five tables. No fabricated players retained.
+- 149 unit tests pass. Client service tests use isolated mocks to exercise request persistence across reload, pending conflicts, storage failure, invalid acknowledgements, changed accounts and in-flight deduplication; those mocks are not an application backend mode.
+- Browser account form/SDK, circular home layout, old Firebase lobby/production board, and kingdom atlas regressions pass. Direct browser data-plane probe is still unreachable from this sandbox; no successful real email login or browser/phone purchase is claimed. Parallel-connection load/concurrency testing is not performed (transactional row-lock design is present).
+- No new APK built for this slice; existing APKs do not contain this Supabase shop.
