@@ -224,7 +224,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     /Cannot skip locked levels/,
   );
 
-  const sess = await economy.startLevelSession(adminDb, aliceAuth, { level: 1 }, { nowMs: t0 });
+  const sess = await economy.startLevelSession(adminDb, aliceAuth, { level: 1 }, { nowMs: t0 + 1000 });
   const bobDb = testEnv.authenticatedContext('bob_uid', { email_verified: true }).firestore();
 
   // Bob cannot read or mutate Alice's server level_session via Firestore rules
