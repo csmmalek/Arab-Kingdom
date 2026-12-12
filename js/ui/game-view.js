@@ -1,3 +1,4 @@
+import {awardGardenWin} from './garden.js';
 import { boosterFX } from './booster-fx.js';
 import { planEffects, FX_TIME } from './fx-timeline.js';
 import { PIECE_TIME, travelFrames } from './piece-motion.js';
@@ -29,7 +30,7 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], free = false }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false }) {
   const level = generateLevel(n, db.overrides.levels?.[n]);
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
   if (startPieces.length) game.addSpecials(startPieces);
@@ -46,7 +47,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const boosters = el('div', { class: 'boosters' });
   const root = el('section', { class: 'screen game' }, scenery(),
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
+      el('div', { class: 'level-tag' }, `${gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     el('div', { class: 'board-wrap' }, board), hint,
@@ -407,10 +408,13 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if (game.status === 'won') {
       finished = true;
       sound.play('win');
+      const localGardenWin=gardenPractice&&test;
+      if(localGardenWin&&!awardGardenWin(n))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
       let eventPts = 0;
       if (!test) {
+        if(!awardGardenWin(n))toast(db.settings.lang==='en'?'Building star could not be saved':'تعذر حفظ نجمة البناء');
         db.rescue = { level: n, count: 0 };
         if (n >= TOTAL_LEVELS) db.finishedAll = true;
         save();
@@ -427,7 +431,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
-      modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, `🪙 +${coins}`),
+      modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, localGardenWin?(db.settings.lang==='en'?'★ Garden star — first win per level':'★ نجمة حديقة — لأول فوز بالمرحلة فقط'):`🪙 +${coins}`),
         eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
         n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });

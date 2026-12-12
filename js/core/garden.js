@@ -1,0 +1,30 @@
+// Original local restoration progression. Never reads or mutates Firebase currency.
+export const GARDEN_TASKS=[
+ {id:'clear',ar:'تنظيف الحديقة من الثلج والحطام',en:'Clear snow and debris',cost:1},
+ {id:'path',ar:'ترميم الممر الحجري',en:'Restore the stone path',cost:1},
+ {id:'trees',ar:'زراعة الأشجار الملكية',en:'Plant royal trees',cost:2},
+ {id:'fountain',ar:'إصلاح النافورة وتشغيل المياه',en:'Repair the fountain',cost:2},
+ {id:'flowers',ar:'زراعة الأزهار وإضاءة الفوانيس',en:'Plant flowers and light lanterns',cost:2},
+ {id:'gate',ar:'ترميم بوابة القصر',en:'Restore the palace gate',cost:3},
+];
+export const freshGarden=()=>({version:1,stars:0,completed:[],wonLevels:[]});
+export function readGarden(raw){
+ if(!raw||raw.version!==1||!Number.isSafeInteger(raw.stars)||raw.stars<0||!Array.isArray(raw.completed)||!Array.isArray(raw.wonLevels))return freshGarden();
+ const prefix=[];for(const task of GARDEN_TASKS){if(raw.completed[prefix.length]!==task.id)break;prefix.push(task.id);}
+ const wonLevels=[...new Set(raw.wonLevels.filter(n=>Number.isInteger(n)&&n>=1&&n<=500))];
+ const spent=GARDEN_TASKS.slice(0,prefix.length).reduce((s,t)=>s+t.cost,0);
+ // Reject inconsistent currency rather than granting stars during recovery.
+ if(spent+raw.stars!==wonLevels.length)return freshGarden();
+ return {version:1,stars:raw.stars,completed:prefix,wonLevels};
+}
+export function gardenWin(state,level){
+ const s=readGarden(state);
+ if(!Number.isInteger(level)||level<1||level>500||s.wonLevels.includes(level))return s;
+ return {...s,stars:s.stars+1,wonLevels:[...s.wonLevels,level]};
+}
+export function buildGarden(state,taskId){
+ const s=readGarden(state),task=GARDEN_TASKS[s.completed.length];
+ if(!task||task.id!==taskId)return {status:'order',state:s};
+ if(s.stars<task.cost)return {status:'funds',state:s};
+ return {status:'ok',state:{...s,stars:s.stars-task.cost,completed:[...s.completed,task.id]}};
+}

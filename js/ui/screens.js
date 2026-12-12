@@ -1,3 +1,4 @@
+import {openGarden,loadLocalGarden} from './garden.js';
 import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../firebase/clans.js';
 import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
 import {transferClanLeadership} from '../firebase/clans.js';
@@ -209,6 +210,13 @@ export function play(n, opts = {}) {
   stage().replaceChildren(startLevel(n, { ...opts, onExit: (next) => (next ? play(next, opts) : go('home')) }));
 }
 
+function playGardenLocal(level){
+ const progress=loadLocalGarden();
+ const next=Array.from({length:500},(_,i)=>i+1).find(n=>!progress.wonLevels.includes(n))||500;
+ const n=level||next;
+ closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onExit:target=>target?playGardenLocal(target):go('home')}));
+}
+
 function home() {
   const p = me();
   const fb = getFirebaseState();
@@ -219,6 +227,7 @@ function home() {
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
+    btn(db.settings.lang==='en'?'🌿 Restore the garden':'🌿 ترميم الحديقة',()=>openGarden(()=>playGardenLocal()),'blue garden-entry'),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
