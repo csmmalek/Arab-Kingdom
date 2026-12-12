@@ -36,8 +36,12 @@ jobs:
           cp firebase-applet-config.json icy_castle_snowstorm.mp4 Winter_season.mp3 www/
       - name: Create Android project
         run: |
-          npm install --no-save @capacitor/core@9.1.1 @capacitor/cli@9.1.1 @capacitor/android@9.1.1
+          npm install --no-save @capacitor/core@9.1.1 @capacitor/cli@9.1.1 @capacitor/android@9.1.1 @capgo/capacitor-social-login@9.0.2
           npx cap add android
+          npx cap sync android
+          # Fail instead of publishing another APK without its Google native bridge.
+          grep -q capgo-capacitor-social-login android/capacitor.settings.gradle
+          grep -q SocialLoginPlugin android/app/src/main/assets/capacitor.plugins.json
           # أيقونة اللعبة والوضع الطولي
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r android-res/. android/app/src/main/res/

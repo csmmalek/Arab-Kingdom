@@ -149,7 +149,8 @@ export function openAccount() {
       tabs,
       form,
       el('div', { class: 'row wrap' },
-        btn(`🔵 ${t('googleSignIn')}`, async () => {
+        btn(`🔵 ${t('googleSignIn')}`, async (event) => {
+          const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
           err.textContent = '';
           try {
             await signInWithGoogle();
@@ -157,7 +158,7 @@ export function openAccount() {
             closeAll();
           } catch (e) {
             err.textContent = friendlyFirebaseError(e, lang());
-          }
+          } finally { if(button.isConnected)button.disabled=false; }
         }, 'blue small'),
         btn(`👤 ${t('guestSignIn')}`, async () => {
           err.textContent = '';
@@ -222,7 +223,8 @@ export function openAccount() {
               err.textContent = friendlyFirebaseError(e, lang());
             }
           }, 'gold small'),
-          btn(t('linkGoogle'), async () => {
+          btn(t('linkGoogle'), async (event) => {
+            const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
             err.textContent = '';
             try {
               await linkGuestWithGoogle();
@@ -230,7 +232,7 @@ export function openAccount() {
               draw();
             } catch (e) {
               err.textContent = friendlyFirebaseError(e, lang());
-            }
+            } finally { if(button.isConnected)button.disabled=false; }
           }, 'blue small')),
       );
     }

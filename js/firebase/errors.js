@@ -75,6 +75,10 @@ export function friendlyFirebaseError(err, lang = 'ar') {
   if (raw.includes('Not enough coins')) {
     return ar ? 'العملات لا تكفي' : 'Not enough coins';
   }
+  if(raw.includes('google-android-config'))return ar?'إعداد Google لهذا التطبيق غير مكتمل: يجب تسجيل اسم الحزمة وبصمة توقيع APK في Google Cloud. لا تحذف حسابك أو بياناتك.':'Google Android setup is incomplete: register this APK package and signing SHA-1 in Google Cloud. Do not delete your account or data.';
+  if(raw.includes('google-client-config-missing'))return ar?'معرّف Google Web OAuth غير مضبوط في إعدادات اللعبة.':'Google Web OAuth client ID is missing from game configuration.';
+  if(raw.includes('google-in-progress'))return ar?'نافذة تسجيل Google مفتوحة؛ أكملها أولًا.':'Google sign-in is already open; complete it first.';
+  if(raw.includes('google-id-token-missing')||raw.includes('google-native-failed'))return ar?'لم يكتمل تسجيل Google الأصلي. تأكد من وجود حساب Google على الهاتف وتحديث خدمات Google Play، ثم أعد المحاولة.':'Native Google sign-in did not complete. Check that the device has a Google account and current Google Play services, then retry.';
   if (raw.includes('capacitor-google-native-plugin-required')) {
     return ar
       ? 'تسجيل Google داخل تطبيق Android يتطلب تفعيل إضافة Capacitor Native وSHA-1؛ استخدم البريد أو حساب الضيف حالياً'
