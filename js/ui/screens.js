@@ -1,3 +1,4 @@
+import {openSyncStatus} from './sync-status.js';
 import {openDailyJourney} from './daily-journey.js';
 import {openSupabaseAccount} from './supabase-account.js';
 import {featureEntry} from './feature-entry.js';
@@ -268,6 +269,7 @@ function home() {
         modal(t('gift'), [
           img('ui_icons/gift', 'hero'),
           claimedToday ? el('p', {}, t('claimed')) : claimBtn,
+          btn(db.settings.lang==='en'?'Synchronization status':'حالة المزامنة',openSyncStatus,'blue small'),
         ]);
       }, 'round', { 'aria-label': t('gift') }),
       btn(el('b', {}, t('start')), () => play(p.level), 'big play'),

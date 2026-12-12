@@ -39,6 +39,10 @@ export function handleFirestoreError(error, operationType, path, auth) {
 export function friendlyFirebaseError(err, lang = 'ar') {
   const raw = String(err?.code || err?.message || err || '');
   const ar = lang !== 'en';
+  if(raw.includes('outbox/pending'))return ar?'حُفظ الطلب على الجهاز بانتظار تأكيد السيرفر. ستتم إعادة المحاولة تلقائيًا عند توفر الاتصال؛ الرصيد لم يُضف بعد.':'Request saved on this device awaiting server confirmation. It will retry automatically when connected; no balance has been granted yet.';
+  if(raw.includes('outbox/already-confirmed'))return ar?'أكد السيرفر هذا الطلب سابقًا؛ حدّث الحساب لعرض الرصيد.':'Server already confirmed this request; refresh your account balance.';
+  if(raw.includes('outbox/rejected'))return ar?'لم يقبل السيرفر الطلب أو انتهت صلاحيته. بقي التقدم المحلي محفوظًا، ولم تُضف مكافأة سحابية.':'Server rejected the request or it expired. Local progress remains saved; no cloud reward was granted.';
+  if(raw.startsWith('outbox/'))return ar?'تعذر حفظ أو إرسال الطلب بأمان. تحقق من الحساب ومساحة الجهاز؛ لا تمسح بيانات التطبيق.':'Could not safely save or send the request. Check the account and device storage; do not clear app data.';
   if (raw.includes('permission-denied') || raw.includes('PERMISSION_DENIED')) {
     return ar ? 'لا تملك صلاحية تنفيذ هذه العملية' : 'Permission denied';
   }

@@ -1,3 +1,4 @@
+import {mountOutbox} from './firebase/outbox.js';
 import { mountViewport } from './ui/viewport.js';
 import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
@@ -52,6 +53,7 @@ const ban = activeBan();
 if (ban) renderBanned(ban);
 else { go('home');  }
 
+mountOutbox();
 initBackendUi();
 document.addEventListener('firebase:profile', refreshLobbyIfVisible);
 document.addEventListener('firebase:auth', refreshLobbyIfVisible);
