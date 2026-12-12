@@ -448,7 +448,7 @@ function shop() {
         card('ui_icons/gift', t('bundle'), bundle, () => buyBooster({ boosterKey: 'bundle', bundle: true })),
         ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) =>
           card(`boosters/${k}`, `${t(k)} (${p.boosters[k] || 0})`, pr[k], () => buyBooster({ boosterKey: k }))),
-        card('ui_icons/shield', t('lives'), pr.lives, () => buyBooster({ boosterKey: 'lives' })),
+        card('ui_icons/life-heart.svg', t('lives'), pr.lives, () => buyBooster({ boosterKey: 'lives' })),
       ];
     },
     chests: () => [

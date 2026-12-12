@@ -1,0 +1,16 @@
+/* Component overrides, intentionally independent of board geometry and physics. */
+.lobby .brand{color:var(--royal-gold);letter-spacing:.035em;text-shadow:0 2px 3px #020d23cc;font-size:clamp(1.35rem,5.5vw,1.9rem)}
+.lobby .note,.dialog .note{color:var(--royal-muted);line-height:1.7}
+.dialog{background:var(--royal-panel);border:1px solid var(--royal-line);border-radius:var(--radius-panel);box-shadow:var(--shadow-panel),var(--shadow-inset)}
+.dialog-title{color:var(--royal-gold);padding-inline:36px;text-wrap:balance}
+.dialog .field{background:var(--royal-ink);border:1px solid var(--royal-line);border-radius:var(--radius-control);padding:10px 12px}
+.btn{transition:transform var(--time-press) var(--ease-press),filter var(--time-press);touch-action:manipulation}
+.btn:active:not(:disabled){transform:translateY(2px) scale(.97)}
+.btn:disabled{cursor:default;filter:saturate(.45);opacity:.65}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--royal-focus);outline-offset:3px}
+.lobby .card,.lobby .row{border-color:var(--royal-line);border-radius:var(--radius-control)}
+.home .garden-entry{max-width:100%;flex-shrink:0;align-self:center}
+.home main{min-height:0;isolation:isolate}
+.home .play-row{flex-shrink:0;gap:var(--space-2)}
+@media(max-height:650px){.home .garden-entry{font-size:.8rem;min-height:36px;padding-block:0}.home main{gap:4px}.home .brand{font-size:1.25rem}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:active:not(:disabled){transform:none}}

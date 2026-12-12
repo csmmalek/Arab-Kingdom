@@ -11,7 +11,7 @@ import { friendlyFirebaseError } from '../firebase/errors.js';
 import { openAccount } from './account.js';
 
 const COLORS = ['#0E4E86', '#38BDF8', '#134074', '#7DD3FC', '#0B2545', '#2E9BDA', '#0E3E6E', '#5FC8F5'];
-const ICON = { coins: 'rewards/coin.svg', gems: 'rewards/gems.svg', lives: 'hud_elements/bar_heart', booster: 'boosters/hammer' };
+const ICON = { coins: 'rewards/coin.svg', gems: 'rewards/gems.svg', lives: 'ui_icons/life-heart.svg', booster: 'boosters/hammer' };
 const iconPath = (p) => (p.type === 'booster' ? `boosters/${p.booster}` : ICON[p.type]);
 const prizeName = (p) => (p.type === 'coins' ? `${p.amount} ${t('coins')}`
   : p.type === 'gems' ? `${p.amount} ${t('gems')}`
