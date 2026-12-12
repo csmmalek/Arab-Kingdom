@@ -165,3 +165,14 @@ html[data-power=on] .estate-water i,html[data-anim=off] .estate-water i{animatio
 .profile-portrait{width:76px;height:76px;object-fit:contain;border:2px solid #e3c785;border-radius:50%;background:#102d48;padding:4px}
 .player-public-id{font-variant-numeric:tabular-nums;letter-spacing:.15em;padding:5px 18px;border:1px solid #b69a60;border-radius:22px;color:#d8f1ff}
 .profile-name-controls{display:flex;flex-direction:column;gap:10px}
+.replay-library{display:flex;flex-direction:column;gap:12px;min-width:0}
+.replay-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;gap:2px;background:#071f36;padding:4px;border:1px solid #dfc791;border-radius:10px}
+.replay-cell{position:relative;min-width:0;aspect-ratio:1;background:#28567788;border-radius:4px;overflow:hidden;display:grid;place-items:center}
+.replay-cell img{width:90%;height:90%;object-fit:contain}
+.replay-cell.replay-void{background:transparent}
+.replay-obstacle{position:absolute;inset:auto 0 0;font:7px/1.2 sans-serif;background:#07192de8;color:#fff;text-align:center;overflow-wrap:anywhere}
+.replay-key{position:absolute;inset:0 auto auto 0;font-size:10px}
+.replay-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.daily-journey{display:flex;flex-direction:column;gap:12px}
+.journey-titles{display:flex;flex-wrap:wrap;gap:8px}
+.journey-title{border:1px solid #dbbf7b;border-radius:22px;padding:7px 12px;background:linear-gradient(125deg,#214c68,#102538);color:#ffe5a2;font-size:.8rem}

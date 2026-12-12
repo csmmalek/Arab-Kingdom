@@ -1,3 +1,4 @@
+import {openDailyJourney} from './daily-journey.js';
 import {openSupabaseAccount} from './supabase-account.js';
 import {featureEntry} from './feature-entry.js';
 import {bossForId} from '../core/bosses.js';
@@ -270,7 +271,7 @@ function home() {
         ]);
       }, 'round', { 'aria-label': t('gift') }),
       btn(el('b', {}, t('start')), () => play(p.level), 'big play'),
-      btn(img('ui_icons/trophy', '', t('quests')), () => modal(t('quests'), [[10, 25, 50, 100, 250, 500].map((g) => el('div', { class: 'row' }, el('span', {}, `${t('level')} ${g}`), el('b', {}, p.level > g || (g === 500 && p.level === 500) ? '✓' : `${Math.min(p.level, g)}/${g}`)))]), 'round', { 'aria-label': t('quests') })),
+      btn(img('ui_icons/trophy', '', t('quests')), openDailyJourney, 'round', { 'aria-label': t('quests') })),
   ];
 }
 

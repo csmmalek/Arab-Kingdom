@@ -1,3 +1,4 @@
+import {openReplays} from './replays.js';
 import {BOSSES} from '../core/bosses.js';
 import {loadBossRecord,guardianArt} from './bosses.js';
 import {KINGDOMS,kingdomProgress,campaignFrontier} from '../core/kingdoms.js';
@@ -58,6 +59,7 @@ export function openKingdoms(onPlay,onBoss){
   body.replaceChildren(header(),el('h3',{},txt('سجل الرحلة المحلية','Local journey journal')),
    el('p',{class:'atlas-notice'},txt('إحصاءات على هذا الجهاز منذ إضافة السجل، وليست رصيدًا أو إنجازات سحابية. لا تشمل الجولات القديمة التي لم تُسجّل.','Device-only statistics since the journal was added, not cloud currency or achievements. Earlier unrecorded rounds are not included.')),
    el('div',{class:'journal-stats'},...[[txt('جولات مكتملة','Rounds completed'),summary.attempts],[txt('انتصارات','Victories'),summary.wins],[txt('مراحل متقنة','Mastered levels'),summary.mastered]].map(([label,value])=>el('div',{},el('b',{},String(value)),el('small',{},label)))),
+   btn(txt('مشاهدة الجولات المسجلة','Watch recorded rounds'),()=>{if(valid()){m.close();openReplays(owner);}},'gold'),
    ...ACHIEVEMENTS.map(a=>{
     const value=Math.min(summary[a.metric],a.target),done=value>=a.target;
     return el('article',{class:`journal-achievement ${done?'earned':''}`},el('span',{'aria-hidden':'true'},done?'✦':'◇'),el('div',{},el('h4',{},en?a.en:a.ar),el('p',{},en?a.descEn:a.descAr),el('progress',{max:a.target,value,'aria-label':en?a.en:a.ar})),el('small',{},`${value}/${a.target}`));

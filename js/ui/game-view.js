@@ -1,3 +1,5 @@
+import {recordReplay} from '../core/replay.js';
+import {saveReplay} from './replays.js';
 import {BossGame,bossForId,bossLevel} from '../core/bosses.js';
 import {guardianHud,saveBossVictory,guardianVictory} from './bosses.js';
 import {kingdomForLevel} from '../core/kingdoms.js';
@@ -42,9 +44,12 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
+  const replayRecorder=!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
+  let replaySaved=false;
   let journalSaved=false;
   function recordOutcome(){
     if(journalSaved || boss || (test&&!gardenPractice) || !['won','lost'].includes(game.status))return;
+    if(!replaySaved&&journeyOwner()===sessionOwner){const replay=replayRecorder?.export();if(replay)replaySaved=saveReplay(sessionOwner,replay);}
     const won=game.status==='won';
     const stars=won?(game.moves>=level.moves*.3?3:game.moves>=level.moves*.1?2:1):0;
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
@@ -412,7 +417,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 'gold')]);
   }
 
-  function exit(next) { recordOutcome(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) { recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
 
   function pause() {
     const m = modal(t('paused'), [
