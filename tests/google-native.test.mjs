@@ -34,5 +34,6 @@ test('simultaneous Google attempts are rejected while first is in flight',async(
 });
 test('CI installs and verifies native plugin instead of shipping JS without native implementation',()=>{
  const workflow=readFileSync(new URL('../.github/workflows/android.yml',import.meta.url),'utf8');assert.match(workflow,/@capgo\/capacitor-social-login@9\.0\.2/);assert.match(workflow,/npx cap sync android/);assert.match(workflow,/grep -q SocialLoginPlugin/);
+ const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));assert.equal(pkg.dependencies['@capgo/capacitor-social-login'],'9.0.2');
  const config=JSON.parse(readFileSync(new URL('../capacitor.config.json',import.meta.url),'utf8'));assert.equal(config.appId,'com.arabkingdom.game');assert.equal(config.plugins.SocialLogin.providers.google,true);assert.equal(config.plugins.SocialLogin.providers.facebook,false);
 });
