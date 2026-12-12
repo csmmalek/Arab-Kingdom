@@ -1,3 +1,5 @@
+import {BossGame,bossForId,bossLevel} from '../core/bosses.js';
+import {guardianHud,saveBossVictory,guardianVictory} from './bosses.js';
 import {kingdomForLevel} from '../core/kingdoms.js';
 import {journeyOwner,saveJourneyResult} from './journal.js';
 import {awardGardenWin} from './garden.js';
@@ -32,15 +34,17 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false }) {
-  const level = generateLevel(n, db.overrides.levels?.[n]);
-  const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null }) {
+  const boss=test&&gardenPractice?bossForId(bossId):null;
+  const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n]);
+  const seed=(Date.now() % 1e9)^level.seed;
+  const game = boss?new BossGame(boss,seed):new Game(level,seed);
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   let journalSaved=false;
   function recordOutcome(){
-    if(journalSaved || (test&&!gardenPractice) || !['won','lost'].includes(game.status))return;
+    if(journalSaved || boss || (test&&!gardenPractice) || !['won','lost'].includes(game.status))return;
     const won=game.status==='won';
     const stars=won?(game.moves>=level.moves*.3?3:game.moves>=level.moves*.1?2:1):0;
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
@@ -56,14 +60,16 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
   const boosters = el('div', { class: 'boosters' });
-  const root = el('section', { class: 'screen game' }, scenery(false,gardenPractice?kingdomForLevel(n):null),
+  const guardian=boss?guardianHud(boss):null;
+  const root = el('section', { class: `screen game${boss?' boss-game':''}` }, scenery(false,gardenPractice?kingdomForLevel(n):null),
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, `${gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
+      el('div', { class: 'level-tag' }, `${boss?(db.settings.lang==='en'?'Local guardian · ':'حارس محلي · '):gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
-    el('div', { class: 'board-wrap' }, board), hint,
+    guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
+  if(boss)root.style.setProperty('--guardian-accent',boss.accent);
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
   const pieceNodes = new Map(), blockNodes = new Map();
   let goalsSignature='';
@@ -76,6 +82,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
   function render(frame) {
     movesNum.textContent = frame.moves;
+    guardian?.update(frame.cells,frame.boss);
     renderGoals(frame.goals);
     const alive = new Set();
     frame.cells.forEach((cell, i) => {
@@ -131,7 +138,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         blockNodes.set(key, node); blocks.append(node);
       }
       node.classList.toggle('open', !closed);
-      node.title = BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'];
+      node.title = boss&&b.type==='giant'?(db.settings.lang==='en'?boss.en:boss.ar):BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'];
       if (node.dataset.look !== look) {
         node.dataset.look = look;
         const pic = node.firstElementChild;
@@ -233,7 +240,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }
     for (const fx of frame.fx) {
       if (fx.type === 'pop' || fx.type === 'crack') later(() => effects([fx], !heroClear), (plan.hits.get(fx.cell) ?? 0) * speed);
-      else if (fx.type === 'shuffle') effects([fx]);
+      else if (fx.type === 'shuffle' || fx.type === 'bossPulse') effects([fx]);
     }
     if (plan.scheduled.length || frame.kind === 'clear') {
       await wait((last + 160) * speed);
@@ -365,6 +372,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function drawBoosters() {
+    if(boss){boosters.replaceChildren(el('small',{},db.settings.lang==='en'?'Local challenge · use board combinations · no paid tools':'تحدٍ محلي · استخدم دمج القطع · دون أدوات مدفوعة'));return;}
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
       return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
@@ -420,7 +428,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       finished = true;
       sound.play('win');
       recordOutcome();
-      const localGardenWin=gardenPractice&&test;
+      if(boss&&!saveBossVictory(sessionOwner,boss.id))toast(db.settings.lang==='en'?'Guardian result could not be saved':'تعذر حفظ انتصار الحارس');
+      const localGardenWin=gardenPractice&&test&&!boss;
       if(localGardenWin&&!awardGardenWin(n,sessionOwner))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
@@ -443,14 +452,20 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
-      modal(t('victory'), [el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), img('hud_elements/king', 'hero'), el('p', {}, localGardenWin?(db.settings.lang==='en'?'★ Garden star — first win per level':'★ نجمة حديقة — لأول فوز بالمرحلة فقط'):`🪙 +${coins}`),
+      modal(t('victory'), [boss?guardianVictory(boss):el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), boss?null:img('hud_elements/king', 'hero'), el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?'★ Garden star — first win per level':'★ نجمة حديقة — لأول فوز بالمرحلة فقط'):`🪙 +${coins}`),
         eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
-        n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
+        boss?btn(t('retry'),()=>exit(n),'gold'):n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
     } else {
       sound.play('lose');
       if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
       finished = true;
+      if(boss){
+        modal(db.settings.lang==='en'?'The guardian held its ground':'صمد الحارس أمام الهجوم',[
+          el('p',{},db.settings.lang==='en'?'Break the armor with specials, then strike the exposed core. Your campaign progress is unchanged.':'اكسر الدرع بالمساعدات، ثم اضرب القلب المكشوف. تقدم الحملة لم يتغير.'),
+          btn(t('retry'),()=>exit(n),'gold'),btn(t('lobby'),()=>exit(),'blue')
+        ],{closable:false});return;
+      }
       if (db.rescue.level !== n) db.rescue = { level: n, count: 0 };
       db.rescue.count += 1;
       const streak = db.rescue.count;

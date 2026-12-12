@@ -22,8 +22,17 @@ try {
     const separate=!!body&&!!rotor&&!!cargo&&getComputedStyle(body).animationName==='none'&&getComputedStyle(rotor).animationName==='flight-rotor';
     const loaded=[body,rotor,cargo].every(n=>n?.complete&&n.naturalWidth>0);
     fx.effect({type:'blast',cell:27,radius:8});fx.effect({type:'zap',from:27,to:[0,7,56,63]});
-    await new Promise(r=>setTimeout(r,1150));
-    const canvas=layer.querySelector('canvas');const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0);
+    const canvas=layer.querySelector('canvas');
+    // Sample animation frames rather than a wall-clock timeout that can miss the entire
+    // effect when a busy CI host resumes the task after the effect has already expired.
+    const pixels=await new Promise(resolve=>{
+      let frames=0;
+      const sample=()=>{
+        const visible=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0);
+        if(visible||++frames>=30)resolve(visible);else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
     fx.dispose();const cleared=layer.childElementCount===0;board.remove();
     return {separate,loaded,pixels,cleared};
   });

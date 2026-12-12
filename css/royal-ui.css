@@ -62,3 +62,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .region-backdrop{position:absolute;inset:0}
 .region-backdrop svg{display:block;width:100%;height:100%;opacity:.85}
 .region-scenery .scene-shade{background:linear-gradient(#061b3b99,#061b3baa 55%,#061b3bdd)}
+.guardian-card{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--guardian-accent);border-radius:16px;background:var(--royal-ink)}
+.guardian-card-art{width:76px;flex-shrink:0}.guardian-card-art svg{display:block;width:100%}
+.guardian-card h4{color:var(--guardian-accent)}.guardian-card p,.guardian-card small{font-size:.78rem;color:var(--royal-muted)}
+.guardian-card .btn{margin-top:8px}
+.guardian-hud{display:flex;align-items:center;gap:10px;padding:7px 12px;margin:4px 12px;border:1px solid var(--guardian-accent);background:#081c32df;border-radius:16px;min-height:78px;flex-shrink:0}
+.guardian-portrait{width:52px;height:60px;flex-shrink:0;transform-origin:50% 90%}
+.guardian-portrait svg{width:100%;height:100%;display:block}
+.guardian-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.guardian-info strong{font-size:.94rem;color:var(--guardian-accent)}
+.guardian-info progress{width:100%;height:7px;accent-color:var(--guardian-accent)}
+.guardian-info progress+progress{accent-color:#f0c781}
+.guardian-info small{font-size:.65rem;line-height:1.4;color:var(--royal-muted)}
+.guardian-numbers{font-size:.8rem;min-width:32px}
+.guardian-hud[data-phase=enraged]{border-color:#f08a91}
+.guardian-hud[data-phase=enraged] .guardian-portrait{filter:drop-shadow(0 0 4px #f08a9177)}
+.boss-game .boosters small{font-size:.7rem;line-height:1.5;text-align:center;color:var(--royal-muted)}
+@media(max-height:650px){.guardian-hud{min-height:60px;padding-block:4px}.guardian-portrait{width:36px;height:42px}.guardian-info small{font-size:.59rem}}
+.boss-game .blocker.b-giant::after{content:'✦';position:absolute;inset:20%;display:grid;place-items:center;color:var(--guardian-accent);font-size:2rem;text-shadow:0 0 10px #081c32;pointer-events:none}
+.guardian-victory{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--guardian-accent);padding-block:12px}
+.guardian-medallion{width:110px;height:110px;border:2px solid var(--guardian-accent);border-radius:50%;padding:12px;background:var(--royal-ink);box-shadow:0 0 30px #f4ce7822;animation:guardian-reveal 650ms var(--ease-enter) both}
+.guardian-medallion svg{width:100%;height:100%}
+@keyframes guardian-reveal{from{opacity:0;transform:translateY(12px) scale(.8) rotate(-8deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.guardian-medallion{animation:none}}

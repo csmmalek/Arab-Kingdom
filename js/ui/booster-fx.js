@@ -94,6 +94,7 @@ export function boosterFX(layer, board, size = 8) {
     }
   }
   function effect(f) {
+    if(f.type==='bossPulse'){ring(f.cell);sound.play('crack');return 400;}
     if (f.type === 'crack') { crack(f); return 560; }
     if (f.type === 'row' || f.type === 'col') {
       if (reduced()) { ring(f.from ?? (f.type === 'row' ? f.r * size + 3 : 3 * size + f.c)); return 100; }

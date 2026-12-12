@@ -1,3 +1,4 @@
+import {bossForId} from '../core/bosses.js';
 import {openKingdoms} from './kingdoms.js';
 import {openGarden,loadLocalGarden} from './garden.js';
 import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../firebase/clans.js';
@@ -218,6 +219,11 @@ function playGardenLocal(level){
  closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onExit:target=>target?playGardenLocal(target):go('home')}));
 }
 
+function playGuardian(id){
+ const boss=bossForId(id);if(!boss)return;
+ closeAll();stage().replaceChildren(startLevel(boss.level,{test:true,gardenPractice:true,bossId:id,onExit:target=>target?playGuardian(id):go('home')}));
+}
+
 function home() {
   const p = me();
   const fb = getFirebaseState();
@@ -228,7 +234,7 @@ function home() {
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
-    btn(db.settings.lang==='en'?'✦ Kingdom atlas · Play offline':'✦ أطلس الممالك · العب دون إنترنت',()=>openKingdoms(playGardenLocal),'blue atlas-entry'),
+    btn(db.settings.lang==='en'?'✦ Kingdom atlas · Play offline':'✦ أطلس الممالك · العب دون إنترنت',()=>openKingdoms(playGardenLocal,playGuardian),'blue atlas-entry'),
     btn(db.settings.lang==='en'?'🌿 Restore the garden':'🌿 ترميم الحديقة',()=>openGarden(()=>playGardenLocal()),'blue garden-entry'),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),

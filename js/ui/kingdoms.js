@@ -1,3 +1,5 @@
+import {BOSSES} from '../core/bosses.js';
+import {loadBossRecord,guardianArt} from './bosses.js';
 import {KINGDOMS,kingdomProgress,campaignFrontier} from '../core/kingdoms.js';
 import {journeySummary,ACHIEVEMENTS} from '../core/journal.js';
 import {kingdomScene} from './kingdom-scene.js';
@@ -5,7 +7,7 @@ import {loadLocalGarden} from './garden.js';
 import {loadJournal,journeyOwner} from './journal.js';
 import {db} from './store.js';
 import {el,btn,modal,toast} from './dom.js';
-export function openKingdoms(onPlay){
+export function openKingdoms(onPlay,onBoss){
  const owner=journeyOwner(),en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar;
  const body=el('div',{class:'kingdom-atlas'});
  const m=modal(txt('أطلس الممالك','Kingdom atlas'),body);
@@ -19,6 +21,15 @@ export function openKingdoms(onPlay){
   m.close();onPlay(n);
  }
  function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'));}
+ function guardianCard(k,frontier){
+  const boss=BOSSES.find(b=>b.region===k.id),unlocked=frontier>boss.level,done=loadBossRecord(owner).defeated.includes(boss.id);
+  const art=el('div',{class:'guardian-card-art'});art.innerHTML=guardianArt(boss);
+  return el('article',{class:'guardian-card',style:`--guardian-accent:${boss.accent}`},art,
+   el('div',{},el('h4',{},en?boss.en:boss.ar),el('p',{},txt(`تحدٍ اختياري · يُفتح بعد المرحلة ${boss.level}`,`Optional challenge · unlocks after level ${boss.level}`)),el('small',{},txt('اكسر الدرع ثم القلب؛ هجمات دورية محدودة. وسام محلي فقط.','Break armor then core; bounded periodic attacks. Local badge only.')),
+    btn(done?txt('إعادة التحدي · مُنجز','Replay challenge · completed'):txt('تحدَّ الحارس','Challenge guardian'),()=>{
+      if(!valid()||campaignFrontier(wins())<=boss.level||!onBoss)return;
+      m.close();onBoss(boss.id);
+    },'gold small',{disabled:!unlocked||!onBoss})));}
  function draw(){
   if(!valid())return;
   const won=wins(),frontier=campaignFrontier(won);
@@ -39,7 +50,7 @@ export function openKingdoms(onPlay){
    el('div',{class:'atlas-levels',role:'group','aria-label':txt('مراحل المنطقة','Region levels')},...Array.from({length:k.to-k.from+1},(_,i)=>{
     const n=k.from+i,done=won.has(n),locked=n>frontier,stars=records[n]?.bestStars||0;
     return btn([el('b',{},String(n)),el('small',{'aria-hidden':'true'},done?(stars?'★'.repeat(stars):'✓'):locked?'🔒':'◆')],()=>launch(n),`atlas-level ${done?'complete':locked?'locked':'current'}`,{disabled:locked,'aria-label':txt(`المرحلة ${n}${locked?'، مقفلة':done?'، مكتملة':''}`,`Level ${n}${locked?', locked':done?', completed':''}`),...(n===frontier?{'aria-current':'step'}:{})});
-   })),btn(txt('عودة إلى الممالك','Back to kingdoms'),draw,'blue'));
+   })),guardianCard(k,frontier),btn(txt('عودة إلى الممالك','Back to kingdoms'),draw,'blue'));
  }
  function journal(){
   if(!valid())return;
