@@ -21,3 +21,10 @@ Native plugin installation fixes the confirmed packaging defect, but cannot auth
 No Google Cloud admin connector/credentials were used to edit external configuration. No real Google account login or physical-device success is claimed. Java native compilation/signature validation in CI, bridge unit tests and browser regressions are distinct from an end-to-end Google login.
 
 171 unit tests pass, including bridge configuration/initialization reuse, native token extraction, missing token rejection, cancellation/config/network failures, duplicate in-flight prevention and workflow registration assertions. Existing web/legacy-native branch tests remain passing. Dependency licenses and source information: `js/vendor/GOOGLE-NATIVE-NOTICE.md`.
+
+## Device screenshot follow-up
+The user's device screenshot displayed `auth/popup-closed-by-user`. This proves the app surfaced a closed/cancelled flow, not successful Google login, and does not prove deliberate user cancellation or a specific SHA/OAuth configuration defect.
+- Translate cancellation/popup blocking/no-account errors, without asserting the user intentionally dismissed login.
+- Standard native chooser remains default. After a native cancellation or no-account response, the NEXT explicit tap offers the alternate bottom chooser, all accounts enabled, auto-select disabled, force prompt enabled. Never automatically reopens login after cancellation.
+- Configuration-error detection precedes cancellation text to avoid masking an explicit setup failure that also contains cancellation wording. No raw token/error content is shown.
+- Added tests for alternate chooser options, bounded explicit retry and error precedence. 173 unit tests pass. This is a compatibility workaround plus clearer diagnostics, not proof that the underlying device/external-console issue is resolved.

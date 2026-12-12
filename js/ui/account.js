@@ -14,6 +14,7 @@ import {
   resendVerificationEmail,
   logoutFirebase,
   authSummary,
+  isCapacitorNative,
 } from '../firebase/auth.js';
 import { syncProfileNow, updateCosmeticProfile, fetchLeaderboard, fetchMyTransactions } from '../firebase/profile.js';
 import { listClans, joinClan } from '../firebase/clans.js';
@@ -99,6 +100,7 @@ export function openAccount() {
     const email = field(t('email'), 'email');
     const pass = field(t('password'), 'password');
     const err = el('p', { class: 'note err' });
+    let googleChooser='standard';
     const form = el('div', { class: 'cloud-form' });
     const tabs = el('div', { class: 'tabs' },
       btn(t('cloudSignIn'), () => { mode = 'in'; paint(); }, 'tab selected'),
@@ -153,11 +155,15 @@ export function openAccount() {
           const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
           err.textContent = '';
           try {
-            await signInWithGoogle();
+            await signInWithGoogle({chooser:googleChooser});
             toast(t('signedIn'));
             closeAll();
           } catch (e) {
             err.textContent = friendlyFirebaseError(e, lang());
+            if(isCapacitorNative()&&['auth/popup-closed-by-user','auth/google-no-accounts'].includes(e?.code)){
+              googleChooser=googleChooser==='standard'?'bottom':'standard';
+              button.textContent=lang()==='ar'?'Google · جرّب اختيار الحساب مجددًا':'Google · retry account chooser';
+            }
           } finally { if(button.isConnected)button.disabled=false; }
         }, 'blue small'),
         btn(`👤 ${t('guestSignIn')}`, async () => {

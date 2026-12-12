@@ -75,6 +75,9 @@ export function friendlyFirebaseError(err, lang = 'ar') {
   if (raw.includes('Not enough coins')) {
     return ar ? 'العملات لا تكفي' : 'Not enough coins';
   }
+  if(raw.includes('popup-closed-by-user')||raw.includes('cancelled-popup-request'))return ar?'أُغلقت نافذة Google قبل اكتمال الدخول. إن لم تغلقها أنت، اضغط زر Google مجددًا لتجربة طريقة اختيار الحساب البديلة.':'Google sign-in closed before completion. If you did not close it, press Google again to try the alternate account chooser.';
+  if(raw.includes('popup-blocked'))return ar?'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.':'The browser blocked the Google popup. Allow popups, then try again.';
+  if(raw.includes('google-no-accounts'))return ar?'لم تعثر خدمات Google على حساب متاح. تحقق من حسابات Google في إعدادات الهاتف وحدّث خدمات Google Play.':'Google services found no available account. Check device Google accounts and update Google Play services.';
   if(raw.includes('google-android-config'))return ar?'إعداد Google لهذا التطبيق غير مكتمل: يجب تسجيل اسم الحزمة وبصمة توقيع APK في Google Cloud. لا تحذف حسابك أو بياناتك.':'Google Android setup is incomplete: register this APK package and signing SHA-1 in Google Cloud. Do not delete your account or data.';
   if(raw.includes('google-client-config-missing'))return ar?'معرّف Google Web OAuth غير مضبوط في إعدادات اللعبة.':'Google Web OAuth client ID is missing from game configuration.';
   if(raw.includes('google-in-progress'))return ar?'نافذة تسجيل Google مفتوحة؛ أكملها أولًا.':'Google sign-in is already open; complete it first.';

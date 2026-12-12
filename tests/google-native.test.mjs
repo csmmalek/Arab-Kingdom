@@ -12,7 +12,7 @@ function fixture(){
 test('native Google bridge initializes with public web client, requests only ID token, caches initialization',async()=>{
  const f=fixture();assert.equal(await f.token(),'native-token');assert.equal(await f.token(),'native-token');
  assert.deepEqual(f.calls[0],{initialize:{google:{webClientId:id,mode:'online',skipAuthOnlyAuthorizationAfterSignIn:true}}});
- assert.deepEqual(f.calls[1],{login:{provider:'google',options:{}}});assert.equal(f.calls.filter(c=>c.initialize).length,1);
+ assert.deepEqual(f.calls[1],{login:{provider:'google',options:{style:'standard'}}});assert.equal(f.calls.filter(c=>c.initialize).length,1);
 });
 test('missing Google configuration fails before opening a native login',async()=>{
  let calls=0;const token=createGoogleBridge({getConfig:()=>({}),loadPlugin:async()=>{calls++;}});
@@ -36,4 +36,14 @@ test('CI installs and verifies native plugin instead of shipping JS without nati
  const workflow=readFileSync(new URL('../.github/workflows/android.yml',import.meta.url),'utf8');assert.match(workflow,/@capgo\/capacitor-social-login@9\.0\.2/);assert.match(workflow,/npx cap sync android/);assert.match(workflow,/grep -q SocialLoginPlugin/);
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));assert.equal(pkg.dependencies['@capgo/capacitor-social-login'],'9.0.2');
  const config=JSON.parse(readFileSync(new URL('../capacitor.config.json',import.meta.url),'utf8'));assert.equal(config.appId,'com.arabkingdom.game');assert.equal(config.plugins.SocialLogin.providers.google,true);assert.equal(config.plugins.SocialLogin.providers.facebook,false);
+});
+
+test('alternate account chooser requires explicit call and shows all accounts without auto selection',async()=>{
+ const f=fixture();await f.token({chooser:'bottom'});
+ assert.deepEqual(f.calls[1],{login:{provider:'google',options:{style:'bottom',filterByAuthorizedAccounts:false,autoSelectEnabled:false,forcePrompt:true}}});
+});
+test('cancel error is explained without claiming the user intentionally cancelled; config errors take precedence',async()=>{
+ const text=friendlyFirebaseError({code:'auth/popup-closed-by-user'},'ar');assert.doesNotMatch(text,/auth\//);assert.match(text,/إن لم تغلقها أنت/);
+ const f=fixture();f.fail(new Error('cancelled: [28444] Developer console is not set up correctly'));
+ await assert.rejects(f.token(),e=>e.code==='auth/google-android-config');assert.equal(f.calls.filter(c=>c.login).length,1);
 });
