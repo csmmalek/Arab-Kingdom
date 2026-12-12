@@ -19,8 +19,14 @@ try {
     fx.effect({type:'fly',from:0,to:63,carry:'tnt'});
     await new Promise(r=>setTimeout(r,120));
     const body=layer.querySelector('.flight-body'),rotor=layer.querySelector('.flight-rotor'),cargo=layer.querySelector('.flight-cargo');
-    const separate=!!body&&!!rotor&&!!cargo&&getComputedStyle(body).animationName==='none'&&getComputedStyle(rotor).animationName==='flight-rotor';
+    const separate=!!body&&!!rotor&&!!cargo&&getComputedStyle(body).animationName==='none'&&getComputedStyle(rotor).animationName==='rotor-perspective';
     const loaded=[body,rotor,cargo].every(n=>n?.complete&&n.naturalWidth>0);
+    function hasAlpha(img,from,to){
+      const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);
+      return g.getImageData(0,from,c.width,to-from).data.some((v,i)=>i%4===3&&v>0);
+    }
+    const cleanLayers=!hasAlpha(rotor,110,rotor.naturalHeight)&&!hasAlpha(body,0,100);
+
     fx.effect({type:'blast',cell:27,radius:8});fx.effect({type:'zap',from:27,to:[0,7,56,63]});
     const canvas=layer.querySelector('canvas');
     // Sample animation frames rather than a wall-clock timeout that can miss the entire
@@ -34,8 +40,8 @@ try {
       requestAnimationFrame(sample);
     });
     fx.dispose();const cleared=layer.childElementCount===0;board.remove();
-    return {separate,loaded,pixels,cleared};
+    return {separate,loaded,cleanLayers,pixels,cleared};
   });
-  assert.deepEqual(result,{separate:true,loaded:true,pixels:true,cleared:true});
+  assert.deepEqual(result,{separate:true,loaded:true,cleanLayers:true,pixels:true,cleared:true});
   assert.deepEqual(errors,[]);console.log('PASS production helper sprites, independent rotor, cargo, nova/lightning render and disposal',result);
 } finally {await browser.close();}

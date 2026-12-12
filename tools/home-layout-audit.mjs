@@ -1,0 +1,34 @@
+// Optional real-browser regression checks; dependency setup is documented in README.
+import { chromium as playwright } from '../.arena/browser/node_modules/playwright-core/index.mjs';
+import chromium from '../.arena/browser/node_modules/@sparticuz/chromium/build/index.js';
+import { inflate } from '../.arena/browser/node_modules/@sparticuz/chromium/build/lambdafs.js';
+import assert from 'node:assert/strict';
+const libs = await inflate(new URL('../.arena/browser/node_modules/@sparticuz/chromium/bin/al2023.tar.br', import.meta.url).pathname);
+const browser = await playwright.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true,
+  env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('http://localhost:8080/index.html');
+  await page.waitForSelector('.living-king');
+  for(const [width,height] of [[390,844],[390,700],[320,568],[390,480]]){
+    await page.setViewportSize({width,height});
+    for(const lang of ['ar','en']){
+      await page.evaluate(async lang=>{const {db}=await import('/js/ui/store.js');db.settings.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang;(await import('/js/ui/screens.js')).go('home');await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},lang);
+      const result=await page.evaluate(()=>{
+        const selectors=['.atlas-entry','.garden-entry','.wheel-fab','.living-king','.level-banner','.play-row','.navbar'];
+        const rects=selectors.map(s=>({s,r:document.querySelector(s).getBoundingClientRect()}));
+        const overlaps=[];
+        for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
+          const a=rects[i],b=rects[j];if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>1&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>1)overlaps.push([a.s,b.s]);
+        }
+        return {rects:rects.map(({s,r})=>({s,top:r.top,bottom:r.bottom,left:r.left,right:r.right})),overlaps,bounds:rects.every(({r})=>r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1)};
+      });
+      assert.deepEqual(result.overlaps,[],`${width}x${height} ${lang}`);if(!result.bounds)console.log(result.rects);assert.ok(result.bounds,`${width}x${height} ${lang} bounds`);
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(async()=>{const {db}=await import('/js/ui/store.js');db.settings.lang='ar';document.documentElement.dir='rtl';(await import('/js/ui/screens.js')).go('home');});
+  await page.screenshot({path:'.arena/home-overlap-fixed.png'});
+  assert.deepEqual(errors,[]);console.log('PASS home controls do not overlap at four mobile viewport sizes in Arabic/English');
+}finally{await browser.close();}

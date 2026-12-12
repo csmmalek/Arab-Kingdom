@@ -85,3 +85,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .guardian-medallion svg{width:100%;height:100%}
 @keyframes guardian-reveal{from{opacity:0;transform:translateY(12px) scale(.8) rotate(-8deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.guardian-medallion{animation:none}}
+/* Home shortcuts occupy their own row; never float over the wheel or one another. */
+.home main>.home-shortcuts{order:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;width:100%;flex-shrink:0;margin-block:6px}
+.home .home-shortcuts>.btn{position:static;inset:auto;align-self:stretch;max-width:none;min-width:0;width:100%;min-height:46px;padding:6px 8px;border:1px solid var(--royal-line);border-bottom:3px solid #071d39;border-image:none;border-radius:14px;background:var(--royal-panel);font-size:.84rem;line-height:1.5;white-space:normal;overflow-wrap:anywhere;z-index:auto}
+.home main>.castle{order:2;min-height:72px}
+.home main>.level-banner{order:3;margin-top:0;flex-shrink:0}
+.home main>.play-row{order:4}
+.home .wheel-fab{top:8px;inset-inline-end:4px;width:54px;height:54px}
+.home .wheel-fab .wheel-art{width:42px;height:42px}
+.boost-propeller{width:14%}
+.boost-propeller img.flight-rotor{transform-origin:50% 24%;animation:rotor-perspective 105ms linear infinite}
+@keyframes rotor-perspective{0%{transform:scaleX(1)}25%{transform:scaleX(.12)}50%{transform:scaleX(-1)}75%{transform:scaleX(-.12)}100%{transform:scaleX(1)}}
+@media(max-height:650px){.home .home-shortcuts>.btn{min-height:38px;font-size:.74rem;padding:4px}.home main>.castle{min-height:60px}.home .living-king{height:21dvh}.home .level-banner{width:65%;max-height:76px}.home .wheel-fab{width:44px;height:44px}.home .wheel-fab .wheel-art{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.boost-propeller img.flight-rotor{animation:none}}

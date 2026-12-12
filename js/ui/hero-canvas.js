@@ -88,6 +88,9 @@ export function heroCanvas(layer, size = 8) {
   function blast(job, elapsed) {
     const [x, y] = point(job.fx.cell), unit = width / size;
     if (elapsed < FX_TIME.charge) { glow(x, y, unit * .65, elapsed / FX_TIME.charge * .7); return; }
+    ctx.save();ctx.beginPath();
+    const bound=unit*(job.fx.radius+.5);
+    ctx.rect(x-bound,y-bound,bound*2,bound*2);ctx.clip();
     const age = elapsed - FX_TIME.charge, t = clamp(age / 620);
     const radius = unit * (job.fx.radius + .6);
     // دفعة ضوء قصيرة، ثم كرة نار تتوسع بسرعة وتتلاشى بدل ثلاث صور ضخمة فوق بعضها.
@@ -108,7 +111,7 @@ export function heroCanvas(layer, size = 8) {
       ctx.globalAlpha = Math.pow(1 - t, 1.5); ctx.fillStyle = i % 2 ? '#ffc761' : '#ffeec3';
       ctx.fillRect(px, py, unit * .045, unit * .045);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1;ctx.restore();
   }
   function nova(job, elapsed) {
     const [x,y] = point(job.fx.cell), unit = width/size;
@@ -131,7 +134,7 @@ export function heroCanvas(layer, size = 8) {
     if(d<1)return;
     const nx=-dy/d,ny=dx/d,n=Math.max(5,Math.ceil(d/18));
     for(let pass=0;pass<3;pass++) {
-      ctx.strokeStyle=pass===2?'#f9ffff':color;ctx.globalAlpha=pass===0?.16:pass===1?.85:1;ctx.lineWidth=pass===0?7:pass===1?2.7:.9;
+      ctx.strokeStyle=pass===2?'#f9ffff':color;ctx.globalAlpha=pass===0?.16:pass===1?.85:1;ctx.lineWidth=(pass===0?12:pass===1?5:1.8)*Math.max(.8,width/400);
       ctx.beginPath();
       for(let j=0;j<=n;j++) {
         const q=j/n,v=j===0||j===n?0:Math.sin(j*17.3+Math.floor(elapsed/90)*7.2)*Math.sin(q*Math.PI)*10;
@@ -156,7 +159,8 @@ export function heroCanvas(layer, size = 8) {
       // تبقى كل حلقة ظاهرة حتى اكتمال تحديد آخر قطعة.
       for (let i = 0; i < marked; i++) {
         const [tx, ty] = point(targets[i]);
-        ctx.strokeStyle = colors[i % colors.length]; ctx.lineWidth = 2;
+        lightning(x,y,tx,ty,elapsed+i*11,colors[i%colors.length],1);
+        ctx.strokeStyle = colors[i % colors.length]; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(tx, ty, unit * .39, 0, Math.PI * 2); ctx.stroke();
       }
       if (elapsed >= FX_TIME.charge && marked < targets.length) {

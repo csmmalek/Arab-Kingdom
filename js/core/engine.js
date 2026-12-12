@@ -228,7 +228,7 @@ export class Game {
       case 'rocketH': ctx.fx.push({ type: 'row', r, from: item.i }); blast(this.line(r, c, true)); break;
       case 'rocketV': ctx.fx.push({ type: 'col', c, from: item.i }); blast(this.line(r, c, false)); break;
       case 'powder': ctx.fx.push({ type: 'blast', cell: item.i, radius: 1 }); blast(this.area(r, c, 1)); break;
-      case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
+      case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 1 }); blast(this.area(r, c, 1)); break;
       case 'light': {
         const color = this.commonColor();
         const list = this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === color).map((x) => x.i);

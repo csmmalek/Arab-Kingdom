@@ -131,10 +131,7 @@ export function boosterFX(layer, board, size = 8) {
       const dx = (tx - x) * board.clientWidth / 100, dy = (ty - y) * board.clientHeight / 100;
       const frames = propellerFrames(dx, dy);
       const shadow = at('propeller-shadow', f.from);
-      animate(shadow, [{ transform: 'translate(-50%,50%) scale(1)', opacity: .25 },
-        { transform: `translate(calc(-50% + ${dx * .5}px),calc(50% + ${dy * .5}px)) scale(.6)`, opacity: .15, offset: .55 },
-        { transform: `translate(calc(-50% + ${dx}px),calc(50% + ${dy}px)) scale(1)`, opacity: .3 },
-      ], FX_TIME.flight, { easing: 'linear' });
+      animate(shadow, propellerFrames(dx,dy,true), FX_TIME.flight, {easing:'linear'});
       animate(node, frames, FX_TIME.flight, { easing: 'linear' });
       sound.play('propellerStart');
       const stopRotor = sound.startLoop(Symbol('rotor'), 'propellerLoop', {volume: .8}); rotorStops.add(stopRotor);
