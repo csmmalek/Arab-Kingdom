@@ -1,3 +1,4 @@
+import {PIECE_ART} from '../config/piece-art.js';
 import { createPreviewScene, PREVIEW_SCENES, PREVIEW_HELPERS } from '../core/preview-scenes.js';
 import { impactDelay, FX_TIME, zapTargets, zapRelease } from './fx-timeline.js';
 import { sound } from './sound.js';
@@ -5,7 +6,7 @@ const $=s=>document.querySelector(s), canvas=$('#canvas'),ctx=canvas.getContext(
 const W=480,U=60,DPR=Math.min(devicePixelRatio||1,1.5);canvas.width=canvas.height=W*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
 const point=i=>[(((i%8)+8)%8+.5)*U,(Math.floor(i/8)+.5)*U],clamp=n=>Math.max(0,Math.min(1,n)),ease=n=>1-(1-clamp(n))**3;
 const files={rocketH:'new-boosters/rocket-h.png',rocketV:'new-boosters/rocket-v.png',tnt:'new-boosters/barrel.png',propeller:'new-boosters/propeller.png',light:'new-boosters/light.png',body:'new-boosters/propeller-body.png',rotor:'new-boosters/propeller-rotor.png',tile:'hud_elements/tile.webp'};
-for(const color of ['lion','hexagon','diamond','pearl','crown'])files[color]=`match3_gems/${color}.${color==='hexagon'?'svg':'webp'}`;
+for(const color of ['lion','hexagon','diamond','pearl','crown'])files[color]=PIECE_ART[color];
 const images={};await Promise.all(Object.entries(files).map(([k,file])=>new Promise(resolve=>{const img=new Image();img.onload=()=>{images[k]=img;resolve();};img.onerror=resolve;img.src=`assets/${file}`;})));
 const base=document.createElement('canvas');base.width=base.height=W;const bc=base.getContext('2d');bc.fillStyle='#123449';bc.fillRect(0,0,W,W);if(images.tile)for(let i=0;i<64;i++)bc.drawImage(images.tile,i%8*U,Math.floor(i/8)*U,U,U);
 const colors=['#ffd16b','#79e8ff','#cd9bff','#8bf1b4','#ff9bc8'];

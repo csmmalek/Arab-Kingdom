@@ -1,3 +1,4 @@
+import {PIECE_ART} from '../config/piece-art.js';
 // مختبر منفصل: لا يكتب تقدمًا أو يبدّل أصول اللعبة.
 import { sound } from './sound.js';
 const canvas = document.querySelector('#canvas'), ctx = canvas.getContext('2d');
@@ -10,7 +11,7 @@ const labels = ['برميل القنبلة','المروحة الجليدية','�
 const duration = {barrel:1900,propeller:2200,'rocket-h':1500,'rocket-v':1500,light:3100};
 const art = Object.fromEntries(await Promise.all([...names,'propeller-body','propeller-rotor'].map(async name=>[name,await load(`assets/new-boosters/${name}.png`)])));
 const tile = await load('assets/hud_elements/tile.webp');
-const gems = await Promise.all(['lion','diamond','pearl','crown'].map(k=>load(`assets/match3_gems/${k}.webp`)));
+const gems = await Promise.all(['lion','diamond','pearl','crown'].map(k=>load(`assets/${PIECE_ART[k]}`)));
 const empty = document.createElement('canvas'), full = document.createElement('canvas');empty.width=empty.height=full.width=full.height=W;
 const ec=empty.getContext('2d'), fc=full.getContext('2d');
 const gemAt=i=>gems[(i+Math.floor(i/8))%gems.length];

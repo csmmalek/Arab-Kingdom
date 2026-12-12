@@ -1,3 +1,4 @@
+import {pieceAsset} from '../config/piece-art.js';
 import { sound } from './sound.js';
 
 export function el(tag, props = {}, ...kids) {
@@ -12,7 +13,7 @@ export function el(tag, props = {}, ...kids) {
   n.append(...kids.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
   return n;
 }
-export const A = (path) => /\.(svg|webp|png)$/.test(path) ? `assets/${path}` : `assets/${path}.${path.startsWith('blockers/') || /hexagon|propeller|tnt/.test(path) ? 'svg' : 'webp'}`;
+export const A = (path) => {path=pieceAsset(path);return /\.(svg|webp|png)$/.test(path) ? `assets/${path}` : `assets/${path}.${path.startsWith('blockers/') || /hexagon|propeller|tnt/.test(path) ? 'svg' : 'webp'}`;};
 // بديل بنفس الهوية إن تعطّل تحميل صورة
 export function img(path, cls = '', alt = '') {
   const i = el('img', { src: A(path), class: cls, alt, draggable: 'false' });

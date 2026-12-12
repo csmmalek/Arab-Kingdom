@@ -895,3 +895,5 @@ button{touch-action:manipulation}
 .garden-tasks{display:flex;flex-direction:column;gap:7px}.garden-task{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #9ed5cc55;border-radius:12px;background:#123b50}.garden-task strong{flex:1;font-size:.85rem}.garden-task>span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#326479;flex-shrink:0}.garden-task small{white-space:nowrap;color:#ffe3a2}.garden-task.complete{background:#164f4a}.garden-task.complete>span{background:#31886c}.garden-task.locked{opacity:.6}.garden-task.current{border-color:#f3d78e}.garden-finished{padding:14px;color:#ffe3a2;text-align:center}
 .garden-water{animation:garden-flow 1.8s ease-in-out infinite alternate}@keyframes garden-flow{to{opacity:.6;transform:translateY(1px)}}
 @media(prefers-reduced-motion:reduce){.garden-water{animation:none}}
+/* أصول Kenney الأصلية غير اللامعة: ظل ثابت، لا هالة أو وميض دائم. */
+.piece img.gem:not(.rocketH):not(.rocketV):not(.propeller):not(.tnt):not(.light){width:80%;height:80%;filter:drop-shadow(0 2px 1px #08213566)}
