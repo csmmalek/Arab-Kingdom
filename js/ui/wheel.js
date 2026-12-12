@@ -10,7 +10,7 @@ import { spinWheelServer } from '../firebase/economy.js';
 import { friendlyFirebaseError } from '../firebase/errors.js';
 import { openAccount } from './account.js';
 
-const COLORS = ['#0E4E86', '#38BDF8', '#134074', '#7DD3FC', '#0B2545', '#2E9BDA', '#0E3E6E', '#5FC8F5'];
+const COLORS = ['#123e58','#b57b3e','#174958','#925a4f','#123e58','#b57b3e','#174958','#744e75'];
 const ICON = { coins: 'rewards/coin.svg', gems: 'rewards/gems.svg', lives: 'ui_icons/life-heart.svg', booster: 'boosters/hammer' };
 const iconPath = (p) => (p.type === 'booster' ? `boosters/${p.booster}` : ICON[p.type]);
 const prizeName = (p) => (p.type === 'coins' ? `${p.amount} ${t('coins')}`
@@ -39,7 +39,8 @@ export function openWheel() {
         el('small', {}, t(prize.sub)))));
   });
   const pointer = el('div', { class: 'wheel-pointer', 'aria-hidden': 'true' });
-  const stage = el('div', { class: 'wheel-stage' }, wheel, pointer);
+  const pins=el('div',{class:'wheel-pins','aria-hidden':'true'},...Array.from({length:24},(_,i)=>el('i',{style:`--pin-angle:${i*15}deg`})));
+  const stage = el('div', { class: 'wheel-stage' }, wheel, pins, pointer);
 
   const status = el('div', { class: 'wheel-status' });
   let spinBtn;
@@ -87,7 +88,7 @@ export function openWheel() {
     sound.play(prize.type === 'gems' ? 'create' : 'win');
   }
 
-  function animateTo(idx, prize, serverWallet) {
+  function animateTo(idx, prize, serverWallet, demo=false) {
     if (serverWallet) applyServerProfile({uid: me().uid, ...serverWallet});
     result.classList.remove('show');
     const jitter = (Math.random() * 2 - 1) * 12;
@@ -102,7 +103,9 @@ export function openWheel() {
         const m = new DOMMatrixReadOnly(getComputedStyle(wheel).transform);
         const deg = (Math.atan2(m.b, m.a) * 180) / Math.PI;
         const now = landedIndex(deg);
-        if (now !== last) { last = now; sound.play('click'); }
+        if (now !== last) { last = now; sound.play('click');
+          if (!reduced) pointer.animate([{rotate:'-14deg'},{rotate:'5deg'},{rotate:'0deg'}],{duration:110,easing:'ease-out'});
+        }
       } catch { /* متصفح بلا DOMMatrix */ }
       if (!closed) spinRaf = requestAnimationFrame(tick);
     };
@@ -118,7 +121,8 @@ export function openWheel() {
       activeFinish = null;
       if (closed) return;
       spinning = false;
-      showWin(prize, null);
+      if(demo){result.replaceChildren(el('b',{},db.settings.lang==='en'?'Motion preview — no reward or charge':'معاينة حركة — دون جائزة أو خصم'));result.classList.add('show');}
+      else showWin(prize, null);
       paint();
     };
     activeFinish = finish;
@@ -164,6 +168,9 @@ export function openWheel() {
   const body = el('div', { class: 'wheel-body' },
     el('div', { class: 'wheel-title' }, el('span', {}, '★'), t('wheel'), el('span', {}, '★')),
     stage, result, status, spinBtn,
+    btn(db.settings.lang==='en'?'Preview motion · no rewards':'جرّب الحركة · دون جوائز',()=>{
+      if(spinning||closed)return;spinning=true;paint();animateTo(3,PRIZES[3],null,true);
+    },'blue small',{'data-wheel-preview':'true'}),
     el('p', { class: 'note' }, t('wheelNote')));
   paint();
   const timer = setInterval(paint, 1000);

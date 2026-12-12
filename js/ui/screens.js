@@ -1,3 +1,4 @@
+import {featureEntry} from './feature-entry.js';
 import {bossForId} from '../core/bosses.js';
 import {openKingdoms} from './kingdoms.js';
 import {openGarden,loadLocalGarden} from './garden.js';
@@ -235,14 +236,11 @@ function home() {
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
     el('div',{class:'home-shortcuts'},
-      btn(db.settings.lang==='en'?'✦ Kingdoms · Offline':'✦ الممالك · لعب محلي',()=>openKingdoms(playGardenLocal,playGuardian),'blue atlas-entry'),
-      btn(db.settings.lang==='en'?'Restore garden':'ترميم الحديقة',()=>openGarden(()=>playGardenLocal()),'blue garden-entry')),
+      featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
+      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS})),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
-      el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
-        onclick: () => { sound.play('click'); openWheel(); } },
-        img('ui_icons/wheel.svg', 'wheel-art'),
-        signed && Date.now() - wheelAt >= FREE_MS ? el('i', { class: 'dot' }) : null),
       null),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => {

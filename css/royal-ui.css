@@ -98,3 +98,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @keyframes rotor-perspective{0%{transform:scaleX(1)}25%{transform:scaleX(.12)}50%{transform:scaleX(-1)}75%{transform:scaleX(-.12)}100%{transform:scaleX(1)}}
 @media(max-height:650px){.home .home-shortcuts>.btn{min-height:38px;font-size:.74rem;padding:4px}.home main>.castle{min-height:60px}.home .living-king{height:21dvh}.home .level-banner{width:65%;max-height:76px}.home .wheel-fab{width:44px;height:44px}.home .wheel-fab .wheel-art{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.boost-propeller img.flight-rotor{animation:none}}
+/* Every home addition uses a round medallion with its name BELOW, never over the art. */
+.home main>.home-shortcuts{display:flex;justify-content:flex-start;align-items:flex-start;gap:14px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.home .home-shortcuts>.feature-entry{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;flex:0 0 76px;width:76px;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--royal-text);overflow:visible;font-size:.78rem}
+.feature-disc{position:relative;display:grid;place-items:center;width:64px;height:64px;aspect-ratio:1;border-radius:50%;border:2px solid #eed599;background:radial-gradient(circle at 35% 25%,#34738d,#102f49 72%);box-shadow:inset 0 0 0 3px #936a2c, inset 0 2px 6px #fff4,0 4px 6px #020d2377;overflow:hidden}
+.feature-disc .feature-art{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 3px 2px #03132466)}
+.feature-label{display:block;text-align:center;line-height:1.35;min-height:1.4em;max-width:100%;text-shadow:0 2px 3px #031324;overflow-wrap:anywhere}
+.feature-dot{position:absolute;top:5px;right:5px;width:10px;height:10px;background:#ff857c;border:2px solid #fff0c0;border-radius:50%}
+.home .home-shortcuts>.feature-entry:active .feature-disc{transform:translateY(2px);filter:brightness(1.15)}
+.wheel-stage{margin:18px auto 12px;filter:drop-shadow(0 10px 6px #020d2388)}
+.wheel-stage::before{inset:-9px;border:8px solid #9a6830;box-shadow:inset 0 0 0 2px #ffe8a4,inset 0 -4px 6px #583817,0 0 0 2px #ffe8a4,0 6px 0 #59391d}
+.wheel-stage::after{background:radial-gradient(circle at 35% 25%,#fff4bd,#d9a34b 50%,#86521e);border:3px solid #ffe4a0;color:#75461c;box-shadow:inset 0 2px 3px #fff8,0 4px 7px #0008}
+.wheel{border:4px solid #f7dc98;box-shadow:inset 0 0 24px #031324aa}
+.wheel-pins{position:absolute;inset:-5px;z-index:4;pointer-events:none;border-radius:50%}
+.wheel-pins i{position:absolute;inset:0;transform:rotate(var(--pin-angle))}
+.wheel-pins i::before{content:'';position:absolute;top:0;left:calc(50% - 2px);width:4px;height:7px;border-radius:3px;background:#fff1ba;box-shadow:0 1px 2px #472c17}
+.wheel-pointer{z-index:5;top:-21px;transform-origin:50% 0;border-top-color:#ffdf92}
+@media(max-height:650px){.home .home-shortcuts>.feature-entry{flex-basis:66px;width:66px;font-size:.71rem}.feature-disc{width:52px;height:52px}.home main>.home-shortcuts{gap:10px;margin-block:0}}
+.home .home-shortcuts>.feature-entry{height:auto;inset:auto;position:static}
+.feature-disc{flex-shrink:0}
+.home .feature-disc .feature-art{width:76%;height:76%}
