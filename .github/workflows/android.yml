@@ -42,15 +42,36 @@ jobs:
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r android-res/. android/app/src/main/res/
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+      # Reuse the debug identity between runs. This is NOT a production signing key.
+      - name: Restore debug signing identity
+        id: debug-key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: arab-kingdom-debug-signing-v1
       - name: Build APK
         run: |
           cd android
+          # Monotonic versionCode allows in-place upgrades with the same certificate.
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/;s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../Arab-Kingdom.apk
+      - name: Verify APK signature and publish checksum
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs Arab-Kingdom.apk | tee apk-signature.txt
+          sha256sum Arab-Kingdom.apk > Arab-Kingdom.apk.sha256
+          if [ "${{ steps.debug-key.outputs.cache-hit }}" != "true" ]; then
+            echo "::warning::New debug signing identity: upgrading an older differently signed install requires its original key. Cache retention is not permanent."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Arab-Kingdom-apk
-          path: Arab-Kingdom.apk
+          path: |
+            Arab-Kingdom.apk
+            Arab-Kingdom.apk.sha256
+            apk-signature.txt
           if-no-files-found: error
       - name: Publish release (manual runs only)
         if: github.event_name == 'workflow_dispatch'
@@ -61,5 +82,8 @@ jobs:
           body: |
             نسخة APK تجريبية (debug) من Arab-Kingdom.
             500 مرحلة، الإطارات، عجلة الحظ، صينية الجليد، الدردشة والإيموجي، مساعدة صديق، وإعدادات الأداء.
-          files: Arab-Kingdom.apk
+          files: |
+            Arab-Kingdom.apk
+            Arab-Kingdom.apk.sha256
+            apk-signature.txt
           fail_on_unmatched_files: true

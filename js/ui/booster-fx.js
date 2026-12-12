@@ -1,3 +1,4 @@
+import { propellerFrames } from './helper-motion.js';
 import { el, img } from './dom.js';
 import { sound } from './sound.js';
 import { heroCanvas } from './hero-canvas.js';
@@ -119,17 +120,12 @@ export function boosterFX(layer, board, size = 8) {
       return zapRelease(f) + 260;
     }
     if (f.type === 'fly') {
+      if (reduced()) { later(() => { ring(f.to); sound.play('propellerStop'); }, FX_TIME.flight); return FX_TIME.flight + 100; }
       const node = at('boost-propeller', f.from);
-      node.append(img('boosters/propeller', ''), el('i', { class: 'rotor-hub' }));
+      node.append(img('new-boosters/propeller-body.png', 'flight-body'), img('new-boosters/propeller-rotor.png', 'flight-rotor'));
       const [x, y] = point(f.from), [tx, ty] = point(f.to);
       const dx = (tx - x) * board.clientWidth / 100, dy = (ty - y) * board.clientHeight / 100;
-      const frames = [{ transform: 'translate(-50%,-50%) scale(.7)', opacity: 1, offset: 0 },
-        { transform: 'translate(-50%,-80%) scale(1.25)', opacity: 1, offset: .2 }];
-      for (let k = 1; k <= 5; k++) {
-        const t = k / 5;
-        frames.push({ transform: `translate(calc(-50% + ${dx * t}px),calc(-50% + ${dy * t - Math.sin(t * Math.PI) * 45}px)) scale(${1.25 - t * .25})`, opacity: 1, offset: .2 + t * .72 });
-      }
-      frames.push({ transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.8)`, opacity: 1, offset: 1 });
+      const frames = propellerFrames(dx, dy);
       const shadow = at('propeller-shadow', f.from);
       animate(shadow, [{ transform: 'translate(-50%,50%) scale(1)', opacity: .25 },
         { transform: `translate(calc(-50% + ${dx * .5}px),calc(50% + ${dy * .5}px)) scale(.6)`, opacity: .15, offset: .55 },
@@ -137,7 +133,7 @@ export function boosterFX(layer, board, size = 8) {
       ], FX_TIME.flight, { easing: 'linear' });
       animate(node, frames, FX_TIME.flight, { easing: 'linear' });
       sound.play('propellerStart');
-      const stopRotor = sound.startLoop(Symbol('rotor')); rotorStops.add(stopRotor);
+      const stopRotor = sound.startLoop(Symbol('rotor'), 'propellerLoop', {volume: .8}); rotorStops.add(stopRotor);
       later(() => { stopRotor(); rotorStops.delete(stopRotor); ring(f.to); fragments(f.to, 'ice', 6); kick(.45); sound.play('propellerStop'); }, FX_TIME.flight);
       return FX_TIME.flight + 400;
     }

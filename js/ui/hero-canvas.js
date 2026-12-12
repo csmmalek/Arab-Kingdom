@@ -20,15 +20,16 @@ function image(src) {
   return cache.get(src);
 }
 export function warmHeroAssets() {
-  image('assets/match3_gems/rocket.webp'); image('assets/specials/light.svg');
+  for (const file of ['rocket-h.png','rocket-v.png','light.png','propeller-body.png','propeller-rotor.png']) image(`assets/new-boosters/${file}`);
   for (let i = 0; i < 3; i++) image(`assets/relics/fx/explosion_${i}.webp`);
 }
 export function heroCanvas(layer, size = 8) {
   const canvas = document.createElement('canvas'); canvas.className = 'hero-canvas'; canvas.setAttribute('aria-hidden', 'true');
   layer.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
-  const orbArt = image('assets/specials/light.svg');
-  const rocketArt = image('assets/match3_gems/rocket.webp');
+  const orbArt = image('assets/new-boosters/light.png');
+  const rocketH = image('assets/new-boosters/rocket-h.png');
+  const rocketV = image('assets/new-boosters/rocket-v.png');
   const blastArt = [0, 1, 2].map(i => image(`assets/relics/fx/explosion_${i}.webp`));
   let jobs = [], raf = 0, width = 1, height = 1, dead = false, pausedAt = 0;
   const clamp = n => Math.max(0, Math.min(1, n));
@@ -72,8 +73,15 @@ export function heroCanvas(layer, size = 8) {
         ctx.drawImage(trailTexture, -tail, -unit * .075, tail, unit * .15); ctx.restore();
       }
       glow(px, py, unit * .55, .5, true);
-      ctx.save(); ctx.translate(px, py); ctx.rotate((horizontal ? (direction > 0 ? 45 : -135) : (direction > 0 ? 135 : -45)) * Math.PI / 180);
-      if (rocketArt.complete && rocketArt.naturalWidth) ctx.drawImage(rocketArt, -unit * .55, -unit * .55, unit * 1.1, unit * 1.1);
+      const rocketArt = horizontal ? rocketH : rocketV;
+      ctx.save(); ctx.translate(px, py);
+      if (rocketArt.complete && rocketArt.naturalWidth) {
+        // Each approved sprite contains both halves; send only the leading half.
+        if (horizontal) ctx.drawImage(rocketArt, direction < 0 ? 0 : rocketArt.width / 2, 0,
+          rocketArt.width / 2, rocketArt.height, -unit*.34, -unit*.37, unit*.68, unit*.74);
+        else ctx.drawImage(rocketArt, 0, direction < 0 ? 0 : rocketArt.height / 2,
+          rocketArt.width, rocketArt.height / 2, -unit*.37, -unit*.34, unit*.74, unit*.68);
+      }
       ctx.restore();
     }
   }
