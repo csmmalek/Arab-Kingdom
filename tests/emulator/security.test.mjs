@@ -140,7 +140,7 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
   await economy.initPlayerProfile(adminDb, bobAuth, { name: 'Bob' });
   await economy.initPlayerProfile(adminDb, charlieAuth, { name: 'Charlie' });
   await adminDb.doc('admins/admin_uid').set({ role: 'admin' });
-  await adminDb.doc('admins/bob_uid').set({ role: 'admin' }); // even if bob had marker, unverified context below must be denied!
+  await adminDb.doc('admins/unverified_admin_uid').set({ role: 'admin' }); // even if bob had marker, unverified context below must be denied!
 
   const ord = await orders.createGemOrder(adminDb, aliceAuth, {
     packId: 'gems-2500',
@@ -166,7 +166,7 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
 
   const aliceDb = testEnv.authenticatedContext('alice_uid', { email_verified: true }).firestore();
   const bobDb = testEnv.authenticatedContext('bob_uid', { email_verified: true }).firestore();
-  const bobUnverifiedAdminDb = testEnv.authenticatedContext('bob_uid', { email_verified: false }).firestore();
+  const bobUnverifiedAdminDb = testEnv.authenticatedContext('unverified_admin_uid', { email_verified: false }).firestore();
   const charlieDb = testEnv.authenticatedContext('charlie_uid', { email_verified: true }).firestore();
   const adminDbClient = testEnv.authenticatedContext('admin_uid', { email_verified: true }).firestore();
 
