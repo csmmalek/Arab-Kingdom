@@ -2,9 +2,8 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import * as fsClient from '../../functions/node_modules/firebase/firestore/dist/index.mjs';
-import { initializeApp as initAdminApp, deleteApp as deleteAdminApp, getApps as getAdminApps } from '../../functions/node_modules/firebase-admin/lib/app/index.js';
-import { getFirestore as getAdminFirestore } from '../../functions/node_modules/firebase-admin/lib/firestore/index.js';
+import { initializeApp as initAdminApp, deleteApp as deleteAdminApp, getApps as getAdminApps } from '../../functions/src/emulator-sdk.js';
+import { getFirestore as getAdminFirestore } from '../../functions/src/emulator-sdk.js';
 import * as economy from '../../functions/src/economy.js';
 import * as orders from '../../functions/src/orders.js';
 import * as social from '../../functions/src/social.js';
@@ -12,6 +11,7 @@ import * as clans from '../../functions/src/clans.js';
 import * as chat from '../../functions/src/chat.js';
 
 const requireFromFunctions = createRequire(new URL('../../functions/package.json', import.meta.url));
+const fsClient = requireFromFunctions('firebase/firestore');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = requireFromFunctions('@firebase/rules-unit-testing');
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT || 'cybernetic-arc-w4cnq';
