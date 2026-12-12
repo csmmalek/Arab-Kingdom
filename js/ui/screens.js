@@ -116,7 +116,7 @@ function topbar() {
 }
 function navIcon(k) { return k === 'chat' ? 'nav_icons/chat.svg' : `nav_icons/${k}`; }
 function navbar() {
-  const items = [['shop', CONFIG.flags.shop], ['home', true], ['chat', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
+  const items = [['shop', CONFIG.flags.shop], ['chat', true], ['home', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
   return el('nav', { class: 'navbar' }, items.filter(([, on]) => on).map(([k]) =>
     el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click'); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
 }
@@ -240,7 +240,7 @@ function home() {
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
       featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS}),
-      featureEntry({label:db.settings.lang==='en'?'New account':'حساب جديد',art:'ui_icons/crown_s',onOpen:openSupabaseAccount,className:'supabase-entry'})),
+      featureEntry({label:db.settings.lang==='en'?'Profile':'الملف الشخصي',art:'ui_icons/crown_s',onOpen:openSupabaseAccount,className:'supabase-entry'})),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       null),

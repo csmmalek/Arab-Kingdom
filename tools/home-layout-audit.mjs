@@ -22,7 +22,9 @@ try {
         for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
           const a=rects[i],b=rects[j];if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>1&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>1)overlaps.push([a.s,b.s]);
         }
+        const nav=[...document.querySelectorAll('.navbar .nav')];if(nav.length===5&&nav[2].dataset.tab!=='home')throw new Error('Home must be central');
         const discs=[...document.querySelectorAll('.home-shortcuts .feature-disc')];if(discs.length!==4||!discs.every(n=>{const r=n.getBoundingClientRect();return Math.abs(r.width-r.height)<1&&getComputedStyle(n).borderRadius==='50%';}))throw new Error('feature circles invalid '+JSON.stringify(discs.map(n=>({r:n.getBoundingClientRect().toJSON(),radius:getComputedStyle(n).borderRadius}))));
+        if(discs.some(n=>n.getBoundingClientRect().width>50))throw new Error('Side medallions must be compact');
         return {rects:rects.map(({s,r})=>({s,top:r.top,bottom:r.bottom,left:r.left,right:r.right})),overlaps,bounds:rects.every(({r})=>r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1)};
       });
       assert.deepEqual(result.overlaps,[],`${width}x${height} ${lang}`);if(!result.bounds)console.log(result.rects);assert.ok(result.bounds,`${width}x${height} ${lang} bounds`);
