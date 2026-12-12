@@ -1,3 +1,4 @@
+import {openSupabaseAccount} from './supabase-account.js';
 import {featureEntry} from './feature-entry.js';
 import {bossForId} from '../core/bosses.js';
 import {openKingdoms} from './kingdoms.js';
@@ -238,7 +239,8 @@ function home() {
     el('div',{class:'home-shortcuts'},
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
-      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS})),
+      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS}),
+      featureEntry({label:db.settings.lang==='en'?'New account':'حساب جديد',art:'ui_icons/crown_s',onOpen:openSupabaseAccount,className:'supabase-entry'})),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       null),
