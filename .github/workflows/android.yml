@@ -26,7 +26,7 @@ jobs:
           result=$?
           cat emulator-test.log
           if [ "$result" -ne 0 ]; then
-            tail -80 emulator-test.log | sed 's/^/::error::/'
+            python3 -c "import pathlib; lines=pathlib.Path('emulator-test.log').read_text(errors='replace').splitlines(); [print('::error::'+repr(line)[1:-1].replace('%','%25')) for line in lines[-35:]]"
           fi
           exit "$result"
       - name: Prepare web files
