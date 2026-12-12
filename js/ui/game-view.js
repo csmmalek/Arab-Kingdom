@@ -1,3 +1,5 @@
+import {localExpedition} from './expedition.js';
+import {bestMove} from '../core/ally.js';
 import {loadLocalRound,saveLocalRound} from './local-round.js';
 import {recordReplay} from '../core/replay.js';
 import {saveReplay} from './replays.js';
@@ -76,6 +78,20 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
+
+  if(localRound){
+    const loadout=localExpedition(sessionOwner);
+    if(loadout.relic){root.classList.add('relic-equipped');root.style.setProperty('--relic-accent',loadout.relic.color);}
+    const companionBtn=btn([img(`hud_elements/avatar${loadout.companion.avatar}`,'',''),el('span',{},db.settings.lang==='en'?'Guide':'المرافق')],()=>{
+      if(busy||game.status!=='playing'||journeyOwner()!==sessionOwner||game.companionUsed)return;
+      const move=bestMove(game);if(!move)return;
+      clearTimeout(hintTimer);pieces.querySelectorAll('.hinting').forEach(node=>node.classList.remove('hinting'));
+      for(const index of move)pieceNodes.get(game.cells[index]?.piece?.id)?.classList.add('hinting');
+      game.companionUsed=true;companionBtn.disabled=true;persistLocalRound();
+      toast(db.settings.lang==='en'?'Your companion suggests the highlighted move.':'يقترح مرافقك الحركة المضيئة.');
+    },'blue small companion-skill',{'aria-label':db.settings.lang==='en'?'Companion advice, once per local round':'نصيحة المرافق، مرة في الجولة المحلية',disabled:game.companionUsed===true});
+    root.querySelector('.game-foot').append(companionBtn);
+  }
 
   if(boss)root.style.setProperty('--guardian-accent',boss.accent);
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };

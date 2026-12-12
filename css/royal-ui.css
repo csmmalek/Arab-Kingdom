@@ -176,3 +176,14 @@ html[data-power=on] .estate-water i,html[data-anim=off] .estate-water i{animatio
 .daily-journey{display:flex;flex-direction:column;gap:12px}
 .journey-titles{display:flex;flex-wrap:wrap;gap:8px}
 .journey-title{border:1px solid #dbbf7b;border-radius:22px;padding:7px 12px;background:linear-gradient(125deg,#214c68,#102538);color:#ffe5a2;font-size:.8rem}
+.expedition-loadout{display:flex;flex-direction:column;gap:12px}
+.expedition-card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;border:1px solid #577286;border-radius:16px;padding:12px;background:#102940}
+.expedition-card.equipped{border-color:var(--relic-accent);box-shadow:inset 0 0 18px #a8dbf313}
+.expedition-card>.btn{grid-column:1/-1}
+.expedition-portrait,.relic-emblem{width:48px;height:48px;border-radius:50%;border:1px solid var(--relic-accent);object-fit:contain;background:#19394d}
+.relic-emblem{display:grid;place-items:center;color:var(--relic-accent);font-size:30px;text-shadow:0 0 8px #fff5}
+.expedition-card .note{margin:5px 0;font-size:.76rem}
+.companion-skill{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px;padding:4px;font-size:.65rem}
+.companion-skill img{width:30px;height:30px;object-fit:contain;border-radius:50%}
+.relic-equipped .board{outline:2px solid var(--relic-accent);outline-offset:3px;box-shadow:0 0 13px color-mix(in srgb,var(--relic-accent) 35%,transparent)}
+@media(max-width:350px){.game-foot:has(.companion-skill){gap:3px;padding-inline:4px}.game-foot:has(.companion-skill) .boosters{gap:2px;flex:1;min-width:0}}

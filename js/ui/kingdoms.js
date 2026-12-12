@@ -1,3 +1,4 @@
+import {openExpedition} from './expedition.js';
 import {openReplays} from './replays.js';
 import {BOSSES} from '../core/bosses.js';
 import {loadBossRecord,guardianArt} from './bosses.js';
@@ -21,7 +22,7 @@ export function openKingdoms(onPlay,onBoss){
   if(n>campaignFrontier(wins()))return toast(txt('أكمل المرحلة السابقة أولًا','Complete the previous level first'));
   m.close();onPlay(n);
  }
- function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'));}
+ function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'),btn(txt('المرافقون والتحف','Companions and relics'),()=>{if(valid()){m.close();openExpedition();}},'blue small'));}
  function guardianCard(k,frontier){
   const boss=BOSSES.find(b=>b.region===k.id),unlocked=frontier>boss.level,done=loadBossRecord(owner).defeated.includes(boss.id);
   const art=el('div',{class:'guardian-card-art'});art.innerHTML=guardianArt(boss);

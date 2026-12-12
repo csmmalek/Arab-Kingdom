@@ -8,3 +8,8 @@ export function loadJournal(owner=journeyOwner()){
 export function saveJourneyResult(owner,result){
  try{localStorage.setItem(key(owner),JSON.stringify(recordJourney(loadJournal(owner),result)));return true;}catch{return false;}
 }
+
+export function saveJournalSelection(owner,state){
+ if(journeyOwner()!==owner)return false;
+ try{localStorage.setItem(key(owner),JSON.stringify(readJournal(state)));return true;}catch{return false;}
+}

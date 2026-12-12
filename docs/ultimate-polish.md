@@ -72,3 +72,12 @@ Replaced the default simple vector garden display with original AI-generated, al
 - Resume requires the stored level definition to exactly match the current standard generated level, rejects modified/oversized records, and excludes bosses/custom overrides/initial paid helpers. Resumed rounds are not re-recorded as partial replays.
 - Removed stale level250 checkpoint restriction: codec now accepts all existing 500 levels, with tests for levels251/301/401/500 and rejects501.
 - Browser test `tools/local-round-audit.mjs` performs a real production-board swap, reloads the page, reenters the local level and confirms identical cells, moves and RNG. This is NOT offline reward upload or server verification. Unit tests:161 passing.
+
+## Local companions/relics slice
+- Extends the existing journal with a validated `loadout` field; no duplicate wallet/progression database. Three companion appearances unlock from existing wins/mastered-level statistics. Three cosmetic board-frame relics unlock from existing ordered palace restoration stages2/4/6, with no star deduction or currency grant.
+- Collection screen is inside the existing Kingdoms header. Equipping rechecks actual local unlock requirements and writes through the owner-bound journal; unknown/locked selections safely fall back. Future result records preserve equipped items.
+- In standard local journey gameplay, the selected companion offers one legal tactical suggestion per round, highlighting the production board. No moves, tools, coins, damage or cloud advantages are granted. All three companion variants have the same ability for fairness; differences are cosmetic. Boss/cloud rounds are excluded.
+- Reuses the existing `bestMove` helper AI. Fixed its random tie breaker so merely asking for advice no longer consumes production RNG or changes future pieces. State/RNG preservation tested across five regions.
+- Companion-use flag persists in the existing local checkpoint, so reload does not reset use. Relic frame is applied to the actual board, not just preview.
+- 165 unit tests pass. Browser fixtures (explicitly not naturally earned cloud rewards) verify six collection cards, equip persistence, real board frame, advice without cells/moves/RNG mutations, consumed use after reload, and three viewport sizes. Existing kingdom/local-round audits pass.
+- This is the first balanced local companion/relic gameplay slice, not a full upgrade tree, cloud ownership migration or cinematic companion combat system. Full backend migration and earlier outstanding tasks remain open.

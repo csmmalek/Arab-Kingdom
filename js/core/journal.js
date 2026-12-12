@@ -1,6 +1,6 @@
 // Device-only statistics. Never a cloud reward proof or a wallet.
 const integer=(v,max=1000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
-export const freshJournal=()=>({version:1,levels:{},receipts:[],days:{}});
+export const freshJournal=()=>({version:1,levels:{},receipts:[],days:{},loadout:{companion:'scout',relic:''}});
 export function readJournal(raw){
  if(raw?.version!==1||!raw.levels||typeof raw.levels!=='object'||Array.isArray(raw.levels))return freshJournal();
  const days={};
@@ -13,7 +13,7 @@ export function readJournal(raw){
   if(!Number.isInteger(n)||n<1||n>500||String(n)!==key||!v||!integer(v.attempts)||!integer(v.wins)||v.wins>v.attempts||!integer(v.bestStars,3)||!integer(v.bestMoves,1000)||(v.wins===0&&(v.bestStars!==0||v.bestMoves!==0)))continue;
   levels[key]={attempts:v.attempts,wins:v.wins,bestStars:v.bestStars,bestMoves:v.bestMoves};
  }
- return {version:1,levels,days,receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
+ return {version:1,levels,days,loadout:{companion:['scout','warden','sage'].includes(raw.loadout?.companion)?raw.loadout.companion:'scout',relic:['path','water','crown'].includes(raw.loadout?.relic)?raw.loadout.relic:''},receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
 }
 export function recordJourney(raw,result,now=Date.now()){
  const state=readJournal(raw),{id,level,won,stars,movesLeft}=result||{};

@@ -5,7 +5,8 @@ export function bestMove(game) {
   const wanted = new Set(game.goals.filter((g) => g.left > 0).map((g) => g.type));
   let best = moves[0], score = -1;
   for (const [a, b] of moves) {
-    let s = game.rng() * 2 + Math.floor(a / 8) * 0.2;
+    // Stable tie-breaker: advice must never consume the production board RNG.
+    let s = ((a * 17 + b * 31) % 13) / 13 * 2 + Math.floor(a / 8) * 0.2;
     for (const i of [a, b]) {
       const p = game.cells[i].piece;
       if (p?.special) s += a === b ? 5 : 8;
