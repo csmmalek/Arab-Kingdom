@@ -35,8 +35,8 @@ export class BossGame extends Game{
   }
   return super.damageBlocker(obj,source,ctx,i);
  }
- snap(fx=[],kind='state'){
-  super.snap(fx,kind);
+ snap(fx=[],kind='state',meta=null){
+  super.snap(fx,kind,meta);
   if(this.boss){
    const vitals=bossVitals(this.cells,this.boss),interval=vitals.phase==='enraged'?2:this.boss.pulseEvery;
    this.frames.at(-1).boss={...vitals,turn:this.turn,nextPulse:interval-this.turn%interval};

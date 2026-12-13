@@ -5,6 +5,7 @@ import {TOTAL_LEVELS} from './levels.js';
 import { makeRng } from './rng.js';
 export function checkpoint(game, owner, started) {
   return JSON.parse(JSON.stringify({ version: 1, owner, started, at: Date.now(), level: game.level,
+    pending:game._pending?{...game._pending,ctx:{...game._pending.ctx,hit:[...game._pending.ctx.hit],keep:[...game._pending.ctx.keep]}}:null,
     state: { cells: game.cells, goals: game.goals, moves: game.moves, turn: game.turn,
       nextId: game.nextId, keysLeft: game.keysLeft, status: game.status, glazeBroken: !!game.glazeBroken }, rng: game.rng.state() }));
 }
@@ -30,6 +31,12 @@ export function restoreCheckpoint(data, owner) {
         const key = `${slot}:${obj.id}`;
         if (shared.has(key)) cell[slot] = shared.get(key); else shared.set(key, obj);
       }
+    }
+    if(data.pending){
+      const p=data.pending,c=p.ctx,cell=n=>Number.isInteger(n)&&n>=0&&n<64,ids=a=>Array.isArray(a)&&a.length<=4096&&a.every(n=>Number.isSafeInteger(n)&&n>=0),cells=a=>Array.isArray(a)&&a.length<=4096&&a.every(cell);
+      if(!['resolveSwap','clear','gravity','cascade'].includes(p.phase)||!Number.isInteger(p.turnsToClose)||p.turnsToClose<0||p.turnsToClose>100||!Number.isInteger(p.chain)||p.chain<0||p.chain>61||!cells(p.preferred)||!Array.isArray(p.pendingSwaps)||p.pendingSwaps.length>64||p.pendingSwaps.some(s=>!cell(s.a)||!cell(s.b))||!c||!ids(c.hit)||!ids(c.keep)||!cells(c.cleared)||!cells(c.nodes)||!cells(c.transformQueue)||!Array.isArray(c.queue)||c.queue.length>4096||c.queue.some(q=>!cell(q.i)||![...SPECIALS,'powder'].includes(q.special))||!Array.isArray(c.fx)||c.fx.length>4096)return null;
+      for(const f of c.fx){if(!f||!['pop','crack','row','col','blast','fly','zap','create','shuffle'].includes(f.type))return null;if(f.cell!==undefined&&!cell(f.cell))return null;if(f.from!==undefined&&!cell(f.from))return null;if(f.type==='zap'&&!cells(f.to))return null;if(f.type==='fly'&&!cell(f.to))return null;}
+      game._pending={...p,ctx:{...c,hit:new Set(c.hit),keep:new Set(c.keep)}};
     }
     Object.assign(game, state); game.rng = makeRng(data.rng); game.frames = [];
     return { game, started: !!data.started };

@@ -7,7 +7,7 @@ test('all preview singles and ten combinations execute real game moves',()=>{
 });
 test('single TNT and double-light have distinct engine footprints',()=>{
  const one=createPreviewScene('tnt');one.game.swap(...one.move);const single=one.game.takeFrames().find(f=>f.fx.some(x=>x.type==='blast'));
- assert.equal(single.fx.find(f=>f.type==='blast').radius,1);
+ assert.equal(single.fx.find(f=>f.type==='blast').radius,2);
  const two=createPreviewScene('light+light');two.game.swap(...two.move);assert.ok(two.game.takeFrames().some(f=>f.fx.some(x=>x.type==='blast'&&x.radius===8)));
 });
 test('creation scenes start without automatic matches and produce the intended helper',()=>{

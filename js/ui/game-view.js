@@ -1,6 +1,6 @@
 import {victoryArt,celebrateVictory} from './victory.js';
 import {purchase} from '../core/economy.js';
-import {createInputBuffer} from '../core/input-buffer.js';
+import {createCascadeClock} from '../core/cascade-clock.js';
 import {localExpedition} from './expedition.js';
 import {bestMove} from '../core/ally.js';
 import {loadLocalRound,saveLocalRound} from './local-round.js';
@@ -37,7 +37,7 @@ import { friendlyFirebaseError } from '../firebase/errors.js';
 const SPECIAL_ART = { rocketH: 'new-boosters/rocket-h.png', rocketV: 'new-boosters/rocket-v.png', propeller: 'new-boosters/propeller.png', tnt: 'new-boosters/barrel.png', light: 'new-boosters/light.png' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
 const art = (type,hp,max) => obstacleLook(type,hp,max)||BLOCK_ART[type] || `blockers/${type}`;
-const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
+const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type,b.hp,b.max));
 export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
@@ -64,7 +64,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves),local:!!(test&&gardenPractice)});
     if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
   }
-  const inputBuffer=createInputBuffer();let renderedCells=[];
+  let renderedCells=[];const clock=createCascadeClock(),cellUntil=new Float64Array(N*N),pieceUntil=new Map();let pumpTimer=0,presenting=false,paused=false;
+  const locked=i=>performance.now()<Math.max(cellUntil[i]||0,pieceUntil.get(game.cells[i]?.piece?.id)||0);
+  const lock=(i,until)=>{cellUntil[i]=Math.max(cellUntil[i]||0,until);const id=game.cells[i]?.piece?.id;if(id)pieceUntil.set(id,Math.max(pieceUntil.get(id)||0,until));};
   let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = !!restored?.started;
 
   const board = el('div', { class: 'board', dir: 'ltr' });
@@ -111,6 +113,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
   function render(frame) {
     renderedCells=frame.cells;
+    const movement=new Map((frame.meta?.moves||[]).map(m=>[m.id,m]));
     movesNum.textContent = frame.moves;
     guardian?.update(frame.cells,frame.boss);
     renderGoals(frame.goals);
@@ -135,23 +138,25 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       }
       if (node.dataset.at !== String(i)) {
         const old = node.dataset.at === undefined ? null : Number(node.dataset.at);
+        const fm=movement.get(piece.id),duration=frame.kind==='fall'&&fm?Math.round(100+Math.sqrt(fm.dist)*95):(PIECE_TIME[frame.kind]??PIECE_TIME.swap);
+        const until=performance.now()+duration;lock(i,until);pieceUntil.set(piece.id,until);
         node.dataset.at = i;
         node.getAnimations().forEach((animation) => animation.cancel());
         pos(node, i);
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && (old !== null || frame.kind === 'fall')) {
-          const from = old ?? i - N * 3;
+          const from = fm?fm.fromR*N+fm.fromC:(old ?? i - N * 3);
           node.animate(travelFrames(from, i, frame.kind, N), {
-            duration: PIECE_TIME[frame.kind] ?? PIECE_TIME.swap,
-            easing: frame.kind === 'fall' ? 'cubic-bezier(.32,0,.7,1)' : 'cubic-bezier(.2,.75,.25,1)',
+            duration,
+            easing: frame.kind === 'fall' ? 'cubic-bezier(.42,0,.9,.62)' : 'cubic-bezier(.2,.75,.25,1)',
           });
           if (frame.kind === 'fall') node.firstChild?.animate([
             { scale: '1 1' }, { scale: '1.14 .85', offset: .45 }, { scale: '1 1' },
-          ], { delay: PIECE_TIME.fall * .82, duration: 130 });
+          ], { delay: duration * .9, duration: 130 });
         }
       }
     });
-    for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
+    for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id);pieceUntil.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
 
     const activeBlocks = new Set();
     frame.cells.forEach((cell, i) => {
@@ -217,6 +222,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     return duration;
   }
   async function present(frame) {
+    if(frame.kind==='fall'||frame.kind==='swap'){render(frame);return root.isConnected;}
     specialFX.beginFrame();
     const plan = planEffects(frame.fx, N);
     const heroClear = frame.fx.some(f => ['blast', 'zap'].includes(f.type));
@@ -285,19 +291,38 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     await wait(((PIECE_TIME[frame.kind] ?? 20) + (frame.kind === 'fall' ? 90 : 0)) * speed);
     return root.isConnected;
   }
-  async function run() {
-    persistLocalRound();
-    busy = true;
-    for (const frame of game.takeFrames()) {
-      if (!root.isConnected) return;
-      if(!await present(frame)) return;
+  function frameDuration(frame){
+    if(frame.kind==='fall'){const moves=frame.meta?.moves;return moves?.length?Math.max(...moves.map(m=>Math.round(100+Math.sqrt(m.dist)*95))):20;}
+    return PIECE_TIME[frame.kind]??20;
+  }
+  function schedulePump(){
+    clearTimeout(pumpTimer);if(!root.isConnected||paused||finished||presenting)return;
+    if(!game.hasPending()){busy=false;persistLocalRound();drawBoosters();armHint();if(game.status!=='playing')end();return;}
+    busy=true;const phase=game._pending.phase==='clear'&&!game._pending.ctx.transformQueue?.length&&!game._pending.published?'resolveSwap':game._pending.phase;const due=clock.due(phase,performance.now());
+    pumpTimer=setTimeout(async()=>{
+      if(!root.isConnected||paused||finished)return;
+      game.stepCascade();await displayFrames();schedulePump();
+    },Math.max(0,due-performance.now()));
+  }
+  async function displayFrames(){
+    const frames=game.takeFrames();
+    for(const frame of frames){
+      if(!root.isConnected)return;
+      const immediate=frame.kind==='fall'||frame.kind==='swap';
+      presenting=!immediate||frames.length>1;
+      if(!await present(frame))return;
+      clock.reserve(performance.now()+(immediate?frameDuration(frame):0));
       if(frame.kind==='fall')sound.play('land');
+      // Legacy endTurn/boss frames can contain several waves: preserve their order.
+      if(frames.length>1&&frame.kind==='fall'&&frame.meta?.moves?.length)await wait(frameDuration(frame));
     }
-    busy = false;
-    drawBoosters();
-    armHint();
-    if (game.status !== 'playing'){inputBuffer.clear();board.classList.remove('input-queued');end();}
-    else if(inputBuffer.pending){const move=inputBuffer.take(game.cells);board.classList.remove('input-queued');if(move)trySwap(...move);}
+    presenting=false;persistLocalRound();
+  }
+  async function run(){
+    if(game.hasPending()){await displayFrames();schedulePump();return;}
+    busy=true;presenting=true;
+    for(const frame of game.takeFrames()){if(!await present(frame))return;if(frame.kind==='fall')await wait(frameDuration(frame));}
+    presenting=false;busy=false;persistLocalRound();drawBoosters();armHint();if(game.status!=='playing')end();
   }
   function armHint() {
     clearTimeout(hintTimer);
@@ -352,20 +377,19 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
   }
 
-  function trySwap(a, b) {
-    if(busy){
-      if(inputBuffer.queue(renderedCells[a]?.piece?.id,renderedCells[b]?.piece?.id)){board.classList.add('input-queued');hint.textContent=db.settings.lang==='en'?'Next move queued':'تم حفظ الحركة التالية';sound.vibrate();}
-      return;
+  function trySwap(a,b){
+    if(paused||finished||presenting||locked(a)||locked(b))return false;
+    clearTimeout(hintTimer);hint.textContent='';select(null);
+    if(game.beginAction(a,b)){
+      takeLife();if(a!==b)sound.play('swap');sound.vibrate();busy=true;
+      const until=performance.now()+PIECE_TIME.swap;lock(a,until);lock(b,until);clock.swap(a===b?performance.now():until);
+      for(const frame of game.takeFrames())render(frame);
+      persistLocalRound();schedulePump();return true;
     }
-    hint.textContent='';
-    select(null);
-    if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
-    else if (a !== b) {
-      for (const [x, y] of [[a, b], [b, a]]) {
-        const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
-        pieceNodes.get(game.cells[x].piece?.id)?.firstChild.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 220 });
-      }
-    }
+    if(a!==b){sound.play('invalid');for(const [x,y]of[[a,b],[b,a]]){
+      const d=`${((y%N)-(x%N))*25}% ${(Math.floor(y/N)-Math.floor(x/N))*25}%`;
+      pieceNodes.get(game.cells[x]?.piece?.id)?.firstChild?.animate([{translate:'0 0'},{translate:d},{translate:'0 0'}],{duration:170});
+    }}return false;
   }
   const cellAt = (e) => {
     const r = board.getBoundingClientRect();
@@ -375,10 +399,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   let down = null;
   board.addEventListener('pointerdown', (e) => {
     const i = cellAt(e);
-    if (i === null || game.status !== 'playing') return;
+    if (i === null || paused||finished||presenting||locked(i)||game.status !== 'playing') return;
     if (tool) {
-      if(busy)return;
-      if (game.booster(tool, i)) { spend(tool); run(); }
+      if (game.beginBooster(tool, i)) { spend(tool); run(); }
       tool = null; hint.textContent = ''; drawBoosters();
       return;
     }
@@ -398,10 +421,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if (!down) return;
     const { i } = down;
     down = null;
-    if(busy){if(renderedCells[i]?.piece?.special)trySwap(i,i);return;}
     const piece = game.cells[i].piece;
     if (selected !== null && selected !== i && game.adjacent(selected, i)) trySwap(selected, i);
-    else if (piece?.special && selected === i) trySwap(i, i);
+    else if (piece?.special) trySwap(i, i);
     else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
   });
 
@@ -421,10 +443,10 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
       return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
-        if (busy) return;
+        if (presenting||paused||finished||(busy&&name==='shuffle')) return;
         sound.play('click');
         if (!have) return buyBooster(name);
-        if (name === 'shuffle') { if (game.booster('shuffle')) { spend(name); run(); } return; }
+        if (name === 'shuffle') { if (game.beginBooster('shuffle')) { spend(name); run(); } return; }
         tool = tool === name ? null : name;
         hint.textContent = tool ? `${t(name)} — ${t('pickTarget')}` : '';
         drawBoosters();
@@ -459,13 +481,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   board.addEventListener('pointercancel',()=>{down=null;});
-  function exit(next) { inputBuffer.clear();persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
+  function exit(next) { clearTimeout(pumpTimer);persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
+    if(presenting)return;paused=true;clearTimeout(pumpTimer);
     const m = modal(t('paused'), [
       btn(t('resume'), () => m.close(), 'gold'),
       btn(t('quit'), () => exit(), 'blue'),
-    ]);
+    ],{onClose:()=>{paused=false;schedulePump();}});
   }
 
   function end() {
@@ -554,7 +577,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
       persistLocalRound();
       if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
-      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound();document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);observer.disconnect();}});
+      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound();document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
       observer.observe(root.parentNode,{childList:true});
     });
   }
@@ -585,8 +608,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       });
     }, 520);
   }
+  if(game.hasPending())queueMicrotask(()=>schedulePump());
   current = {
-    n, game,
+    n, game,trySwap,inputState:()=>({presenting,paused,phase:game._pending?.phase,locks:[...cellUntil].map(t=>Math.max(0,t-performance.now())),barrier:clock.barrier-performance.now()}),
     win() { if (busy) return; game.status = 'won'; end(); },
     lose() { if (busy) return; game.moves = 0; game.status = 'lost'; end(); },
   };

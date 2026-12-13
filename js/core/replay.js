@@ -6,8 +6,9 @@ const specials=new Set(['rocketH','rocketV','propeller','tnt','light']);
 const cell=n=>Number.isInteger(n)&&n>=0&&n<64;
 function actionOK(a){
  if(!a||!Array.isArray(a.args))return false;
- if(a.kind==='swap')return a.args.length===2&&a.args.every(cell);
- if(a.kind==='booster')return a.args.length===2&&['hammer','arrow','cannon','shuffle'].includes(a.args[0])&&cell(a.args[1]);
+ if(a.kind==='stepCascade')return a.args.length===0;
+ if(a.kind==='swap'||a.kind==='beginAction')return a.args.length===2&&a.args.every(cell);
+ if(a.kind==='booster'||a.kind==='beginBooster')return a.args.length===2&&['hammer','arrow','cannon','shuffle'].includes(a.args[0])&&cell(a.args[1]);
  if(a.kind==='addMoves')return a.args.length===1&&Number.isInteger(a.args[0])&&a.args[0]>0&&a.args[0]<=10;
  if(a.kind==='addSpecials')return a.args.length===1&&Array.isArray(a.args[0])&&a.args[0].length<=6&&a.args[0].every(s=>specials.has(s));
  return false;
@@ -22,12 +23,12 @@ export function replayFingerprint(game){
  return hash.toString(16).padStart(8,'0');
 }
 export function recordReplay(game,{level,seed,initial=[]}){
- const actions=[];let overflow=false,disposed=false;const originals={};
- for(const kind of ['swap','booster','addMoves','addSpecials']){
+ const actions=[];let overflow=false,disposed=false;const originals={};let depth=0;
+ for(const kind of ['swap','booster','beginAction','beginBooster','stepCascade','addMoves','addSpecials']){
   originals[kind]=game[kind];game[kind]=function(...args){
-   const result=originals[kind].apply(this,args);
-   if(!disposed&&(kind==='addMoves'||kind==='addSpecials'||result===true)){
-    const normalized=kind==='booster'?[args[0],args[1]??0]:args;
+   const outer=depth===0;let result;depth++;try{result=originals[kind].apply(this,args);}finally{depth--;}
+   if(outer&&!disposed&&(kind==='addMoves'||kind==='addSpecials'||(kind==='stepCascade'&&result!==null)||result===true)){
+    const normalized=(kind==='booster'||kind==='beginBooster')?[args[0],args[1]??0]:args;
     const action={kind,args:structuredClone(normalized)};
     if(actions.length>=MAX_REPLAY_ACTIONS||!actionOK(action))overflow=true;else actions.push(action);
    }
@@ -46,7 +47,7 @@ export function replayPlayer(raw){
  return {game,replay,get position(){return position;},get done(){return position===replay.actions.length;},
   next(){if(position>=replay.actions.length)return false;
    const a=replay.actions[position],result=game[a.kind](...a.args);
-   if((a.kind==='swap'||a.kind==='booster')&&result!==true)throw new Error('REPLAY_DIVERGED');
+   if((['swap','booster','beginAction','beginBooster'].includes(a.kind))&&result!==true)throw new Error('REPLAY_DIVERGED');
    position++;game.frames=[];return true;
   },
   verified(){return position===replay.actions.length&&game.status===replay.status&&replayFingerprint(game)===replay.fingerprint;}
