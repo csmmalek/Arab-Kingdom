@@ -1,4 +1,4 @@
-# APK45 gameplay/audio integration
+# APK47 gameplay/audio integration
 
 Integrates the incremental action/cascade concepts and combo handling from external main a638ac7 into the session branch, not a wholesale file replacement. Preserves the existing local journal/wallet/season, checkpoints, deterministic replay, guardian encounters, social/account scaffolding, native Google configuration and APK signing pipeline.
 
@@ -16,3 +16,7 @@ Changes:
 Validation: 198 unit tests, game-feel-audit actual mid-fall pointer/model mutation with no queue and unique settled IDs, local-round, replay-daily, home-layout RTL/LTR four sizes, merged-ui, expedition, helper-production, victory, audio, music-playlist and offline-primary browser audits. Tests do not establish zero bugs or physical phone performance; actual device login/install remains unverified.
 
 Not completed by this build: cloud card download gate/packs/reveal video, final GIF season reward, full guest-to-cloud migration, new cloud events/rankings/prizes and social backend deployment/repair. The existing 50-tier season is a local points track, not a completed cloud reward pass. No newly downloaded GIF frame is included. Do not label these as delivered.
+
+## Build result
+
+Built source aa34adb8d80349ecddfb731979b70b2c8dd0da61. GitHub Actions run 49102270547 succeeded, including unit/emulator/security tests, cached debug identity restore, build, APK signature verification and release upload. APK47 asset size: 34,600,640 bytes. Download: https://github.com/csmmalek/Arab-Kingdom/releases/download/apk-47/Arab-Kingdom.apk . SHA-256 and signature reports are attached to the same release. This workspace did not independently download/recompute the published APK checksum; integrity checks ran in CI.
