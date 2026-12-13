@@ -56,3 +56,6 @@ export function toast(msg) {
   document.getElementById('app').append(n);
   setTimeout(() => n.remove(), 1800);
 }
+
+// Native replaceChildren stringifies null/undefined; use the same filtering as el().
+export function replaceContent(node,...children){node.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));}

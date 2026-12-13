@@ -2,7 +2,7 @@ import {expeditionState,equipExpedition} from '../core/expedition.js';
 import {loadJournal,journeyOwner,saveJournalSelection} from './journal.js';
 import {loadLocalGarden} from './garden.js';
 import {db} from './store.js';
-import {el,img,btn,modal,toast} from './dom.js';
+import {el,img,btn,modal,toast,replaceContent} from './dom.js';
 export function localExpedition(owner=journeyOwner()){
  return expeditionState(loadJournal(owner),loadLocalGarden(`arab-kingdom-garden-v1:${owner}`));
 }
@@ -18,7 +18,7 @@ export function openExpedition(section='companions'){
  }
  function draw(){
   if(!valid())return;const state=localExpedition(owner);
-  body.replaceChildren(el('p',{class:'note'},txt('تجهيزات رحلة محلية فقط، لا تغير أرصدة أو نتائج اللعب السحابي. المرافق يقترح حركة قانونية مرة في الجولة العادية المحلية؛ اختلاف المرافقين تجميلي بلا تفوق مدفوع. التحف تغيّر إطار اللوحة فقط.','Local journey loadout only; no cloud balances or results are changed. A companion suggests a legal move once per standard local round; companion differences are cosmetic, not paid advantages. Relics change only the board frame.')),
+  replaceContent(body,el('p',{class:'note'},txt('تجهيزات رحلة محلية فقط، لا تغير أرصدة أو نتائج اللعب السحابي. المرافق يقترح حركة قانونية مرة في الجولة العادية المحلية؛ اختلاف المرافقين تجميلي بلا تفوق مدفوع. التحف تغيّر إطار اللوحة فقط.','Local journey loadout only; no cloud balances or results are changed. A companion suggests a legal move once per standard local round; companion differences are cosmetic, not paid advantages. Relics change only the board frame.')),
    el('h3',{},txt('المرافقون','Companions')),...state.companions.map(c=>el('article',{class:`expedition-card ${state.companion.id===c.id?'equipped':''}`,style:`--relic-accent:${c.color}`},
     img(`hud_elements/avatar${c.avatar}`,'expedition-portrait',''),el('div',{},el('strong',{},en?c.en:c.ar),el('p',{class:'note'},c.id==='scout'?txt('متاح منذ بداية الرحلة','Available from the start'):c.wins?txt(`${state.summary.wins}/${c.wins} انتصارات في سجل الرحلة`,`${state.summary.wins}/${c.wins} journal victories`):txt(`${state.summary.mastered}/${c.mastered} مراحل بثلاث نجوم`,`${state.summary.mastered}/${c.mastered} three-star levels`))),
     btn(state.companion.id===c.id?txt('مجهّز','Equipped'):c.unlocked?txt('تجهيز','Equip'):txt('مقفل','Locked'),()=>equip('companion',c.id),'blue small',{disabled:!c.unlocked||state.companion.id===c.id}))),

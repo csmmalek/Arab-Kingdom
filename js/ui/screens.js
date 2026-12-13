@@ -1,3 +1,4 @@
+import {localLivesText,takeLocalLife} from './local-lives.js';
 import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
 import {openLocalShop} from './local-shop.js';
 import {journeySummary} from '../core/journal.js';
@@ -116,13 +117,9 @@ function topbar() {
   const timer = signed ? refreshLives(p) : null;
   const localWallet=loadJournal().wallet;
   const livesText = signed ? (p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)) : `${p.lives>=CONFIG.maxLives?CONFIG.maxLives:p.lives}${p.lives>=CONFIG.maxLives?' MAX':''}`;
-  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Local journey':'رحلة محلية'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>modal(db.settings.lang==='en'?'Player profile':'ملف اللاعب',[
-    el('div',{class:'profile-overview'},avatar(p,'profile-large'),el('h3',{},p.name||'Player'),el('p',{},`★ ${num(p.stars)}`)),
-    btn(db.settings.lang==='en'?'Current account':'الحساب الحالي',()=>{closeAll();openAccount();},'gold'),
-    btn(db.settings.lang==='en'?'New Supabase profile':'ملف Supabase الجديد',()=>{closeAll();openSupabaseAccount();},'blue')
-  ]),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
+  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Local journey':'رحلة محلية'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>openSupabaseAccount(),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
   return el('header', { class: `topbar${tab==='home'?' home-topbar':''}`, dir: 'ltr' },tab==='home'?profile:null,
-    resource('bar_heart', tab==='home'?'∞':livesText, 'lives', () => go('shop')),
+    resource('bar_heart', tab==='home'?localLivesText():livesText, 'lives', () => go('shop')),
     resource('bar_coin', num(tab==='home'?localWallet.coins:p.coins), 'coins', () => {if(tab==='home')return openLocalShop(()=>go('shop'));shopTab = 'coins'; go('shop'); }),
     resource('bar_gem', num(tab==='home'?localWallet.gems:p.gems), 'gems', () => {if(tab==='home')return openLocalShop(()=>go('shop'));shopTab = 'gems'; go('shop'); }),
     musicBtn(),
@@ -147,7 +144,7 @@ setInterval(() => {
     const signed = isFbSignedIn();
     const p = me();
     const timer = signed ? refreshLives(p) : null;
-    n.textContent = tab==='home'?'∞':p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
+    n.textContent = tab==='home'?localLivesText():p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
   }
 }, 1000);
 
@@ -232,11 +229,13 @@ function playGardenLocal(level){
  const progress=loadLocalGarden();
  const next=Array.from({length:500},(_,i)=>i+1).find(n=>!progress.wonLevels.includes(n))||500;
  const n=level||next;
+ if(!takeLocalLife()){toast(db.settings.lang==='en'?'No hearts. A heart regenerates every 25 minutes.':'نفدت القلوب؛ يتجدد قلب كل 25 دقيقة.');return;}
  closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onExit:target=>target?playGardenLocal(target):go('home')}));
 }
 
 function playGuardian(id){
  const boss=bossForId(id);if(!boss)return;
+ if(!takeLocalLife()){toast(db.settings.lang==='en'?'No hearts':'نفدت القلوب');return;}
  closeAll();stage().replaceChildren(startLevel(boss.level,{test:true,gardenPractice:true,bossId:id,onExit:target=>target?playGuardian(id):go('home')}));
 }
 
@@ -557,7 +556,7 @@ function clans() {
       container.replaceChildren(
         el('div', { class: 'cloud-board' },
           el('p', { class: 'note' }, t('evNoClanNote')),
-          btn(t('search'), () => { clanTab = 'search'; go('clans'); }, 'gold small')),
+          btn(t('search'), () => { clanTab = 'search'; go('clans'); }, 'gold small'),btn(t('createClan'),()=>openClanSettings(null,async()=>{const fresh=await syncProfileNow();if(fresh?.profile)applyServerProfile(fresh.profile);go('clans');}),'blue small')),
       );
     } else {
       Promise.all([
@@ -787,6 +786,7 @@ export function openSettings() {
   let m = null;
 
   const sections = () => [
+    btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'),
     el('h3', {}, `🔊 ${t('audio')}`),
     line(t('music'), toggle('music')),
     line(t('sfx'), toggle('sfx')),
