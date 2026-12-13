@@ -9,7 +9,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.home-profile');
- assert.equal(await page.locator('#coins').innerText(),'500');assert.equal(await page.locator('#lives').innerText(),'5 MAX');
+ assert.equal(await page.locator('#coins').innerText(),'500');assert.equal(await page.locator('#lives').innerText(),'∞');
  const profile=await page.locator('.home-profile').boundingBox();assert.ok(profile.x<30&&profile.y<35);
  await page.locator('.tasks-entry').click();assert.equal(await page.locator('.daily-journey .journal-achievement').count(),3);await page.locator('.overlay .close').click();
  await page.locator('.companions-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.overlay .close').click();

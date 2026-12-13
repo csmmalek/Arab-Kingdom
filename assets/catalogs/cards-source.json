@@ -1,0 +1,366 @@
+{
+  "repository": "csmmalek/RELICS-OF-THE-KINGDOM",
+  "commit": "13f50340bab154a1c7dd9a7203328efaaa6f83eb",
+  "cards": [
+    {
+      "path": "album/cards/set_01/set_01_c01.png",
+      "bytes": 1286953,
+      "sha256": "8b746e122803d5482959d0570e393cd628accfeca535e916de467a24baea1b63"
+    },
+    {
+      "path": "album/cards/set_01/set_01_c02.png",
+      "bytes": 1484218,
+      "sha256": "c74757a88635c939750a5b6cce5c2ccf54b76778cc5d3e8216e6ac370a9dbc00"
+    },
+    {
+      "path": "album/cards/set_01/set_01_c03.png",
+      "bytes": 1452012,
+      "sha256": "94773e9c293f7ad355ef21b8ee978f2b1295edee8a6cdc7a5438c7cd485e2b5e"
+    },
+    {
+      "path": "album/cards/set_01/set_01_c04.png",
+      "bytes": 1250798,
+      "sha256": "c91effd9f13edd9d31104f995d4a99352369b7c2a731bedd950db4b9fd934234"
+    },
+    {
+      "path": "album/cards/set_01/set_01_c05.png",
+      "bytes": 1413171,
+      "sha256": "e2e89f88a040c51ae769e28ad77e901402c336c8ad96889101e55e7522e50abf"
+    },
+    {
+      "path": "album/cards/set_01/set_01_c06.png",
+      "bytes": 1476619,
+      "sha256": "a55de59d65bac105612984b42d674f06274ba8ead6faced9e71c105fc423db72"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c01.png",
+      "bytes": 1415632,
+      "sha256": "c1b0bc8cff92e71e1400b4c234120341e80789961e3090e1712b1999a5636339"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c02.png",
+      "bytes": 1385441,
+      "sha256": "e0e790aeed29c0fe59db97b5d786a6b122a311bbb80a8ec38f8643752a49c70b"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c03.png",
+      "bytes": 1519835,
+      "sha256": "6deb605e6cde913e3644207e6806b05ac24307fac86a7b71f9b2cdd06df421c4"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c04.png",
+      "bytes": 1432732,
+      "sha256": "bbd9b033e559dc402f573b34fc3577e58ec6be86124807ec59e53a425a125209"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c05.png",
+      "bytes": 1513945,
+      "sha256": "6200a4596d7b1de82e43d6c54bba2ef42dd79fefa097383fbdce34e55634a58d"
+    },
+    {
+      "path": "album/cards/set_02/set_02_c06.png",
+      "bytes": 1454665,
+      "sha256": "9eb76151016c27ea8a759a6a12d40ffa7fadc025c86d2abcd33e0a071a886846"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c01.png",
+      "bytes": 1285436,
+      "sha256": "8b958006c9261b90343c2db74142192ce6f43468356bf73ff51c9808409a6e3f"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c02.png",
+      "bytes": 1250235,
+      "sha256": "71e0c1dafa14ddb63485af6dbd22fbf17e7dd941a579e92b0fbfd8ae6ee29d3c"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c03.png",
+      "bytes": 1511484,
+      "sha256": "372ba0740348565b068e69b1a4cfeb7de05ca8c583379cd93394d1460c806dce"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c04.png",
+      "bytes": 1334197,
+      "sha256": "f83441ef889f25ed5b87e45767b82ea383a653f341fee556d918c88851affa08"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c05.png",
+      "bytes": 1676438,
+      "sha256": "bf76d210c9c3b26e2fa7ff493bca3a58a642cc0fa3c56f14b184e5241633be03"
+    },
+    {
+      "path": "album/cards/set_03/set_03_c06.png",
+      "bytes": 1487153,
+      "sha256": "7f979cde724a6814ee981c269e1e822cb7e09598bcb92147f9f98d75236183ed"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c01.png",
+      "bytes": 1450110,
+      "sha256": "b2fc3f6bfdef9bac64facea5f1c3c73bb6d95a3ef6b1b1d68081999a62c92321"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c02.png",
+      "bytes": 1339321,
+      "sha256": "e34c644df25129175697725002ccd957de841a60a37f53afef0adf32f6aacef7"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c03.png",
+      "bytes": 1601385,
+      "sha256": "d9ddce204b947797424ad85834e640d6986428e1d8e71b1b5ff62c80e9614d93"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c04.png",
+      "bytes": 1228201,
+      "sha256": "1418a4973ea704a2015eecb5434562077d912e7d5d374b61738c007f5c440804"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c05.png",
+      "bytes": 1405022,
+      "sha256": "c09a66822b32be12be8e9448b7c773738acbfb96aabdfd20e4731897186ea87d"
+    },
+    {
+      "path": "album/cards/set_04/set_04_c06.png",
+      "bytes": 1483258,
+      "sha256": "dbf37a7c7098edfd7b51cc66ccceb749fdafb71578f759c48d20a8f78ba80249"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c01.png",
+      "bytes": 1367977,
+      "sha256": "80dc2c146299b7a2a38b2516174e005b24a9e1d1e3ca6c4cc76154569a546f62"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c02.png",
+      "bytes": 1229480,
+      "sha256": "dadb0131c3233f37dc1a8fc3c5e8eedc0742c85604f59b931c079c9ffeacf38d"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c03.png",
+      "bytes": 1503637,
+      "sha256": "b76fbc2029ae505c9c4dfda4f29634ae231cc47988ddc92bef9dfb29b1a7819a"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c04.png",
+      "bytes": 1272202,
+      "sha256": "15ce19876166bd45007039d9b5300deff71d5fce508ff34f81c6f1359f3d1884"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c05.png",
+      "bytes": 1482732,
+      "sha256": "224aa56feef9ae139701f694bf872031ef29fe66f423cde5bb8ae81cff10b44b"
+    },
+    {
+      "path": "album/cards/set_05/set_05_c06.png",
+      "bytes": 1475692,
+      "sha256": "8016c0d3214e138290d84ccd3779f5bea62c2d87e3c94c8a513749e71858b73e"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c01.png",
+      "bytes": 1366249,
+      "sha256": "7f7cbc186232dbda864bb895becddb282acbd6d85ffc903485a3a4d98fab1131"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c02.png",
+      "bytes": 1171466,
+      "sha256": "e857c1cad8dfca0754438864ecc0162a57c33ac67cc9aa61c424ab2cb63e27b9"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c03.png",
+      "bytes": 1730923,
+      "sha256": "c4c67ea6f60e4d25a3b956eebe1762c71223b55d0c8e8a3e517a037d29aac884"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c04.png",
+      "bytes": 1277724,
+      "sha256": "f34a55fd6bb9d5efc69945c027c7b038ac9d1fd8b1deb51d49af118439abd6b2"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c05.png",
+      "bytes": 1520915,
+      "sha256": "9789d5c5cf8040eac588ab91042a6f4623320f8072bba60e67f34bf823be9b82"
+    },
+    {
+      "path": "album/cards/set_06/set_06_c06.png",
+      "bytes": 1587242,
+      "sha256": "87382bbea851f227c0bd5eb57fdcd5ae6510e16ddbf9ce60fc94022ebc38ea39"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c01.png",
+      "bytes": 1296835,
+      "sha256": "ef040b35d01bf83bab532cba325bc8a74f02899db89b32856e3150dc5bc718e3"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c02.png",
+      "bytes": 1312226,
+      "sha256": "23d166453c004c1cf16a4fc17d5b2f10bff00c014748d6a09bdc1a849522b7ef"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c03.png",
+      "bytes": 1624441,
+      "sha256": "d963bbbca87b52ebbd9298376a8b92b5eca14441ba9f6f00ca31fc4c88e10fdb"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c04.png",
+      "bytes": 1140027,
+      "sha256": "6028a762b073a20fc6139f97d6b9ec34c963cf02548ca29f8bdb582a09ddea8e"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c05.png",
+      "bytes": 1523815,
+      "sha256": "2d00459198200f2de408b1f60b193c3c8f562551d24c037c4681c75530c37462"
+    },
+    {
+      "path": "album/cards/set_07/set_07_c06.png",
+      "bytes": 1538010,
+      "sha256": "d974a999f276b48c8143916fd06d4746b6219edad17d27ffae56a38382fa42e2"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c01.png",
+      "bytes": 1231194,
+      "sha256": "792293647136e0785aad3225fb19dac7d1ed15f6efabcb13c7baba119dcce032"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c02.png",
+      "bytes": 1310373,
+      "sha256": "2c8994dc50c607481c59fb93cb6196988d8d6b2b8dbe31df9f992c9839a8e19f"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c03.png",
+      "bytes": 1464251,
+      "sha256": "4be67ae1b0bf8d189c502484059261f45802b84c100468a4ebc3d5d8ddfa4620"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c04.png",
+      "bytes": 1510586,
+      "sha256": "03c52f401a78680cabab5e59e3e6b6447032256d15910352b3f9623100b6c7db"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c05.png",
+      "bytes": 1591479,
+      "sha256": "1d7f5f2f81c7cb96d4f57bbe0734ac7598d3cccdac77e5c73a33484aba9e1274"
+    },
+    {
+      "path": "album/cards/set_08/set_08_c06.png",
+      "bytes": 1603181,
+      "sha256": "e495bb1b24b38234efc510dd92812b08704fde261cbb1f67d23a69a25e0597e8"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c01.png",
+      "bytes": 1118523,
+      "sha256": "9793863044e8553979f5059bbcb847b006bfeca4b4c5c2420c3b7dcf29e95cf1"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c02.png",
+      "bytes": 1137226,
+      "sha256": "1465ad9e7fce784d1ccdf730074f5801aa39965bc1302ba262576675e6f9e671"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c03.png",
+      "bytes": 1411547,
+      "sha256": "66d9de11e0c3782f42a3862025e1cc9a041d931e9591e4aeecd2101a16ad57bc"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c04.png",
+      "bytes": 1337481,
+      "sha256": "2987ca73c62cfb6a15c65a59c30ab3175d097bc945839e75ba5ed79420a63b3b"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c05.png",
+      "bytes": 1318796,
+      "sha256": "a22820724b1fbb8c5d97cc64487e24778668ea0cba154f477e62b86105d0cadd"
+    },
+    {
+      "path": "album/cards/set_09/set_09_c06.png",
+      "bytes": 1322843,
+      "sha256": "5e9a798ec7f4afe8ceee833b3dfbadc56e0a94183d163d0e16a3cd6fec141507"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c01.png",
+      "bytes": 1415774,
+      "sha256": "1407df89149ad7dfd3cb40ad37fc5178e11c6aeb7a1af593602835c4fc689115"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c02.png",
+      "bytes": 1308671,
+      "sha256": "bf58452714337cf8aaa10ecd5024fd456a28b3f8f74ec4a045678b2eadccc5ec"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c03.png",
+      "bytes": 1528638,
+      "sha256": "92937433f4b1122665f31d5f0bd21be0fc96d575c821c807ccd3f406422c75e2"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c04.png",
+      "bytes": 1336526,
+      "sha256": "a872810d14401de0e479020f84c7798838b77255114c466c4febaa5b5ae41235"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c05.png",
+      "bytes": 1466713,
+      "sha256": "10f6567fa05cb2380cb11418789df7243457de803bfdd9f97f90f4b9472115cb"
+    },
+    {
+      "path": "album/cards/set_10/set_10_c06.png",
+      "bytes": 1485841,
+      "sha256": "6ec20d2c82773e822a5f2ffb0a10f74b216adaeeed4b1c772f6264d04f8e9d7f"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c01.png",
+      "bytes": 1207467,
+      "sha256": "8f8749e696f5c07031c8e3d215b264a95c2ab27fb1e3f5a80e013645196dc314"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c02.png",
+      "bytes": 1286753,
+      "sha256": "f10e13ca5bdc0eee04905d8391d6100c71f7d011c4fe762ced0d834f59e25214"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c03.png",
+      "bytes": 1518654,
+      "sha256": "6df304e6837779ebbc32b5cd8c8e71fb4528b1effe3925b37124fc049a8235a9"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c04.png",
+      "bytes": 1399023,
+      "sha256": "f680db8af44275c3f47e4d3f0ea14f9df16f86134cd9a852effcaae2761719ad"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c05.png",
+      "bytes": 1489132,
+      "sha256": "d59f923fde3f589685daf9e10f9c459c0e2f587aee6e7549418c1b1a83b5dca2"
+    },
+    {
+      "path": "album/cards/set_11/set_11_c06.png",
+      "bytes": 1576434,
+      "sha256": "6aca221f28dd9bb94d052fc0f67b2b8b1734fd7845e68056faef51645a4a5da0"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c01.png",
+      "bytes": 1153979,
+      "sha256": "e3bb4bb11fab2c5a1daf7d88d50f0459f09e63350d583cafc6a63aed06e84973"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c02.png",
+      "bytes": 799371,
+      "sha256": "50b857ed7584dab20cf67c36dc89d2a3a1ff87b7fc6b1b1423035a34a7d1a24c"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c03.png",
+      "bytes": 1132700,
+      "sha256": "619d043344ff575e526b9f297f9b16af9929be5faaa8d239e8566e21e7c2e4d4"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c04.png",
+      "bytes": 870559,
+      "sha256": "e1ea9a2ecc546f149fd2e4c34481cfd2d2abc3bedb42057b712c4f02af2a34ce"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c05.png",
+      "bytes": 1495990,
+      "sha256": "490a68fba63203ee12d6783086b78f7b69d1330224bdcb63c1edbf438f8a146d"
+    },
+    {
+      "path": "album/cards/set_12/set_12_c06.png",
+      "bytes": 1421180,
+      "sha256": "1d9c26503cfe5c69336bef1ddc551f4be8173bc0af97ea50a55f8b47ef8b154c"
+    }
+  ]
+}

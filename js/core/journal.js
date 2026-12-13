@@ -1,6 +1,7 @@
+import {freshLocalWallet,readLocalWallet,readSeason} from './local-rewards.js';
 // Device-only statistics. Never a cloud reward proof or a wallet.
 const integer=(v,max=1000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
-export const freshJournal=()=>({version:1,levels:{},receipts:[],days:{},loadout:{companion:'scout',relic:''}});
+export const freshJournal=()=>({version:1,wallet:freshLocalWallet(),season:null,levels:{},receipts:[],days:{},loadout:{companion:'scout',relic:''}});
 export function readJournal(raw){
  if(raw?.version!==1||!raw.levels||typeof raw.levels!=='object'||Array.isArray(raw.levels))return freshJournal();
  const days={};
@@ -13,7 +14,7 @@ export function readJournal(raw){
   if(!Number.isInteger(n)||n<1||n>500||String(n)!==key||!v||!integer(v.attempts)||!integer(v.wins)||v.wins>v.attempts||!integer(v.bestStars,3)||!integer(v.bestMoves,1000)||(v.wins===0&&(v.bestStars!==0||v.bestMoves!==0)))continue;
   levels[key]={attempts:v.attempts,wins:v.wins,bestStars:v.bestStars,bestMoves:v.bestMoves};
  }
- return {version:1,levels,days,loadout:{companion:['scout','warden','sage'].includes(raw.loadout?.companion)?raw.loadout.companion:'scout',relic:['path','water','crown'].includes(raw.loadout?.relic)?raw.loadout.relic:''},receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
+ return {version:1,wallet:readLocalWallet(raw.wallet),season:raw.season&&typeof raw.season.id==='string'?readSeason(raw.season,Date.parse(raw.season.id+'-01T00:00:00Z')||0):null,levels,days,loadout:{companion:['scout','warden','sage'].includes(raw.loadout?.companion)?raw.loadout.companion:'scout',relic:['path','water','crown'].includes(raw.loadout?.relic)?raw.loadout.relic:''},receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
 }
 export function recordJourney(raw,result,now=Date.now()){
  const state=readJournal(raw),{id,level,won,stars,movesLeft}=result||{};
@@ -23,7 +24,12 @@ export function recordJourney(raw,result,now=Date.now()){
  const days=Object.fromEntries(Object.entries({...state.days,[day]:{attempts:Math.min(1000000,previous.attempts+1),wins:Math.min(1000000,previous.wins+Number(won)),stars:Math.min(3000000,previous.stars+stars)}}).sort(([a],[b])=>a.localeCompare(b)).slice(-7));
  const prev=state.levels[level]||{attempts:0,wins:0,bestStars:0,bestMoves:0};
  if(prev.attempts>=1000000)return state;
- return {...state,days,receipts:[...state.receipts,id].slice(-256),levels:{...state.levels,[level]:{attempts:prev.attempts+1,wins:prev.wins+Number(won),bestStars:Math.max(prev.bestStars,won?stars:0),bestMoves:Math.max(prev.bestMoves,won?movesLeft:0)}}};
+ let wallet=state.wallet,season=state.season;
+ if(result.local===true&&won){
+  if(prev.wins===0)wallet={...wallet,coins:Math.min(100000000,wallet.coins+50+movesLeft*5)};
+  season=readSeason(season,now);if(!season.levels.includes(level))season={...season,points:season.points+20+stars*10,levels:[...season.levels,level]};
+ }
+ return {...state,wallet,season,days,receipts:[...state.receipts,id].slice(-256),levels:{...state.levels,[level]:{attempts:prev.attempts+1,wins:prev.wins+Number(won),bestStars:Math.max(prev.bestStars,won?stars:0),bestMoves:Math.max(prev.bestMoves,won?movesLeft:0)}}};
 }
 export function journeySummary(raw){
  const state=readJournal(raw),values=Object.values(state.levels);

@@ -13,3 +13,8 @@ export function saveJournalSelection(owner,state){
  if(journeyOwner()!==owner)return false;
  try{localStorage.setItem(key(owner),JSON.stringify(readJournal(state)));return true;}catch{return false;}
 }
+
+export function updateLocalWallet(owner,update){
+ if(journeyOwner()!==owner)return false;const state=loadJournal(owner);if(!update(state.wallet))return false;
+ try{localStorage.setItem(key(owner),JSON.stringify(readJournal(state)));return true;}catch{return false;}
+}

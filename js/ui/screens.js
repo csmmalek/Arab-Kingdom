@@ -1,3 +1,8 @@
+import {openLocalShop} from './local-shop.js';
+import {journeySummary} from '../core/journal.js';
+import {claimLocalDaily} from '../core/local-rewards.js';
+import {loadJournal,journeyOwner,updateLocalWallet} from './journal.js';
+import {openSeasonPass} from './season-pass.js';
 import {openExpedition} from './expedition.js';
 import {openSyncStatus} from './sync-status.js';
 import {openDailyJourney} from './daily-journey.js';
@@ -109,16 +114,17 @@ function topbar() {
   const p = me();
   const signed = isFbSignedIn();
   const timer = signed ? refreshLives(p) : null;
+  const localWallet=loadJournal().wallet;
   const livesText = signed ? (p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)) : `${p.lives>=CONFIG.maxLives?CONFIG.maxLives:p.lives}${p.lives>=CONFIG.maxLives?' MAX':''}`;
-  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(p.stars)} · ${signed?(db.settings.lang==='en'?'Cloud':'سحابي'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>modal(db.settings.lang==='en'?'Player profile':'ملف اللاعب',[
+  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Local journey':'رحلة محلية'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>modal(db.settings.lang==='en'?'Player profile':'ملف اللاعب',[
     el('div',{class:'profile-overview'},avatar(p,'profile-large'),el('h3',{},p.name||'Player'),el('p',{},`★ ${num(p.stars)}`)),
     btn(db.settings.lang==='en'?'Current account':'الحساب الحالي',()=>{closeAll();openAccount();},'gold'),
     btn(db.settings.lang==='en'?'New Supabase profile':'ملف Supabase الجديد',()=>{closeAll();openSupabaseAccount();},'blue')
   ]),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
   return el('header', { class: `topbar${tab==='home'?' home-topbar':''}`, dir: 'ltr' },tab==='home'?profile:null,
-    resource('bar_heart', livesText, 'lives', () => go('shop')),
-    resource('bar_coin', num(p.coins), 'coins', () => { shopTab = 'coins'; go('shop'); }),
-    resource('bar_gem', num(signed ? (p.gems ?? 0) : 0), 'gems', () => { shopTab = 'gems'; go('shop'); }),
+    resource('bar_heart', tab==='home'?'∞':livesText, 'lives', () => go('shop')),
+    resource('bar_coin', num(tab==='home'?localWallet.coins:p.coins), 'coins', () => {if(tab==='home')return openLocalShop(()=>go('shop'));shopTab = 'coins'; go('shop'); }),
+    resource('bar_gem', num(tab==='home'?localWallet.gems:p.gems), 'gems', () => {if(tab==='home')return openLocalShop(()=>go('shop'));shopTab = 'gems'; go('shop'); }),
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
@@ -126,7 +132,7 @@ function navIcon(k) { return k === 'chat' ? 'nav_icons/chat.svg' : `nav_icons/${
 function navbar() {
   const items = [['shop', CONFIG.flags.shop], ['chat', true], ['home', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
   return el('nav', { class: 'navbar' }, items.filter(([, on]) => on).map(([k]) =>
-    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click'); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
+    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click');if(k==='shop')return openLocalShop(()=>go('shop')); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
 }
 export function go(name = tab) {
   tab = name;
@@ -141,7 +147,7 @@ setInterval(() => {
     const signed = isFbSignedIn();
     const p = me();
     const timer = signed ? refreshLives(p) : null;
-    n.textContent = p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
+    n.textContent = tab==='home'?'∞':p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
   }
 }, 1000);
 
@@ -211,7 +217,7 @@ function preGame(n) {
 }
 
 export function play(n, opts = {}) {
-  if (!opts.test && !requireFbSignIn()) return;
+  if(!opts.test)return playGardenLocal(n);
   const p = me();
   if (!opts.test) {
     refreshLives(p);
@@ -235,12 +241,12 @@ function playGuardian(id){
 }
 
 function home() {
-  const p = me();
+  const p = {...me(),level:Array.from({length:500},(_,i)=>i+1).find(n=>!loadLocalGarden().wonLevels.includes(n))||500};
   const fb = getFirebaseState();
   const signed = isFbSignedIn();
   const wheelAt = Number(fb.profile?.lastWheelAt || 0);
   const todayUtc = new Date().toISOString().slice(0, 10);
-  const claimedToday = signed && fb.profile?.lastDailyGiftDay === todayUtc;
+  const claimedToday = loadJournal().wallet.lastGiftDay === todayUtc;
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
@@ -248,6 +254,7 @@ function home() {
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
       featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS}),
+      featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/crown_s',onOpen:openSeasonPass,className:'season-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
@@ -257,26 +264,14 @@ function home() {
       null),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => {
-        if (!requireFbSignIn()) return;
-        let claiming = false;
-        const claimBtn = btn(`${t('claim')} 🪙 100`, async () => {
-          if (claiming) return;
-          claiming = true;
-          claimBtn.disabled = true;
-          try {
-            const res = await openChestServer('daily_gift');
-            if (res?.profile) applyServerProfile(res.profile);
-            sound.play('win');
-            toast(`${t('won')} 🪙 ${res?.reward?.coins || 100}`);
-            go();
-          } catch (err) {
-            toast(friendlyFirebaseError(err, fbLang()));
-            claiming = false;
-            claimBtn.disabled = false;
-          }
-        }, 'gold');
+        const owner=journeyOwner();
+        const claimBtn=btn(`${t('claim')} 🪙 100`,()=>{
+          if(!updateLocalWallet(owner,w=>claimLocalDaily(w)))return toast(db.settings.lang==='en'?'Already claimed or save failed':'تم الجمع سابقًا أو تعذر الحفظ');
+          sound.play('reward');toast(db.settings.lang==='en'?'+100 local coins saved':'+100 عملة محلية محفوظة');go('home');
+        },'gold');
         modal(t('gift'), [
           img('ui_icons/gift', 'hero'),
+          el('p',{class:'note'},db.settings.lang==='en'?'Device-local daily gift. No sign-in required; not a cloud or paid balance. Device-clock dependent.':'هدية يومية محلية دون تسجيل، وليست رصيدًا سحابيًا أو مدفوعًا. تعتمد على ساعة الجهاز.'),
           claimedToday ? el('p', {}, t('claimed')) : claimBtn,
           btn(db.settings.lang==='en'?'Synchronization status':'حالة المزامنة',openSyncStatus,'blue small'),
         ]);

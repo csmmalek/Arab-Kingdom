@@ -215,8 +215,7 @@ export function chatBody(nav = () => {}) {
   const composer = el('div', { class: 'chat-composer' },
     el('button', { class: 'chat-tool', type: 'button', 'aria-label': t('emoji'), onclick: () => { stickerOpen = !stickerOpen; stickerPanel(); } }, '😊'),
     input,
-    el('button', { class: 'chat-tool send', type: 'button', 'aria-label': t('send'), onclick: () => send() }, '➤'),
-    el('button', { class: 'chat-tool heart', type: 'button', 'aria-label': t('shareHeart'), onclick: () => send({ heart: true }) }, '❤'));
+    el('button', { class: 'chat-tool send', type: 'button', 'aria-label': t('send'), onclick: () => send() }, '➤'));
 
   startStream();
   return el('div', { class: 'chat-body' }, tabsRow, friendBar, box, stickers, composer);

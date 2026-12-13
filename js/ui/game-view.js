@@ -1,3 +1,4 @@
+import {purchase} from '../core/economy.js';
 import {createInputBuffer} from '../core/input-buffer.js';
 import {localExpedition} from './expedition.js';
 import {bestMove} from '../core/ally.js';
@@ -7,7 +8,7 @@ import {saveReplay} from './replays.js';
 import {BossGame,bossForId,bossLevel} from '../core/bosses.js';
 import {guardianHud,saveBossVictory,guardianVictory} from './bosses.js';
 import {kingdomForLevel} from '../core/kingdoms.js';
-import {journeyOwner,saveJourneyResult} from './journal.js';
+import {journeyOwner,saveJourneyResult,loadJournal,updateLocalWallet} from './journal.js';
 import {awardGardenWin} from './garden.js';
 import { boosterFX } from './booster-fx.js';
 import { planEffects, FX_TIME } from './fx-timeline.js';
@@ -49,7 +50,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const seed=(Date.now() % 1e9)^level.seed;
   const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed));
   if (startPieces.length) game.addSpecials(startPieces);
-  const p = me();
+  const p = test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
   const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
   let replaySaved=false;
   let journalSaved=false;
@@ -58,7 +59,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if(!replaySaved&&journeyOwner()===sessionOwner){const replay=replayRecorder?.export();if(replay)replaySaved=saveReplay(sessionOwner,replay);}
     const won=game.status==='won';
     const stars=won?(game.moves>=level.moves*.3?3:game.moves>=level.moves*.1?2:1):0;
-    journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves)});
+    journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves),local:!!(test&&gardenPractice)});
     if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
   }
   const inputBuffer=createInputBuffer();let renderedCells=[];
@@ -404,6 +405,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   function spend(name) {
     takeLife();
+    if(test&&gardenPractice&&!boss){updateLocalWallet(sessionOwner,w=>{if(w.boosters[name]<=0)return false;w.boosters[name]--;return true;});Object.assign(p,loadJournal(sessionOwner).wallet);return;}
     if (test) return;
     const fb = getFirebaseState();
     if (!fb.configured || !fb.user) return;
@@ -429,6 +431,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function buyBooster(name) {
+    if(test&&gardenPractice&&!boss){const bought=updateLocalWallet(sessionOwner,w=>purchase(w,name,CONFIG)==='ok');if(!bought)toast(db.settings.lang==='en'?'Not enough local coins or save failed':'العملات المحلية غير كافية أو تعذر الحفظ');Object.assign(p,loadJournal(sessionOwner).wallet);drawBoosters();return;}
     const fb = getFirebaseState();
     if (!fb.configured || !fb.user) {
       toast(t('cloudNeedSignIn'));
