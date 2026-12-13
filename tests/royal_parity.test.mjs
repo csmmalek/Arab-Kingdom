@@ -5,6 +5,7 @@ import { Game, N } from '../js/core/engine.js';
 import { generateLevel, TOTAL_LEVELS } from '../js/core/levels.js';
 import { BLOCKERS } from '../js/core/defs.js';
 import { SOUNDS } from '../js/config/sounds.js';
+import { blockArt, fallDurationForDist, SWAP_MS, CLEAR_MS, TRANSFORM_MS } from '../js/core/board-timing.js';
 
 const flat = (extra = {}) => ({
   id: 0,
@@ -199,4 +200,95 @@ test('7. تدرّج الصعوبة عبر 500 مرحلة متصاعد ومنضب
   const fromLevels = Object.values(BLOCKERS).map((b) => b.from);
   assert.equal(fromLevels[0], 1);
   assert.ok(Math.max(...fromLevels) <= 200);
+  assert.equal(generateLevel(1).tier, 'normal');
+  assert.equal(generateLevel(25).tier, 'hard');
+  assert.equal(generateLevel(80).tier, 'super');
+});
+
+test('8. عدم إسقاط التبديل المعلّق عند تفعيل أداة خاصة بنقرة أو معزز أثناء الشلال', () => {
+  const g = board();
+  // سحبة 1: تطابق في الصف 5 (أعمدة 0..2)
+  set(g, 5, 0, 'lion'); set(g, 5, 1, 'lion'); set(g, 4, 2, 'lion');
+  // أداة خاصة مستقلة في (6, 6)
+  set(g, 6, 6, 'pearl', 'rocketH');
+
+  assert.equal(g.beginAction(4 * N + 2, 5 * N + 2), true);
+  assert.equal(g.beginAction(6 * N + 6, 6 * N + 6), true);
+  assert.equal(g.moves, 18);
+
+  const step1 = g.stepCascade();
+  assert.equal(step1, 'clear');
+  const clearFrame = g.takeFrames().find((f) => f.kind === 'clear');
+  // يجب أن يظهر كل من مسح السحبة 1 (pop) وإطلاق الصاروخ (row) دون ضياع السحبة
+  assert.ok(clearFrame.fx.some((x) => x.type === 'pop'), 'السحبة الأولى حُلّت ولم تُسقط');
+  assert.ok(clearFrame.fx.some((x) => x.type === 'row' && x.r === 6), 'الصاروخ أُطلق في الموجة نفسها');
+  while (g.hasPending()) g.stepCascade();
+  assert.equal(g.turn, 2);
+});
+
+test('9. التبديل أثناء مرحلة cascade يحل السحبة الجديدة فقط دون فقء الأعمدة الهابطة مبكراً', () => {
+  const g = board();
+  // تطابق أول يسبب سقوطاً في العمود 0..2 ثم يترك تطابقاً ثانوياً جاهزاً في (2,0)(2,1)(2,2) بعد السقوط
+  set(g, 5, 0, 'lion'); set(g, 5, 1, 'lion'); set(g, 4, 2, 'lion');
+  // سحبة ثانية مستقلة في الأعمدة 5..7
+  set(g, 6, 5, 'pearl'); set(g, 6, 6, 'pearl'); set(g, 5, 7, 'pearl');
+
+  assert.equal(g.beginAction(4 * N + 2, 5 * N + 2), true);
+  assert.equal(g.stepCascade(), 'clear');
+  assert.equal(g.stepCascade(), 'fall');
+  // زرع تطابق شلالي في العمود 0..2 على السطر 0 (يحاكي استمرار فحص cascade بعد السقوط)
+  set(g, 0, 0, 'crown'); set(g, 0, 1, 'crown'); set(g, 0, 2, 'crown');
+  const crownIds = [0, 1, 2].map((c) => g.cells[c].piece.id);
+  g.takeFrames();
+
+  // تنفيذ السحبة الثانية في الأعمدة 5..7 قبل خطوة cascade
+  assert.equal(g.beginAction(5 * N + 7, 6 * N + 7), true);
+  assert.equal(g.stepCascade(), 'clear');
+  const swap2Clear = g.takeFrames().find((f) => f.kind === 'clear');
+  assert.ok(swap2Clear.fx.some((x) => x.type === 'pop' && x.cell >= 6 * N + 5), 'تُحل السحبة الثانية فوراً');
+  // لم تُبتلع قطع العمود 0..2 أثناء حل السحبة الثانية
+  for (let c = 0; c < 3; c++) {
+    assert.equal(g.cells[c].piece?.id, crownIds[c], 'يبقى العمود الآخر حتى دورة cascade');
+  }
+  assert.equal(g.stepCascade(), 'fall');
+  assert.equal(g.stepCascade(), 'clear'); // الآن تُلتقط مطابقة الشلال مع chain++
+  const cascadeClear = g.takeFrames().find((f) => f.kind === 'clear');
+  assert.equal(cascadeClear.meta.chain, 1, 'يرتفع عدّاد الشلال chain للصوت المتصاعد');
+});
+
+test('10. دمج Light Ball + أداة يصدر خطوة transform منفصلة قبل clear ليرى اللاعب التحوّل', () => {
+  const g = board();
+  set(g, 4, 3, 'lion', 'light');
+  set(g, 4, 4, 'pearl', 'tnt');
+  assert.equal(g.beginAction(4 * N + 3, 4 * N + 4), true);
+  g.takeFrames();
+
+  assert.equal(g.stepCascade(), 'transform', 'تتوقف الخطوة عند transform أولاً');
+  const tf = g.takeFrames();
+  assert.equal(tf.length, 1);
+  assert.equal(tf[0].kind, 'transform');
+  assert.ok(tf[0].fx.some((x) => x.type === 'zap'));
+  assert.ok(tf[0].cells.some((c) => c.piece?.special === 'tnt'), 'تتحول القطع إلى TNT قبل الانفجار');
+
+  assert.equal(g.stepCascade(), 'clear', 'تُفجّر القطع المحوّلة في الخطوة التالية');
+  const cf = g.takeFrames();
+  assert.ok(cf[0].fx.some((x) => x.type === 'blast'));
+  while (g.hasPending()) g.stepCascade();
+  assert.ok(g.cells.every((c) => c.piece));
+});
+
+test('11. قراءة التشقق في ice2 وتدرّج أزمنة السقوط والاستجابة بنقرة واحدة', () => {
+  assert.equal(blockArt({ type: 'ice2', hp: 2 }), 'match3_gems/ice2');
+  assert.equal(blockArt({ type: 'ice2', hp: 1 }), 'match3_gems/ice1');
+  assert.equal(blockArt({ type: 'tray', hp: 3 }), 'blockers/tray3');
+  assert.equal(blockArt({ type: 'tray', hp: 1 }), 'blockers/tray1');
+
+  assert.ok(fallDurationForDist(1) < fallDurationForDist(4));
+  assert.ok(fallDurationForDist(4) < fallDurationForDist(7));
+  assert.ok(SWAP_MS < CLEAR_MS && CLEAR_MS < TRANSFORM_MS);
+
+  const gv = fs.readFileSync(new URL('../js/ui/game-view.js', import.meta.url), 'utf8');
+  assert.equal(gv.includes('piece?.special && game.movable(game.cells[i])'), true, 'تفعيل فوري للأداة الخاصة بنقرة واحدة');
+  assert.equal(gv.includes('clearTimeout(hintTimer)'), true, 'إلغاء مؤقت التلميح عند بدء أي تبديل');
+  assert.equal(gv.includes('cubic-bezier(.42, 0, .9, .62)'), true, 'منحنى تسارع جاذبية واقعي');
 });

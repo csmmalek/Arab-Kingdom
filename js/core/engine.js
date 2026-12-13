@@ -194,7 +194,7 @@ export class Game {
       ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock', blockerId: id, broken: true });
     }
   }
-  newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [] }; }
+  newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [], transformed: false, transformQueue: [] }; }
 
   // ---------- القطع الخاصة ----------
   area(r, c, radius) {
@@ -286,13 +286,13 @@ export class Game {
     const both = (s) => sa === s && sb === s;
     const blast = (list) => list.forEach((i) => this.hitCell(i, 'blast', ctx));
 
-    if (!sa || !sb) { // خاصة + عادية: نفحص التطابقات أولاً قبل تفجير الأداة حتى لا تُبتلع القطعة قبل تكوين الأداة الجديدة
+    if (!sa || !sb) { // خاصة + عادية: نفحص التطابقات حول السحبة أولاً قبل تفجير الأداة حتى لا تُبتلع القطعة قبل تكوين الأداة الجديدة
       const at = this.cells[a].piece?.special ? a : b;
       const other = at === a ? b : a;
       const special = this.cells[at].piece.special;
       const targetColor = this.cells[other].piece?.color;
 
-      const groups = this.findMatches();
+      const groups = this.findMatches().filter((g) => g.cells.has(other) || g.cells.has(at));
       if (groups.length) {
         this.resolveMatches(groups, [other, at], ctx);
       }
@@ -325,13 +325,10 @@ export class Game {
         const special = isRocket(other) ? (this.rng() < 0.5 ? 'rocketH' : 'rocketV') : other;
         this.cells[i].piece.special = special;
       }
-      this.snap(ctx.fx.splice(0), 'transform');
-      for (const i of list) {
-        const p = this.cells[i].piece;
-        if (!p?.special) continue;
-        this.goal(p.color);
-        this.consume(i, ctx);
-        ctx.queue.push({ i, special: p.special });
+      if (list.length) {
+        this.snap(ctx.fx.splice(0), 'transform');
+        ctx.transformed = true;
+        ctx.transformQueue.push(...list);
       }
     } else if (both('propeller')) {
       const taken = new Set([a, b]);
@@ -629,7 +626,7 @@ export class Game {
     if (specials) {
       this.combo(a, b, ctx);
     } else {
-      const groups = this.findMatches();
+      const groups = this.findMatches().filter((g) => g.cells.has(a) || g.cells.has(b));
       if (groups.length) this.resolveMatches(groups, [b, a], ctx);
     }
     return [b, a];
@@ -650,7 +647,7 @@ export class Game {
       this.consume(a, pend.ctx);
       pend.ctx.queue.push({ i: a, special });
       pend.turnsToClose += 1;
-      pend.phase = 'clear';
+      if (pend.phase !== 'resolveSwap') pend.phase = 'clear';
       return true;
     }
     if (!this.validSwap(a, b)) return false;
@@ -693,7 +690,7 @@ export class Game {
       }
       list.forEach((j) => this.hitCell(j, 'blast', ctx));
     } else return false;
-    pend.phase = 'clear';
+    if (pend.phase !== 'resolveSwap') pend.phase = 'clear';
     return true;
   }
 
@@ -701,21 +698,35 @@ export class Game {
     return !!this._pending;
   }
 
-  /** ينفذ خطوة واحدة من الشلال الحالي ويعيد نوع الموجة ('clear' | 'fall' | 'done' | null) */
+  /** ينفذ خطوة واحدة من الشلال الحالي ويعيد نوع الموجة ('transform' | 'clear' | 'fall' | 'done' | null) */
   stepCascade() {
     const pend = this._pending;
     if (!pend) return null;
 
-    if (pend.phase === 'resolveSwap') {
+    if (pend.pendingSwaps.length || pend.phase === 'resolveSwap') {
       while (pend.pendingSwaps.length) {
         const sw = pend.pendingSwaps.shift();
         const pref = this._resolveSingleSwap(sw, pend.ctx);
         pend.preferred = [...pref, ...pend.preferred];
       }
+      if (pend.ctx.transformed) {
+        pend.ctx.transformed = false;
+        pend.phase = 'clear';
+        return 'transform';
+      }
       pend.phase = 'clear';
     }
 
     if (pend.phase === 'clear') {
+      if (pend.ctx.transformQueue?.length) {
+        for (const i of pend.ctx.transformQueue.splice(0)) {
+          const p = this.cells[i].piece;
+          if (!p?.special) continue;
+          this.goal(p.color);
+          this.consume(i, pend.ctx);
+          pend.ctx.queue.push({ i, special: p.special });
+        }
+      }
       this.drain(pend.ctx);
       if (pend.ctx.fx.length) this.snap(pend.ctx.fx, 'clear', { chain: pend.chain });
       pend.phase = 'gravity';

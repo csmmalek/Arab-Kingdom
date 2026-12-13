@@ -1,6 +1,7 @@
 import { db } from './store.js';
 const D = {
   play: ['العب', 'PLAY'], level: ['المرحلة', 'LEVEL'], shop: ['المتجر', 'Shop'], home: ['الرئيسية', 'Home'], leaders: ['المتصدرون', 'Leaders'], clans: ['التحالفات', 'Clans'],
+  tierHard: ['مرحلة صعبة', 'Hard Level'], tierSuper: ['تحدٍ ملكي', 'Super Hard'],
   settings: ['الإعدادات', 'Settings'], music: ['الموسيقى', 'Music'], sfx: ['المؤثرات', 'Sound FX'], vibration: ['الاهتزاز', 'Vibration'], notifications: ['الإشعارات', 'Notifications'],
   language: ['اللغة', 'Language'], support: ['الدعم والبلاغات', 'Support'], saveProgress: ['حفظ التقدم', 'Save progress'], account: ['تسجيل الدخول', 'Sign in'], logout: ['تسجيل الخروج', 'Sign out'],
   goals: ['الأهداف', 'GOALS'], moves: ['الحركات', 'MOVES'], hammer: ['مطرقة الجليد', 'Ice Hammer'], arrow: ['القوس الجليدي', 'Frost Arrow'], cannon: ['مدفع العاصفة', 'Blizzard Cannon'], shuffle: ['التبديل البلوري', 'Crystal Shuffle'],

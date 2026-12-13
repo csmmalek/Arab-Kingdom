@@ -98,7 +98,10 @@ h1,h2,h3{font-weight:800}
 /* اللعب */
 .game{justify-content:space-between;padding-top:env(safe-area-inset-top)}
 .game-head{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 10px 0;padding:8px;border:3px solid var(--gold);border-radius:18px;background:linear-gradient(var(--ice),var(--sapphire))}
-.level-tag{grid-column:1/-1;text-align:center;color:var(--gold);font-weight:800;font-size:1.25rem;text-shadow:0 2px 3px var(--deep)}
+.level-tag{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--gold);font-weight:800;font-size:1.25rem;text-shadow:0 2px 3px var(--deep)}
+.tier-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:800;line-height:1.2;text-shadow:none;border:1px solid #fff5}
+.tier-pill.hard{background:linear-gradient(#EA580C,#9A3412);color:#FFFBEB;border-color:#FDBA74}
+.tier-pill.super{background:linear-gradient(#9333EA,#581C87);color:#FDF4FF;border-color:#FBBF24;box-shadow:0 0 8px #FBBF2455}
 .goals{background:var(--frost);color:var(--deep);border:2px solid var(--gold);border-radius:12px;text-align:center;padding:2px}
 .goal-list{display:flex;justify-content:center;gap:12px}
 .goal{display:flex;align-items:center;gap:4px;font-weight:800}
@@ -120,6 +123,7 @@ h1,h2,h3{font-weight:800}
 .keymark{position:absolute;width:55%;right:-2%;bottom:-2%}
 .blocker{will-change:transform,opacity}
 .blocker img{width:100%;height:100%;object-fit:contain}
+.blocker.damaged img{filter:drop-shadow(0 0 4px #FBBF24aa) contrast(1.12)}
 .b-ice1,.b-ice2,.b-armored{opacity:.62}.b-chain,.b-gate{opacity:.92}
 .b-gate.open{opacity:.2;transition:opacity .2s}
 .b-snow img{object-fit:contain;scale:1.1}
@@ -274,7 +278,7 @@ html[data-anim="reduced"] .spin-btn,html[data-anim="reduced"] .shine{animation:n
 .settings .row{padding:5px 8px;margin-bottom:2px}
 
 /* ===== تجهيز المرحلة وقطع المساعدة ===== */
-.prep-level{text-align:center;color:var(--gold);font-weight:800;font-size:1.1rem}
+.prep-level{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--gold);font-weight:800;font-size:1.1rem}
 .prep-goals{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .prep-goal{display:flex;align-items:center;gap:4px;background:var(--frost);color:var(--deep);border:2px solid var(--gold);border-radius:10px;padding:1px 7px;font-size:.8rem;font-weight:800}
 .prep-goal .goal-ico{width:24px;height:24px;object-fit:contain}

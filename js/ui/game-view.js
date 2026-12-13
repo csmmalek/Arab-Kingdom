@@ -1,6 +1,10 @@
 import { Game, N } from '../core/engine.js';
 import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
 import { BLOCKERS } from '../core/defs.js';
+import {
+  SPECIAL_ART, blockArt, goalArt,
+  SWAP_MS, CLEAR_MS, TRANSFORM_MS, SHUFFLE_MS, fallDurationForDist,
+} from '../core/board-timing.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, log, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
@@ -14,17 +18,7 @@ import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelRes
 import { newRequestId } from '../firebase/validators.js';
 import { friendlyFirebaseError } from '../firebase/errors.js';
 
-const SPECIAL_ART = { rocketH: 'match3_gems/rocket', rocketV: 'match3_gems/rocket', propeller: 'boosters/propeller', tnt: 'boosters/tnt', light: 'match3_gems/lightball' };
-const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
-const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
-const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
-export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
-
-const SWAP_MS = 145;
-const CLEAR_MS = 185;
-const TRANSFORM_MS = 280;
-const SHUFFLE_MS = 420;
-const fallDurationForDist = (dist) => Math.round(95 + Math.sqrt(Math.max(1, dist)) * 85);
+export { goalArt, blockArt, fallDurationForDist };
 
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
@@ -60,7 +54,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const boosters = el('div', { class: 'boosters' });
   const root = el('section', { class: 'screen game' },
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, `${t('level')} ${n}`),
+      el('div', { class: 'level-tag' }, `${t('level')} ${n}`,
+        level.tier && level.tier !== 'normal' ? el('span', { class: `tier-pill ${level.tier}` }, t(level.tier === 'super' ? 'tierSuper' : 'tierHard')) : null),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     el('div', { class: 'board-wrap' }, board), hint,
@@ -152,7 +147,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         let easing = 'cubic-bezier(.22, .85, .36, 1)';
         if (frame.kind === 'fall' && fm) {
           dur = fallDurationForDist(fm.dist);
-          easing = 'cubic-bezier(.34, .04, .78, .98)';
+          easing = 'cubic-bezier(.42, 0, .9, .62)';
           pieceBusyUntil.set(piece.id, now + dur);
           cellBusyUntil[i] = Math.max(cellBusyUntil[i], now + dur);
         } else if (frame.kind === 'init') {
@@ -224,6 +219,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         }
         if (b.hp < entry.hp) {
           entry.hp = b.hp;
+          entry.node.classList.add('damaged');
           const imgEl = entry.node.querySelector('img');
           if (imgEl) imgEl.src = img(blockArt(b), '', b.type).src;
           const hpEl = entry.node.querySelector('.hp');
@@ -324,7 +320,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           sound.play('crack');
         }
       } else if (f.type === 'create') {
-        sound.play('create');
+        sound.play('create', { pitch: Math.min(1.35, 1 + chain * 0.06) });
+        sound.vibrate(14);
       } else if (f.type === 'row') {
         flash(`left:0;width:100%;top:${f.r * 12.5}%;height:12.5%`, 240, [
           { opacity: 0.95, transform: 'scaleX(0.15)' },
@@ -332,6 +329,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           { opacity: 0, transform: 'scaleX(1)' },
         ]);
         sound.play('rocket');
+        sound.vibrate(22);
         shake = true;
       } else if (f.type === 'col') {
         flash(`top:0;height:100%;left:${f.c * 12.5}%;width:12.5%`, 240, [
@@ -340,6 +338,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           { opacity: 0, transform: 'scaleY(1)' },
         ]);
         sound.play('rocket');
+        sound.vibrate(22);
         shake = true;
       } else if (f.type === 'blast') {
         const r = Math.floor(f.cell / N), c = f.cell % N, d = f.radius * 2 + 1;
@@ -349,20 +348,27 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           { opacity: 0, transform: 'scale(1.15)' },
         ]);
         sound.play('blast');
-        sound.vibrate(35);
+        sound.vibrate(38);
         shake = true;
       } else if (f.type === 'zap') {
         f.to.forEach((i) => {
+          lockCell(i, TRANSFORM_MS, now);
           drawZapRay(f.from, i);
           flash(`left:${(i % N) * 12.5}%;top:${Math.floor(i / N) * 12.5}%;width:12.5%;height:12.5%;border-radius:50%`, 320);
         });
-        sound.play('blast');
+        sound.play('blast', { pitch: 1.32, volume: 0.68 });
+        sound.vibrate(28);
       } else if (f.type === 'fly') {
         const prop = el('div', { class: 'cell flyer' }, img('boosters/propeller', 'gem'));
         fxl.append(prop);
         const at = (i) => `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`;
-        prop.animate([{ transform: at(f.from) }, { transform: at(f.to) }], { duration: 310, easing: 'ease-in-out' }).onfinish = () => prop.remove();
-        sound.play('rocket');
+        prop.animate([
+          { transform: at(f.from), scale: 1 },
+          { transform: at(f.to), scale: 1.24, offset: 0.5 },
+          { transform: at(f.to), scale: 1 },
+        ], { duration: 310, easing: 'cubic-bezier(.25, .1, .25, 1)' }).onfinish = () => prop.remove();
+        sound.play('rocket', { pitch: 1.28, volume: 0.52 });
+        sound.vibrate(18);
       } else if (f.type === 'shuffle') {
         toast(t('shuffled'));
       }
@@ -387,7 +393,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         maxDelay = Math.max(maxDelay, CLEAR_MS);
       } else if (frame.kind === 'fall') {
         const maxDist = (frame.meta?.moves || []).reduce((m, x) => Math.max(m, x.dist || 0), 0);
-        maxDelay = Math.max(maxDelay, maxDist > 0 ? Math.min(280, fallDurationForDist(maxDist)) : 30);
+        maxDelay = Math.max(maxDelay, maxDist > 0 ? fallDurationForDist(maxDist) : 25);
       } else if (frame.kind === 'shuffle') {
         maxDelay = Math.max(maxDelay, SHUFFLE_MS);
       }
@@ -476,12 +482,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function trySwap(a, b) {
+    clearTimeout(hintTimer);
+    pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
     select(null);
     if (isCellLocked(a) || isCellLocked(b)) return false;
     if (game.beginAction(a, b)) {
       takeLife();
       if (a !== b) sound.play('swap');
-      sound.vibrate();
+      sound.vibrate(10);
       const now = performance.now();
       lockCell(a, SWAP_MS, now);
       if (a !== b) lockCell(b, SWAP_MS, now);
@@ -489,10 +497,13 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       schedulePump(a === b ? 0 : (waitMs || SWAP_MS));
       return true;
     }
-    if (a !== b && animOn()) {
-      for (const [x, y] of [[a, b], [b, a]]) {
-        const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
-        pieceNodes.get(game.cells[x].piece?.id)?.firstChild?.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 170 });
+    if (a !== b) {
+      sound.play('swap', { pitch: 0.72, volume: 0.34 });
+      if (animOn()) {
+        for (const [x, y] of [[a, b], [b, a]]) {
+          const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
+          pieceNodes.get(game.cells[x].piece?.id)?.firstChild?.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 170 });
+        }
       }
     }
     return false;
@@ -542,7 +553,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if (isCellLocked(i)) return;
     const piece = game.cells[i].piece;
     if (selected !== null && selected !== i && game.adjacent(selected, i)) trySwap(selected, i);
-    else if (piece?.special && selected === i) trySwap(i, i);
+    else if (piece?.special && game.movable(game.cells[i])) trySwap(i, i);
     else if (game.movable(game.cells[i])) { sound.play('click'); select(i); }
   });
 

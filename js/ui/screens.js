@@ -182,7 +182,8 @@ function preGame(n) {
   });
   startBtn = btn(t('start'), start, 'gold');
   modal(t('prepare'), [
-    el('div', { class: 'prep-level' }, `${t('level')} ${n}`),
+    el('div', { class: 'prep-level' }, `${t('level')} ${n}`,
+      level.tier !== 'normal' ? el('span', { class: `tier-pill ${level.tier}` }, t(level.tier === 'super' ? 'tierSuper' : 'tierHard')) : null),
     el('div', { class: 'prep-goals' }, level.goals.map((g) => el('div', { class: 'prep-goal' }, img(goalArt(g.type), 'goal-ico'), el('b', {}, String(g.count))))),
     el('h3', { class: 'section-title' }, `🧩 ${t('helpers')}`),
     el('div', { class: 'helpers-row' }, cards),

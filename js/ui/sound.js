@@ -125,7 +125,7 @@ class SoundManager {
     // 2) تشغيل مباشر عبر HTMLAudioElement لنفس الملف الخارجي المرخّص (بلا أي بديل مولّد)
     if (e && !e.failed) {
       try {
-        const a = e.audio.readyState >= 2 ? e.audio.cloneNode() : new Audio(url);
+        const a = e.audio.readyState >= 2 ? e.audio.cloneNode() : (e.audio.paused ? e.audio : new Audio(url));
         a.volume = vol;
         if ('preservesPitch' in a) a.preservesPitch = false;
         a.playbackRate = rate;

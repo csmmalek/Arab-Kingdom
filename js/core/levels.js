@@ -86,5 +86,11 @@ export function generateLevel(n, override) {
   if (n > 12 && n % 10 === 0) specials.push({ type: 'tnt', r: 1, c: 3 });
   if (n > 30 && n % 25 === 0) specials.push({ type: 'light', r: 1, c: 4 });
 
-  return { id: n, seed: n * 104729, moves: MOVES[n - 1] || 25, colors, voids, blockers, goals, keys, specials, ...(override || {}) };
+  const tier = five && n >= 80 && n % 10 === 0
+    ? 'super'
+    : five || (n >= 25 && n % 10 === 5)
+      ? 'hard'
+      : 'normal';
+
+  return { id: n, seed: n * 104729, moves: MOVES[n - 1] || 25, tier, colors, voids, blockers, goals, keys, specials, ...(override || {}) };
 }
