@@ -1,0 +1,1 @@
+Frozen review-only fixture from csmmalek/Arab-Kingdom commit a638ac70ac1403be0e9d7a9760728a6be1a8c06b (engine.js, defs.js, rng.js). Not imported by production gameplay. Retained solely to reproduce the reported hammer damage-context bug. No fixes or integration implied.
