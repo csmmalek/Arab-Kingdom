@@ -800,6 +800,7 @@ export function openSettings() {
   let m = null;
 
   const sections = () => [
+    btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'),
     btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'),
     el('h3', {}, `🔊 ${t('audio')}`),
     line(t('music'), toggle('music')),

@@ -7,6 +7,7 @@ assert.ok(!files.some(p=>p.startsWith('js/firebase/')||['js/core/backend.js','js
 fs.mkdirSync('www',{recursive:true});
 for(const file of ['index.html','manifest.webmanifest','icy_castle_snowstorm.mp4','Winter_season.mp3'])fs.copyFileSync(file,path.join('www',file));
 for(const directory of ['assets','css'])fs.cpSync(directory,path.join('www',directory),{recursive:true});
+fs.rmSync('www/assets/cards',{recursive:true,force:true});
 for(const file of files){const target=path.join('www',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(file,target);}
 fs.mkdirSync('www/js/vendor',{recursive:true});
 for(const name of fs.readdirSync('js/vendor').filter(name=>/\.(?:md|txt|LICENSE)$/i.test(name))){fs.copyFileSync(path.join('js/vendor',name),path.join('www/js/vendor',name));}

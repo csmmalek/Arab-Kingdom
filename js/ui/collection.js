@@ -38,7 +38,7 @@ function open(initial){
     body.append(locked(t('بدون زينة','No cosmetic'),()=>request('equip',{cosmetic:''}),s.equipped===''));
     for(const cosmetic of s.cosmetics)body.append(locked(`${cosmetic==='season_royal'?'👑':'💠'} ${cosmetic==='season_royal'?t('ملكي الموسم','Season royal'):t('تاج الألبوم','Album crown')}${s.equipped===cosmetic?' ✓':''}`,()=>request('equip',{cosmetic}),s.equipped===cosmetic));
    }
-  }catch(e){if(valid()&&ticket===epoch)replaceContent(body,el('p',{role:'alert'},supabaseMessage(e,db.settings.lang==='en')),btn(t('إعادة المحاولة','Retry'),draw,'blue'));}
+  }catch(e){if(e.message==='RESOURCES_REQUIRED'&&valid()&&ticket===epoch){replaceContent(body,el('p',{},t('نزّل موارد البطاقات أولاً من الإعدادات ← إدارة الموارد.','Download cards in Settings → Resource manager first.')),btn(t('إدارة الموارد','Resource manager'),async()=>{(await import('./resources.js')).openResources();},'gold'),btn(t('إعادة المحاولة','Retry'),draw,'blue'));return;}if(valid()&&ticket===epoch)replaceContent(body,el('p',{role:'alert'},supabaseMessage(e,db.settings.lang==='en')),btn(t('إعادة المحاولة','Retry'),draw,'blue'));}
  }
  draw();return m;
 }

@@ -4,4 +4,4 @@
 
 Original path prefix: `cloud-assets/relics_album/`. The relative filenames, original byte sizes and SHA-256 hashes are retained in `assets/catalogs/cards-source.json`. Every original was hash-verified before conversion. Packaged copies are resized (maximum 480×720, aspect ratio preserved) WebP quality 82, Pillow method 6. No card artwork was generated or redrawn.
 
-These are user-supplied project assets, not asserted to be public-domain or licensed by a third-party mirror. Confirm distribution rights before a commercial release. All 72 files are shipped in the APK so the collection's full-art load gate works without an external art CDN.
+These are user-supplied project assets, not asserted to be public-domain or licensed by a third-party mirror. Confirm distribution rights before a commercial release. The optimized files are hosted at pinned commit 1d3d3b45c573fc152db5a8441529f00b6c854dcf of Arab-Kingdom. They are excluded from new APKs and downloaded explicitly in Settings → Resource manager, SHA-256 verified and stored in Cache Storage for offline use. Core gameplay assets remain bundled.

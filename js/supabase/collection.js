@@ -1,3 +1,4 @@
+import {prepareCards,cardURL} from '../resources/cards.js';
 import {getSupabase} from './client.js';
 export function createCollectionService({getClient=getSupabase,storage=()=>localStorage,makeId=()=>crypto.randomUUID()}={}){
  const inflight=new Set(),key=uid=>`arab-kingdom-collection-intent-v1:${uid}`,fail=code=>Object.assign(new Error(code),{code});
@@ -20,6 +21,5 @@ export function createCollectionService({getClient=getSupabase,storage=()=>local
  return {state,pending,run};
 }
 export const collection=createCollectionService();
-export const cardPath=n=>`assets/cards/set_${String(Math.ceil(n/6)).padStart(2,'0')}_c${String((n-1)%6+1).padStart(2,'0')}.webp`;
-let artReady;
-export function loadCardArt(){return artReady||=(Promise.all(Array.from({length:72},(_,i)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>img.naturalWidth?resolve():reject(Error('CARD_ART_MISSING'));img.onerror=()=>reject(Error('CARD_ART_MISSING'));img.src=cardPath(i+1);}))).catch(e=>{artReady=null;throw e;}));}
+export const cardPath=n=>cardURL(`assets/cards/set_${String(Math.ceil(n/6)).padStart(2,'0')}_c${String((n-1)%6+1).padStart(2,'0')}.webp`);
+export const loadCardArt=prepareCards;

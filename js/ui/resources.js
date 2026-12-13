@@ -1,0 +1,9 @@
+import {resourceStatus,resourceSize,downloadCards,removeCards} from '../resources/cards.js';
+import {el,btn,modal} from './dom.js';
+import {db} from './store.js';
+export function openResources(){const en=db.settings.lang==='en',t=(ar,eng)=>en?eng:ar;const status=el('p',{role:'status'}),bar=el('progress',{max:72,value:0});let busy=false;
+const download=btn(t('تنزيل / استكمال','Download / resume'),()=>run(async()=>downloadCards((n,total)=>{bar.value=n;status.textContent=`${n}/${total}`;})),'gold');
+const remove=btn(t('حذف الملفات المحمّلة','Delete downloaded files'),()=>{const c=modal(t('حذف موارد البطاقات؟','Delete card resources?'),[el('p',{},t('ملكية البطاقات والمكافآت محفوظة في حسابك ولن تُحذف.','Your owned cards and rewards will not be deleted.')),btn(t('تأكيد الحذف','Confirm deletion'),()=>{c.close();run(removeCards);},'blue')]);},'blue');
+async function refresh(){const s=await resourceStatus();bar.value=s.count;status.textContent=`${s.count}/${s.total} · ${(resourceSize/1048576).toFixed(1)} MB`;}
+async function run(fn){if(busy)return;busy=true;download.disabled=remove.disabled=true;try{await fn();await refresh();}catch{status.textContent=t('تعذر إكمال العملية. تحقق من الاتصال والمساحة ثم استكمل التنزيل؛ الملفات المكتملة محفوظة.','Could not complete. Check connectivity and storage, then resume; completed files are retained.');}finally{busy=false;download.disabled=remove.disabled=false;}}
+modal(t('إدارة الموارد','Resource manager'),[el('h3',{},t('البطاقات · 72 صورة','Cards · 72 images')),el('p',{},t('من مستودع RELICS-OF-THE-KINGDOM. تنزيل اختياري من السحابة، ثم استخدام دون إنترنت. بقية موارد اللعب الأساسية تبقى داخل التطبيق.','From RELICS-OF-THE-KINGDOM. Optional cloud download, then offline use. Core gameplay resources remain bundled.')),status,bar,download,remove]);refresh().catch(()=>{status.textContent=t('التخزين غير متاح','Storage unavailable');});}
