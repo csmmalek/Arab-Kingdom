@@ -218,3 +218,14 @@ html[data-power=on] .estate-water i,html[data-anim=off] .estate-water i{animatio
 @media(prefers-reduced-motion:reduce){.home .feature-disc::after,.home .play-row>.play::after,.living-king .king-character{animation:none!important}}
 html[data-power=on] .home .feature-disc::after,html[data-anim=off] .home .feature-disc::after,html[data-quality=low] .home .feature-disc::after,html[data-power=on] .home .play-row>.play::after,html[data-anim=off] .home .play-row>.play::after,html[data-power=on] .king-character,html[data-anim=off] .king-character{animation:none!important}
 .season-pass{display:flex;flex-direction:column;gap:12px}.season-pass progress{width:100%;accent-color:#edbd60}.season-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.season-tier{display:flex;flex-direction:column;gap:7px;align-items:center;padding:12px 5px;border:1px solid #6b92ae;border-radius:14px;background:linear-gradient(#285370,#153049)}.season-tier.earned{background:linear-gradient(#786130,#2b493d);border-color:#ffdd83}.season-tier small{font-size:.68rem}
+
+/* Victory ceremony: bounded, cancellable presentation; no economy side effects. */
+.victory-overlay .dialog{border:3px solid #f3cd79;background:radial-gradient(ellipse at 50% 12%,#326a8b,#142c50 65%);box-shadow:0 0 45px #f7cb6538,0 18px 70px #0008;overflow:hidden}
+.victory-overlay .dialog-title{font-size:clamp(24px,7vw,34px);color:#ffe4a7;text-align:center;text-shadow:0 3px 0 #734717}
+.victory-overlay .dialog-body{text-align:center}.victory-art{position:relative;height:235px;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:center;overflow:hidden}
+.victory-halo{position:absolute;width:235px;height:235px;background:repeating-conic-gradient(from 0deg,#ffdc7a00 0deg 12deg,#ffdc7a44 12deg 24deg);border-radius:50%;mask-image:radial-gradient(circle,#000 10%,transparent 70%);z-index:-1}
+.victory-medal{display:grid;place-items:center;width:104px;height:104px;border:5px solid #ffdf86;border-radius:50%;background:linear-gradient(135deg,#ffe9a6,#d99a37 55%,#f6d376);box-shadow:0 6px 0 #895221,0 0 30px #ffd56e66;color:#78501b;font-size:68px;line-height:1}
+.victory-stars{display:flex;direction:ltr;gap:10px;margin-top:11px;position:relative;z-index:2}.victory-star{display:inline-block;font-size:62px;line-height:1.1;color:#ffda72;text-shadow:0 4px 0 #8c531a,0 0 20px #ffc75780}.victory-star:nth-child(2){margin-top:-10px}.victory-star.empty{color:#60748d;text-shadow:0 3px 0 #182a44}
+.victory-confetti{position:absolute;inset:0;pointer-events:none}.victory-confetti i{position:absolute;width:7px;height:11px;border-radius:2px}.victory-overlay .btn{min-height:46px}.victory-overlay p{line-height:1.65}
+@media(prefers-reduced-motion:reduce){.victory-halo{opacity:.3}}
+.victory-overlay .dialog{animation:none}.victory-overlay .dialog-title{margin-top:12px;background:none;min-width:0;padding:8px 30px}

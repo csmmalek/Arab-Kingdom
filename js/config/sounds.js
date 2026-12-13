@@ -10,7 +10,7 @@ export const SOUNDS = {
   blast: AUDIO + 'door_bump.mp3',
   crack: AUDIO + 'glass.mp3',
   shatter: AUDIO + 'light_bulb_breaking.mp3',
-  win: AUDIO + 'bell_ring.mp3',
+  win: 'assets/audio/victory/fanfare.ogg',
   lose: AUDIO + 'computer_error.mp3',
   hammer: AUDIO + 'staple_gun.mp3',
   zap: AUDIO + 'camera_flashing.mp3',

@@ -13,6 +13,6 @@ export const SOUND_ALTERNATIVES = {
   "propellerStart": "assets/audio/alternatives/propellerStart.ogg",
   "propellerStop": "assets/audio/alternatives/propellerStop.ogg",
   "zapTick": "assets/audio/alternatives/zapTick.ogg",
-  "win": "assets/audio/alternatives/win.ogg",
+  "win": "assets/audio/victory/fanfare.ogg",
   "lose": "assets/audio/alternatives/lose.ogg"
 };

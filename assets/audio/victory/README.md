@@ -1,0 +1,3 @@
+# Victory fanfare
+
+Downloaded original Kenney `jingles_SAX07.ogg` from CC0 mirror iwenzhou/kenney. Source pinned to commit b7729283e47d38f203d85560cfda5b2c1fd6fc7e, with SHA-256, original path and URL in source.json; license notice in LICENSE.md. Original bytes, no synthesis or audio generation. Browser-decoded duration: about 1.74 seconds. Production win now references this file instead of the bell. Other previously approved click, swap, blast and breaking files remain unchanged. Audition comparison uses this new fanfare in both modes so it does not accidentally restore the rejected old victory candidates. Subjective listening/device acceptance remains required.

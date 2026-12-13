@@ -1,3 +1,4 @@
+import {victoryArt,celebrateVictory} from './victory.js';
 import {purchase} from '../core/economy.js';
 import {createInputBuffer} from '../core/input-buffer.js';
 import {localExpedition} from './expedition.js';
@@ -471,8 +472,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     clearTimeout(hintTimer);
     if (game.status === 'won') {
       finished = true;
-      sound.play('win');
+      const coinsBeforeWin=loadJournal(sessionOwner).wallet.coins;
       recordOutcome();
+      const localCoinsEarned=Math.max(0,loadJournal(sessionOwner).wallet.coins-coinsBeforeWin);
       if(boss&&!saveBossVictory(sessionOwner,boss.id))toast(db.settings.lang==='en'?'Guardian result could not be saved':'تعذر حفظ انتصار الحارس');
       const localGardenWin=gardenPractice&&test&&!boss;
       if(localGardenWin&&!awardGardenWin(n,sessionOwner))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
@@ -497,10 +499,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
-      modal(t('victory'), [boss?guardianVictory(boss):el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), boss?null:img('hud_elements/king', 'hero'), el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?'★ Garden star — first win per level':'★ نجمة حديقة — لأول فوز بالمرحلة فقط'):`🪙 +${coins}`),
+      const victoryModal=modal(t('victory'), [victoryArt(stars),boss?guardianVictory(boss):null, el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?`★ Garden star on first win · 🪙 +${localCoinsEarned} local coins`:`★ نجمة حديقة لأول فوز · 🪙 +${localCoinsEarned} عملة محلية`):`🪙 +${coins}`),
         eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
         boss?btn(t('retry'),()=>exit(n),'gold'):n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
+      celebrateVictory(victoryModal.root);
     } else {
       sound.play('lose');
       if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
