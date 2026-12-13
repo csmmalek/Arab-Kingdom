@@ -32,6 +32,6 @@ test('failed engine moves are not recorded, disposer restores methods and export
 });
 test('replay input rejects invalid version, cells, methods, seed and long arrays; fingerprint detects tampering',()=>{
  const {raw}=round();assert.ok(raw);
- for(const changes of [{version:999},{seed:-1},{actions:[{kind:'swap',args:[-1,900]}]},{actions:[{kind:'constructor',args:[]}]},{actions:Array(161).fill({kind:'addMoves',args:[1]})},{initial:['invalid']},{fingerprint:'no'}])assert.equal(readReplay({...raw,...changes}),null);
+ for(const changes of [{version:999},{seed:-1},{actions:[{kind:'swap',args:[-1,900]}]},{actions:[{kind:'constructor',args:[]}]},{actions:Array(MAX_REPLAY_ACTIONS+1).fill({kind:'addMoves',args:[1]})},{initial:['invalid']},{fingerprint:'no'}])assert.equal(readReplay({...raw,...changes}),null);
  const changed={...raw,fingerprint:'00000000'},player=replayPlayer(changed);while(player.next()){}assert.equal(player.verified(),false);
 });

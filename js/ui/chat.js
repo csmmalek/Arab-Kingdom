@@ -1,15 +1,15 @@
-// الدردشة الحقيقية: العامة + فريقي (الكلان) + خاص (الأصدقاء) عبر Firebase فقط
+// الدردشة الحقيقية: العامة + فريقي (الكلان) + خاص (الأصدقاء) عبر Supabase فقط
 import { db, me } from './store.js';
 import { sound } from './sound.js';
 import { el, btn, toast, modal } from './dom.js';
 import { t } from './i18n.js';
 import { EMOJIS, emojiArt } from '../config/emoji.js';
 import { avatar } from './avatar.js';
-import { getFirebaseState } from '../firebase/client.js';
-import { subscribeChat, sendChatMessage } from '../firebase/chat.js';
-import { listFriends, listBlockedUsers, blockUser } from '../firebase/social.js';
-import { submitReport } from '../firebase/moderation.js';
-import { friendlyFirebaseError } from '../firebase/errors.js';
+import { getCloudState } from '../cloud/client.js';
+import { subscribeChat, sendChatMessage } from '../cloud/chat.js';
+import { listFriends, listBlockedUsers, blockUser } from '../cloud/social.js';
+import { submitReport } from '../cloud/moderation.js';
+import { cloudError } from '../cloud/errors.js';
 import { openAccount } from './account.js';
 
 let channel = 'clan';
@@ -19,7 +19,7 @@ let unsubChat = null;
 let lastChatUid = null;
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('firebase:auth', (e) => {
+  document.addEventListener('supabase:auth', (e) => {
     const nextUid = e.detail?.user?.uid || null;
     if (!nextUid || nextUid !== lastChatUid) {
       if (unsubChat) {
@@ -46,7 +46,7 @@ export function chatBody(nav = () => {}) {
     unsubChat = null;
   }
 
-  const fb = getFirebaseState();
+  const fb = getCloudState();
   const p = me();
   const box = el('div', { class: 'chat-msgs' });
   const friendBar = el('div', { class: 'row wrap' });
@@ -118,7 +118,7 @@ export function chatBody(nav = () => {}) {
             m.close();
             toast(t('reportSent'));
           } catch (e) {
-            toast(friendlyFirebaseError(e, db.settings.lang));
+            toast(cloudError(e, db.settings.lang));
           }
         }, 'gold small'),
         btn(t('block'), async () => {
@@ -129,7 +129,7 @@ export function chatBody(nav = () => {}) {
             paintMessages();
             toast('✓');
           } catch (e) {
-            toast(friendlyFirebaseError(e, db.settings.lang));
+            toast(cloudError(e, db.settings.lang));
           }
         }, 'blue small')),
     ]);
@@ -174,7 +174,7 @@ export function chatBody(nav = () => {}) {
         paintMessages();
       },
       (err) => {
-        box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, db.settings.lang)));
+        box.replaceChildren(el('p', { class: 'note err' }, cloudError(err, db.settings.lang)));
       },
     );
   };
@@ -193,7 +193,7 @@ export function chatBody(nav = () => {}) {
       input.value = '';
       sound.play(extra.heart ? 'create' : 'click');
     } catch (e) {
-      toast(friendlyFirebaseError(e, db.settings.lang));
+      toast(cloudError(e, db.settings.lang));
     } finally {
       sending = false;
     }

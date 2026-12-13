@@ -1,0 +1,9 @@
+import {replayPlayer,readReplay} from '../../../js/core/replay.js';
+export function verifyRound(raw,round){
+ const replay=readReplay(raw);if(!replay||replay.level!==round.level||replay.seed!==Number(round.seed)||replay.initial.length)throw Error('INVALID_REPLAY');
+ const tools={hammer:0,arrow:0,cannon:0,shuffle:0};
+ for(const a of replay.actions){if(['addMoves','addSpecials'].includes(a.kind))throw Error('UNAUTHORIZED_ACTION');if(['booster','beginBooster'].includes(a.kind))tools[a.args[0]]++;}
+ const player=replayPlayer(replay);while(player.next()){}if(!player.verified())throw Error('REPLAY_DIVERGED');
+ const game=player.game,won=game.status==='won',stars=won?(game.moves>=game.level.moves*.3?3:game.moves>=game.level.moves*.1?2:1):0;
+ return {won,stars,moves:Math.max(0,game.moves),tools};
+}

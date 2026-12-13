@@ -1,4 +1,4 @@
-// تخزين تفضيلات الجهاز وحالة الجلسة الحالية (الأرصدة والتقدم الموثوقان يأتيان من Firebase فقط)
+// تخزين تفضيلات الجهاز وحالة الجلسة الحالية (الأرصدة والتقدم الموثوقان يأتيان من Supabase فقط)
 import { CONFIG } from '../config/game.js';
 import { SOUNDS } from '../config/sounds.js';
 
@@ -22,7 +22,7 @@ const emptyPlayer = (name = 'Player', extra = {}) => ({
   lifeAt: 0,
   boosters: { hammer: 0, arrow: 0, cannon: 0, shuffle: 0 },
   frames: [],
-  frame: '',
+  frame: '',cosmetic:'',playerId:null,bio:'',
   helped: 0,
   helpers: { rocket: 0, propeller: 0, light: 0 },
   clanId: '',
@@ -166,6 +166,9 @@ export function applyServerProfile(remote) {
   if (remote.boosters) p.boosters = { hammer: 0, arrow: 0, cannon: 0, shuffle: 0, ...remote.boosters };
   if (remote.helpers) p.helpers = { rocket: 0, propeller: 0, light: 0, ...remote.helpers };
   if (Array.isArray(remote.frames)) p.frames = [...remote.frames];
+  if (remote.bio !== undefined) p.bio=remote.bio||'';
+  if (remote.cosmetic !== undefined) p.cosmetic=remote.cosmetic||'';
+  if (remote.playerId !== undefined) p.playerId=remote.playerId;
   if (remote.frame !== undefined) p.frame = remote.frame || '';
   if (remote.helped !== undefined) p.helped = Number(remote.helped) || 0;
   p.clanId = remote.clanId || '';
@@ -197,7 +200,7 @@ export function activeBan() {
 }
 
 export function createOrder() {
-  throw new Error('استخدم createGemOrder عبر Firebase');
+  throw new Error('استخدم createGemOrder عبر Supabase');
 }
 export const pendingOrders = () => 0;
 export const openReports = () => 0;

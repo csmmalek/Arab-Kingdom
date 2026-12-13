@@ -1,9 +1,11 @@
+import {readReplay} from './replay.js';
 // Durable intent queue, never a client-authoritative wallet or reward proof.
 const fail=code=>Object.assign(new Error(code),{code});
 export function validOperation(item){
  if(!item||typeof item.id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(item.id)||typeof item.owner!=='string'||!item.owner||!Number.isSafeInteger(item.createdAt)||item.createdAt<0||!['pending','confirmed','rejected'].includes(item.status))return false;
  const p=item.payload;
  if(item.kind==='daily')return p?.chestType==='daily_gift'&&/^\d{4}-\d{2}-\d{2}$/.test(item.day);
+ if(item.kind==='verified')return p&&/^[0-9a-f-]{36}$/i.test(p.sessionId||'')&&!!readReplay(p.replay);
  if(item.kind==='result')return p&&typeof p.sessionId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(p.sessionId)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=500&&typeof p.won==='boolean'&&Number.isInteger(p.stars)&&p.stars>=0&&p.stars<=3&&Number.isInteger(p.movesLeft)&&p.movesLeft>=0&&p.movesLeft<=1000;
  return false;
 }

@@ -1,7 +1,7 @@
 // Device-only deterministic study replays, never proof of a server reward.
 import {Game} from './engine.js';
 import {generateLevel} from './levels.js';
-export const REPLAY_VERSION=1,MAX_REPLAY_ACTIONS=160;
+export const REPLAY_VERSION=1,MAX_REPLAY_ACTIONS=1024;
 const specials=new Set(['rocketH','rocketV','propeller','tnt','light']);
 const cell=n=>Number.isInteger(n)&&n>=0&&n<64;
 function actionOK(a){

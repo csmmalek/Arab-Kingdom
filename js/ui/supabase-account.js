@@ -1,3 +1,7 @@
+import {AUTH_REDIRECT} from './auth-callback.js';
+import {community,refreshProfile} from '../cloud/client.js';
+import {openCloudBackup} from './cloud-backup.js';
+import {openCollection} from './collection.js';
 import {identity} from '../supabase/identity.js';
 import {commerceMessage} from '../supabase/commerce.js';
 import {openSupabaseShop} from './supabase-shop.js';
@@ -6,15 +10,15 @@ import {el,img,btn,modal} from './dom.js';
 import {db} from './store.js';
 export function openSupabaseAccount(){
  const en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar,body=el('div',{class:'supabase-account'});
- const m=modal(txt('الملف الشخصي · الحساب الجديد','Player profile · new account'),body);let busy=false,closed=false,epoch=0;
- const notice=()=>el('p',{class:'note'},txt('Supabase · ربط الحسابات قيد النقل. هذا الحساب مستقل عن Firebase القديم. متجر العملة والعجلة متاحان على Supabase؛ الدردشة ورفع التقدم لم تُنقل بعد، ولا توجد مزامنة تلقائية حاليًا.','Supabase · account migration in progress. Separate from old Firebase accounts. The currency shop and wheel run on Supabase; chat and progress upload are not migrated. No automatic synchronization yet.'));
+ const m=modal(txt('الملف الشخصي','Player profile'),body);let busy=false,closed=false,epoch=0;
+ const notice=()=>el('p',{class:'note'},txt('حساب Supabase · ملفك والأصدقاء والتحالف والدردشة والمشتريات. اللعب الأساسي متاح دون إنترنت، ويمكنك حفظ نسخة من الرحلة واستعادتها من حسابك.','Supabase account · profile, friends, alliance, chat and purchases. Core gameplay works offline; save and restore your journey through your account.'));
  const errorBox=()=>el('p',{class:'note',role:'status','aria-live':'polite'});
  const field=(label,type='text')=>el('input',{class:'field',type,placeholder:label,'aria-label':label,dir:type==='email'||type==='password'?'ltr':undefined,autocomplete:type==='password'?'current-password':type==='email'?'email':'nickname'});
  async function action(fn,status){
   if(busy||closed||!m.root.isConnected)return;busy=true;
-  body.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const controls=[...body.querySelectorAll('button:not(:disabled)')];controls.forEach(b=>b.disabled=true);
   try{await fn();}catch(error){if(!closed&&status.isConnected)status.textContent=error.identityText||supabaseMessage(error,en);}
-  finally{busy=false;if(!closed)body.querySelectorAll('button').forEach(b=>b.disabled=false);}
+  finally{busy=false;if(!closed)controls.forEach(b=>{if(b.isConnected)b.disabled=false;});}
  }
  function login(){
   const email=field(txt('البريد الإلكتروني','Email'),'email'),password=field(txt('كلمة المرور','Password'),'password'),name=field(txt('اسم اللاعب للحساب الجديد','Player name for new account')),status=errorBox();
@@ -24,12 +28,12 @@ export function openSupabaseAccount(){
    await action(async()=>{
     const c=await getSupabase();
     const credentials={email:email.value.trim(),password:password.value};
-    const {data,error}=signup?await c.auth.signUp({...credentials,options:{data:{name:name.value.replace(/[<>\p{Cc}]/gu,'').trim().slice(0,24)||'Player'}}}):await c.auth.signInWithPassword(credentials);
+    const {data,error}=signup?await c.auth.signUp({...credentials,options:{emailRedirectTo:AUTH_REDIRECT,data:{name:name.value.replace(/[<>\p{Cc}]/gu,'').trim().slice(0,24)||'Player'}}}):await c.auth.signInWithPassword(credentials);
     password.value='';if(error)throw error;
-    if(data.session)await draw();else status.textContent=txt('تحقق من بريدك لإكمال التسجيل، ثم سجّل الدخول.','Check your email to complete signup, then sign in.');
+    if(data.session){await refreshProfile();await draw();}else status.textContent=txt('تحقق من بريدك لإكمال التسجيل، ثم سجّل الدخول.','Check your email to complete signup, then sign in.');
    },status);
   };
-  body.replaceChildren(notice(),name,email,password,btn(txt('تسجيل الدخول','Sign in'),()=>submit(false),'gold'),btn(txt('إنشاء حساب جديد','Create account'),()=>submit(true),'blue'),status);
+  body.replaceChildren(notice(),name,email,password,btn(txt('تسجيل الدخول','Sign in'),()=>submit(false),'gold'),btn(txt('إنشاء حساب جديد','Create account'),()=>submit(true),'blue'),btn(txt('نسيت كلمة المرور','Forgot password'),()=>action(async()=>{if(!email.reportValidity())return;const c=await getSupabase();const {error}=await c.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:AUTH_REDIRECT});if(error)throw error;status.textContent=txt('أُرسل رابط الاستعادة إلى بريدك إن كان مسجلاً؛ افتحه على الهاتف الذي ثبّت عليه اللعبة.','A recovery link has been sent if registered; open it on the phone where the game is installed.');},status),'blue small'),status);
  }
  async function draw(){
   const ticket=++epoch;
@@ -46,7 +50,7 @@ export function openSupabaseAccount(){
    await action(async()=>{try{await identity.run(profile.uid,kind,value);}catch(error){
     if(error.code==='P0001'&&error.message==='Rename card required')throw Object.assign(new Error('card'),{identityText:txt('تحتاج بطاقة تغيير الاسم.','A rename card is required.')});
     throw Object.assign(new Error('identity'),{identityText:commerceMessage(error,en)});
-   }await draw();},status);
+   }await refreshProfile();await draw();},status);
   }
   const rename=()=>{
    const value=name.value.replace(/[<>\p{Cc}]/gu,'').trim().slice(0,24);
@@ -57,27 +61,32 @@ export function openSupabaseAccount(){
   };
   const purchaseCard=()=>{
    const confirm=modal(txt('شراء بطاقة تغيير الاسم','Buy rename card'),[
-    el('p',{},txt('تأكيد خصم 100 جوهرة من حساب Supabase الجديد؟','Confirm spending 100 gems from the new Supabase account?')),
+    el('p',{},txt('تأكيد خصم 100 جوهرة من حساب Supabase؟','Confirm spending 100 gems from the Supabase account?')),
     btn(txt('شراء · 100 💎','Buy · 100 💎'),()=>{confirm.close();runIdentity('buy_card');},'gold')]);
   };
   const stat=(label,value)=>el('div',{},el('b',{},String(value)),el('small',{},label));
   const avatar=img(`hud_elements/avatar${profile.avatar % 5}`,'profile-portrait','');
+  const bio=el('textarea',{class:'field',rows:2,maxlength:160,'aria-label':txt('نبذة عني','About me')},profile.bio||'');
+  let chosenAvatar=profile.avatar%5;
+  const choices=el('div',{class:'profile-avatar-choices'},...Array.from({length:5},(_,i)=>btn(img(`hud_elements/avatar${i}`,'profile-choice',''),e=>{chosenAvatar=i;choices.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',Number(b.dataset.avatar)===i));},i===chosenAvatar?'selected':'',{'data-avatar':i,'aria-label':`${txt('الصورة','Avatar')} ${i+1}`})));
+  const password=field(txt('كلمة المرور الجديدة · 8 أحرف على الأقل','New password · at least 8 characters'),'password');password.minLength=8;
   body.replaceChildren(notice(),el('div',{class:'player-profile-heading'},avatar,el('h3',{},profile.name),el('b',{dir:'ltr',class:'player-public-id'},`ID · ${profile.playerId}`)),
-   el('p',{dir:'ltr',class:'note'},data.session.user.email||''),
+   el('p',{dir:'ltr',class:'note'},data.session.user.email||''),choices,bio,btn(txt('حفظ الصورة والنبذة','Save avatar and bio'),()=>action(async()=>{await community('profile',{avatar:chosenAvatar,bio:bio.value.trim()});await refreshProfile();await draw();},status),'blue'),
    el('div',{class:'journal-stats'},stat(txt('المستوى السحابي','Cloud level'),profile.level),stat(txt('نجوم','Stars'),profile.stars),stat(txt('حياة','Lives'),profile.lives),stat(txt('عملات','Coins'),profile.coins),stat(txt('جواهر','Gems'),profile.gems),stat(txt('بطاقات الاسم','Rename cards'),profile.renameCards)),
    el('p',{class:'note'},txt(`المخزون: 🔨 ${profile.inventory.hammer} · ➶ ${profile.inventory.arrow} · ◉ ${profile.inventory.cannon} · ⇄ ${profile.inventory.shuffle}`,`Inventory: 🔨 ${profile.inventory.hammer} · ➶ ${profile.inventory.arrow} · ◉ ${profile.inventory.cannon} · ⇄ ${profile.inventory.shuffle}`)),
-   el('p',{class:'note'},txt('بطاقة مجانية واحدة عند وصول التقدم الموثّق على السيرفر إلى المستوى 10. التقدم المحلي لم يُنقل بعد.','One free rename card when server-validated progress reaches level 10. Local progress is not migrated yet.')),
+   el('p',{class:'note'},txt('بطاقة مجانية واحدة عند المستوى السحابي 10. يمكنك حفظ الرحلة المحلية واستعادتها عبر نسخة الحساب دون تحويل الأرصدة المحلية إلى أرصدة مدفوعة.','One free rename card at cloud level 10. Save and restore your local journey through account backups without converting local balances into paid balances.')),
    pending?el('div',{class:'card'},el('p',{},txt('طلب بطاقة أو تغيير اسم ينتظر التأكيد؛ لا تبدأ طلبًا جديدًا.','A card/name request awaits confirmation; do not start a new one.')),btn(txt('تأكيد نفس الطلب مجددًا','Reconfirm same request'),()=>runIdentity(pending.action,pending.value),'gold')):el('div',{class:'profile-name-controls'},name,
     btn(txt('تغيير الاسم · بطاقة واحدة','Rename · one card'),rename,'gold',{'disabled':profile.renameCards<1}),
     btn(txt('شراء بطاقة · 100 💎','Buy card · 100 💎'),purchaseCard,'blue',{'disabled':profile.gems<100})),
-   btn(txt('متجر الحساب الجديد','New account shop'),()=>{m.close();openSupabaseShop(profile.uid);},'gold',{'data-supabase-shop':'true'}),
+   btn(txt('متجر الحساب','Account shop'),()=>{m.close();openSupabaseShop(profile.uid);},'gold',{'data-supabase-shop':'true'}),
+   btn(txt('ألبوم البطاقات','Card album'),()=>openCollection(),'gold'),btn(txt('حفظ / استعادة الرحلة','Save / restore journey'),openCloudBackup,'blue'),password,btn(txt('تغيير كلمة المرور','Change password'),()=>action(async()=>{if(password.value.length<8||!password.reportValidity())return;const {error}=await c.auth.updateUser({password:password.value});password.value='';if(error)throw error;status.textContent=txt('تم تغيير كلمة المرور','Password changed');},status),'blue small'),
    btn(txt('تحديث الملف','Refresh profile'),()=>action(draw,status),'blue small'),
-   btn(txt('تسجيل الخروج','Sign out'),()=>action(async()=>{const {error}=await c.auth.signOut();if(error)throw error;await draw();},status),'blue'),status);
+   btn(txt('تسجيل الخروج','Sign out'),()=>action(async()=>{const {error}=await c.auth.signOut();if(error)throw error;await refreshProfile();await draw();},status),'blue'),status);
 
  }
  body.append(el('p',{},txt('جارٍ الاتصال…','Connecting…')));
  const initialize=()=>draw().catch(error=>{
-  if(!closed&&m.root.isConnected)body.replaceChildren(notice(),el('p',{role:'alert'},supabaseMessage(error,en)),btn(txt('إعادة المحاولة','Retry'),initialize,'blue'),btn(txt('إزالة جلسة الحساب الجديد من الجهاز','Clear new account session on this device'),async()=>{const c=await getSupabase();const {error}=await c.auth.signOut({scope:'local'});if(!error)initialize();},'blue small'));
+  if(!closed&&m.root.isConnected)body.replaceChildren(notice(),el('p',{role:'alert'},supabaseMessage(error,en)),btn(txt('إعادة المحاولة','Retry'),initialize,'blue'),btn(txt('إزالة جلسة الحساب من الجهاز','Clear account session on this device'),async()=>{const c=await getSupabase();const {error}=await c.auth.signOut({scope:'local'});if(!error){await refreshProfile();initialize();}},'blue small'));
  });
  // Modal removal prevents delayed responses from touching another screen. No auth changes on close.
  const observer=new MutationObserver(()=>{if(!m.root.isConnected){closed=true;epoch++;observer.disconnect();}});

@@ -19,29 +19,18 @@ jobs:
           npm --prefix functions ci
           npm --prefix netlify-server install --no-audit --no-fund
       - run: npm test
-      - name: Run Firebase Emulator security tests
-        run: |
-          set +e
-          npx --yes firebase-tools@14 emulators:exec --only auth,firestore --project demo-arab-kingdom "npm run test:emulator" > emulator-test.log 2>&1
-          result=$?
-          cat emulator-test.log
-          if [ "$result" -ne 0 ]; then
-            python3 -c "import pathlib; text=pathlib.Path('emulator-test.log').read_text(errors='replace'); text=text.split('failing tests:')[-1][-3400:]; print('::error::'+repr(text)[1:-1].replace('%','%25'))"
-          fi
-          exit "$result"
-      - name: Prepare web files
-        run: |
-          mkdir www
-          cp -r index.html manifest.webmanifest css js assets www/
-          cp firebase-applet-config.json icy_castle_snowstorm.mp4 Winter_season.mp3 www/
+      - name: Package Supabase-only runtime
+        run: node tools/prepare-web.mjs
       - name: Create Android project
         run: |
-          npm install --no-save @capacitor/core@9.1.1 @capacitor/cli@9.1.1 @capacitor/android@9.1.1 @capgo/capacitor-social-login@9.0.2
+          npm install --no-save @capacitor/core@9.1.1 @capacitor/cli@9.1.1 @capacitor/android@9.1.1 @capacitor/app@9.0.0 @capgo/capacitor-social-login@9.0.2
           npx cap add android
           npx cap sync android
           # Fail instead of publishing another APK without its Google native bridge.
           grep -q capgo-capacitor-social-login android/capacitor.settings.gradle
           grep -q SocialLoginPlugin android/app/src/main/assets/capacitor.plugins.json
+          grep -q AppPlugin android/app/src/main/assets/capacitor.plugins.json
+          node tools/android-auth-link.mjs
           # أيقونة اللعبة والوضع الطولي
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r android-res/. android/app/src/main/res/
@@ -85,7 +74,7 @@ jobs:
           name: Arab-Kingdom APK · ${{ github.run_number }}
           body: |
             نسخة APK تجريبية (debug) من Arab-Kingdom.
-            500 مرحلة، الإطارات، عجلة الحظ، صينية الجليد، الدردشة والإيموجي، مساعدة صديق، وإعدادات الأداء.
+            نسخة Supabase: الملف الشخصي والأصدقاء والتحالفات والدردشة والبطاقات والموسم والتحقق من الجولات. اللعب المحلي متاح دون اتصال. الشحن يدوي باعتماد المشرف.
           files: |
             Arab-Kingdom.apk
             Arab-Kingdom.apk.sha256

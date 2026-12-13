@@ -1,3 +1,4 @@
+import {submitRound} from '../cloud/rounds.js';
 import {victoryArt,celebrateVictory} from './victory.js';
 import {purchase} from '../core/economy.js';
 import {createCascadeClock} from '../core/cascade-clock.js';
@@ -29,10 +30,10 @@ import { t } from './i18n.js';
 const awardEventPoints=()=>Promise.resolve();
 import { maxParticles, animOn } from './prefs.js';
 import { openAccount } from './account.js';
-import { getFirebaseState } from '../firebase/client.js';
-import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelResult, consumeInGameItem } from '../firebase/economy.js';
-import { newRequestId } from '../firebase/validators.js';
-import { friendlyFirebaseError } from '../firebase/errors.js';
+import { getCloudState } from '../cloud/client.js';
+import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelResult, consumeInGameItem } from '../cloud/economy.js';
+import { newRequestId } from '../cloud/validators.js';
+import { cloudError } from '../cloud/errors.js';
 
 const SPECIAL_ART = { rocketH: 'new-boosters/rocket-h.png', rocketV: 'new-boosters/rocket-v.png', propeller: 'new-boosters/propeller.png', tnt: 'new-boosters/barrel.png', light: 'new-boosters/light.png' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
@@ -42,26 +43,27 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
   sound.setMusicScene('gameplay',{newRound:true});
   const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n]);
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
-  const localRound=!!(test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
+  const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
-  const seed=(Date.now() % 1e9)^level.seed;
+  const seed=onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
   const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed));
   if (startPieces.length) game.addSpecials(startPieces);
-  const p = test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
+  const p = onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
   const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
   let replaySaved=false;
-  let journalSaved=false;
+  let journalSaved=false,cloudRoundPromise=null,advancing=false;
   function recordOutcome(){
     if(journalSaved || boss || (test&&!gardenPractice) || !['won','lost'].includes(game.status))return;
     if(!replaySaved&&journeyOwner()===sessionOwner){const replay=replayRecorder?.export();if(replay)replaySaved=saveReplay(sessionOwner,replay);}
     const won=game.status==='won';
     const stars=won?(game.moves>=level.moves*.3?3:game.moves>=level.moves*.1?2:1):0;
     journalSaved=saveJourneyResult(sessionOwner,{id:journalId,level:n,won,stars,movesLeft:Math.max(0,game.moves),local:!!(test&&gardenPractice)});
+    if(onlineSession&&replayRecorder&&journeyOwner()===sessionOwner){const replay=replayRecorder.export();if(replay)cloudRoundPromise=submitRound(onlineSession,replay).then(()=>{toast(db.settings.lang==='en'?'Round verified and cloud rewards saved':'تم توثيق الجولة وحفظ المكافآت السحابية');return true;}).catch(error=>{toast(error.code==='outbox/pending'?(db.settings.lang==='en'?'Round saved in sync queue; open Sync status':'حُفظت الجولة في طابور المزامنة؛ راجع حالة المزامنة'):(db.settings.lang==='en'?'Cloud confirmation failed; check synchronization status. No cloud reward is promised.':'تعذر تأكيد الجولة؛ راجع حالة المزامنة. لا مكافأة سحابية دون تأكيد.'));return false;});}
     if(!journalSaved)toast(db.settings.lang==='en'?'Journey statistics could not be saved':'تعذر حفظ إحصاءات الرحلة');
   }
   let renderedCells=[];const clock=createCascadeClock(),cellUntil=new Float64Array(N*N),pieceUntil=new Map();let pumpTimer=0,presenting=false,paused=false;
@@ -80,7 +82,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const guardian=boss?guardianHud(boss):null;
   const root = el('section', { class: `screen game${boss?' boss-game':''}` }, scenery(false,gardenPractice?kingdomForLevel(n):null),
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, `${boss?(db.settings.lang==='en'?'Local guardian · ':'حارس محلي · '):gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
+      el('div', { class: 'level-tag' }, `${onlineSession?(db.settings.lang==='en'?'Verified cloud · ':'جولة سحابية · '):boss?(db.settings.lang==='en'?'Local guardian · ':'حارس محلي · '):gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
@@ -351,7 +353,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   function ensureLevelSession() {
     if (test || levelSessionId || levelSessionPromise) return levelSessionPromise;
-    const fb = getFirebaseState();
+    const fb = getCloudState();
     if (!fb.configured || !fb.user) return null;
     levelSessionPromise = startLevelSessionServer(n)
       .then((res) => {
@@ -359,7 +361,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         return levelSessionId;
       })
       .catch((err) => {
-        toast(friendlyFirebaseError(err, db.settings.lang));
+        toast(cloudError(err, db.settings.lang));
         return '';
       });
     return levelSessionPromise;
@@ -370,11 +372,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   function takeLife() {
     if (started || test || free) return;
     started = true;
-    const fb = getFirebaseState();
+    const fb = getCloudState();
     if (!fb.configured || !fb.user) return;
     consumeInGameItem('life', '', lifeReqId)
       .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
-      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+      .catch((err) => toast(cloudError(err, db.settings.lang)));
   }
 
   function trySwap(a,b){
@@ -429,13 +431,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   function spend(name) {
     takeLife();
+    if(onlineSession){p.boosters[name]=Math.max(0,p.boosters[name]-1);return;}
     if(test&&gardenPractice&&!boss){updateLocalWallet(sessionOwner,w=>{if(w.boosters[name]<=0)return false;w.boosters[name]--;return true;});Object.assign(p,loadJournal(sessionOwner).wallet);return;}
     if (test) return;
-    const fb = getFirebaseState();
+    const fb = getCloudState();
     if (!fb.configured || !fb.user) return;
     consumeInGameItem('booster', name)
       .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
-      .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+      .catch((err) => toast(cloudError(err, db.settings.lang)));
   }
 
   function drawBoosters() {
@@ -455,8 +458,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function buyBooster(name) {
+    if(onlineSession){toast(db.settings.lang==='en'?'Buy cloud tools from the account shop before a round':'اشترِ أدوات الحساب من المتجر قبل بدء الجولة');return;}
     if(test&&gardenPractice&&!boss){const bought=updateLocalWallet(sessionOwner,w=>purchase(w,name,CONFIG)==='ok');if(!bought)toast(db.settings.lang==='en'?'Not enough local coins or save failed':'العملات المحلية غير كافية أو تعذر الحفظ');Object.assign(p,loadJournal(sessionOwner).wallet);drawBoosters();return;}
-    const fb = getFirebaseState();
+    const fb = getCloudState();
     if (!fb.configured || !fb.user) {
       toast(t('cloudNeedSignIn'));
       openAccount();
@@ -473,7 +477,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         drawBoosters();
         toast(t('bought'));
       } catch (err) {
-        toast(friendlyFirebaseError(err, db.settings.lang));
+        toast(cloudError(err, db.settings.lang));
       } finally {
         busyBuy = false;
       }
@@ -510,7 +514,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         db.rescue = { level: n, count: 0 };
         if (n >= TOTAL_LEVELS) db.finishedAll = true;
         save();
-        const fb = getFirebaseState();
+        const fb = getCloudState();
         if (fb.configured && fb.user) {
           Promise.resolve(levelSessionId || ensureLevelSession())
             .then((sessionId) => {
@@ -518,20 +522,21 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
               return recordLevelResult({ level: n, won: true, stars, movesLeft: game.moves, sessionId }, winReqId);
             })
             .then((res) => { if (res?.wallet) applyServerProfile({ uid: fb.user.uid, ...res.wallet }); })
-            .catch((err) => toast(friendlyFirebaseError(err, db.settings.lang)));
+            .catch((err) => toast(cloudError(err, db.settings.lang)));
         }
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
       const victoryModal=modal(t('victory'), [victoryArt(stars),boss?guardianVictory(boss):null, el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?`★ Garden star on first win · 🪙 +${localCoinsEarned} local coins`:`★ نجمة حديقة لأول فوز · 🪙 +${localCoinsEarned} عملة محلية`):`🪙 +${coins}`),
         eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
-        boss?btn(t('retry'),()=>exit(n),'gold'):n < TOTAL_LEVELS ? btn(t('next'), () => exit(n + 1), 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
+        boss?btn(t('retry'),()=>exit(n),'gold'):n < TOTAL_LEVELS ? btn(t('next'), async () => {if(advancing)return;advancing=true;try{if(onlineSession&&(!cloudRoundPromise||!await cloudRoundPromise)){toast(db.settings.lang==='en'?'Cloud confirmation pending; return home or retry synchronization':'تأكيد الجولة معلّق؛ ارجع للرئيسية أو أعد المزامنة');return;}exit(n+1);}finally{advancing=false;}}, 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
       celebrateVictory(victoryModal.root);
     } else {
       sound.play('lose');
       if (!test && !iceSent && iceCleared()) { iceSent = true; awardEventPoints({ won: false, stars: 0, moves: 0, ice: iceCleared() }); }
       finished = true;
+      if(onlineSession){recordOutcome();modal(t('outMoves'),[btn(t('retry'),()=>exit(n),'gold'),btn(t('lobby'),()=>exit(),'blue')],{closable:false});return;}
       if(boss){
         modal(db.settings.lang==='en'?'The guardian held its ground':'صمد الحارس أمام الهجوم',[
           el('p',{},db.settings.lang==='en'?'Break the armor with specials, then strike the exposed core. Your campaign progress is unchanged.':'اكسر الدرع بالمساعدات، ثم اضرب القلب المكشوف. تقدم الحملة لم يتغير.'),

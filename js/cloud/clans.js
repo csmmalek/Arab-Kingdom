@@ -1,0 +1,17 @@
+import {community} from './client.js';
+export const createClan=p=>community('createClan',p);
+export const joinClan=clanId=>community('joinClan',{clanId});
+export const leaveClan=()=>community('leaveClan');
+export const updateClanSettings=p=>community('updateClan',p);
+export const kickClanMember=(clanId,targetUid)=>community('kick',{clanId,targetUid});
+export const transferClanLeadership=(clanId,targetUid)=>community('transfer',{clanId,targetUid});
+export const listClans=()=>community('clans');
+export const getClanDetails=async id=>(await listClans()).find(c=>c.id===id)||null;
+export const getClanMembers=clanId=>community('members',{clanId});
+export const requestClanJoin=clanId=>community('requestJoin',{clanId});
+export const reviewClanJoin=(clanId,targetUid,decision)=>community('reviewJoin',{clanId,targetUid,decision});
+export const getClanJoinRequests=clanId=>community('joinRequests',{clanId});
+export const getClanHelpRequests=clanId=>community('helpRequests',{clanId});
+export const requestClanHelp=()=>community('requestHelp');
+export const sendClanHelp=(clanId,helpId)=>community('sendHelp',{clanId,helpId});
+export const setClanMemberRole=(clanId,targetUid,role)=>community('setRole',{clanId,targetUid,role});

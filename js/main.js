@@ -1,4 +1,5 @@
-import {mountOutbox} from './firebase/outbox.js';
+import {mountAuthCallback} from './ui/auth-callback.js';
+import {mountOutbox} from './cloud/outbox.js';
 import { mountViewport } from './ui/viewport.js';
 import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
@@ -44,7 +45,7 @@ const refreshLobbyIfVisible = () => {
     renderBanned(b);
     return;
   }
-  if (document.querySelector('.screen.lobby') && !document.querySelector('.dialog')) {
+  if (document.querySelector('.screen.lobby') && !document.querySelector('.dialog') && !document.querySelector('.community-panel')) {
     go();
   }
 };
@@ -54,7 +55,9 @@ if (ban) renderBanned(ban);
 else { go('home');  }
 
 mountOutbox();
+mountAuthCallback();
+document.addEventListener('supabase:recovery',async()=>{const {openAccount}=await import('./ui/account.js');openAccount();});
 initBackendUi();
-document.addEventListener('firebase:profile', refreshLobbyIfVisible);
-document.addEventListener('firebase:auth', refreshLobbyIfVisible);
+document.addEventListener('supabase:profile', refreshLobbyIfVisible);
+document.addEventListener('supabase:auth', refreshLobbyIfVisible);
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });
