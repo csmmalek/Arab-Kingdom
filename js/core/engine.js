@@ -17,6 +17,7 @@ export class Game {
     this.status = 'playing';
     this.turn = 0;
     this.frames = [];
+    this._pending = null;
     this.goals = level.goals.map((g) => ({ ...g, left: g.count }));
     this.keysLeft = level.keys || 0;
     this.cells = Array.from({ length: N * N }, (_, i) => ({ i, void: false, piece: null, block: null, over: null }));
@@ -77,7 +78,7 @@ export class Game {
     return false;
   }
   movable(cell) {
-    return !!cell.piece && !(cell.over && (cell.over.type !== 'gate' || cell.over.closed));
+    return !!cell?.piece && !(cell.over && (cell.over.type !== 'gate' || cell.over.closed));
   }
   adjacent(a, b) {
     return Math.abs(Math.floor(a / N) - Math.floor(b / N)) + Math.abs((a % N) - (b % N)) === 1;
@@ -118,9 +119,9 @@ export class Game {
   }
 
   // ---------- اللقطات للعرض ----------
-  snap(fx = [], kind = 'state') {
+  snap(fx = [], kind = 'state', meta = null) {
     this.frames.push({
-      kind, fx, moves: this.moves, goals: this.goals.map((g) => ({ ...g })),
+      kind, fx, meta, moves: this.moves, goals: this.goals.map((g) => ({ ...g })),
       cells: this.cells.map((c) => ({
         void: c.void,
         piece: c.piece ? { ...c.piece } : null,
@@ -148,9 +149,10 @@ export class Game {
     ctx.hit.add(obj.id);
     obj.hp -= obj.type === 'armored' && source === 'blast' ? 2 : 1;
     obj.last = this.turn;
-    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type });
+    const broken = obj.hp <= 0;
+    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type, blockerId: obj.id, broken });
     if (obj.type === 'node') ctx.nodes.push(i);
-    if (obj.hp <= 0) {
+    if (broken) {
       for (const cell of this.cells) {
         if (cell.block === obj) cell.block = null;
         if (cell.over === obj) cell.over = null;
@@ -187,8 +189,9 @@ export class Game {
     this.goal('key');
     this.keysLeft--;
     if (this.keysLeft <= 0) for (const c of this.cells) if (c.block?.type === 'royallock') {
+      const id = c.block.id;
       c.block = null;
-      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock' });
+      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock', blockerId: id, broken: true });
     }
   }
   newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [] }; }
@@ -203,16 +206,17 @@ export class Game {
   line(r, c, horizontal) {
     return Array.from({ length: N }, (_, k) => (horizontal ? key(r, k) : key(k, c)));
   }
-  pickTarget(exclude = new Set()) {
+  pickTarget(exclude = new Set(), ctx = null) {
     const wanted = new Set(this.goals.filter((g) => g.left > 0).map((g) => g.type));
     let best = -1, bestScore = -1;
     for (const cell of this.cells) {
       if (cell.void || exclude.has(cell.i)) continue;
-      const b = cell.block || cell.over;
+      if (cell.piece && ctx?.keep?.has(cell.piece.id)) continue;
+      const b = cell.block || (cell.over && (cell.over.type !== 'gate' || cell.over.closed) ? cell.over : null);
       let score = -1;
-      if (b && b.type !== 'royallock') score = wanted.has(b.type) ? 100 : 60;
-      else if (cell.piece?.key) score = 90;
-      else if (cell.piece && wanted.has(cell.piece.color)) score = 40;
+      if (b && b.type !== 'royallock') score = wanted.has(b.type) ? 100 : 35;
+      else if (cell.piece?.key) score = 95;
+      else if (cell.piece && wanted.has(cell.piece.color)) score = 55;
       else if (cell.piece) score = 1;
       score += this.rng() * 5;
       if (score > bestScore) { bestScore = score; best = cell.i; }
@@ -224,19 +228,19 @@ export class Game {
     const blast = (list) => list.forEach((i) => this.hitCell(i, 'blast', ctx));
     const near = () => [item.i, ...DIRS.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => inB(y, x)).map(([y, x]) => key(y, x))];
     switch (item.special) {
-      case 'rocketH': ctx.fx.push({ type: 'row', r }); blast(this.line(r, c, true)); break;
-      case 'rocketV': ctx.fx.push({ type: 'col', c }); blast(this.line(r, c, false)); break;
+      case 'rocketH': ctx.fx.push({ type: 'row', r, from: item.i }); blast(this.line(r, c, true)); break;
+      case 'rocketV': ctx.fx.push({ type: 'col', c, from: item.i }); blast(this.line(r, c, false)); break;
       case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
       case 'light': {
         const color = this.commonColor();
         const list = this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === color).map((x) => x.i);
-        ctx.fx.push({ type: 'zap', from: item.i, to: list });
+        ctx.fx.push({ type: 'zap', from: item.i, to: list, color });
         blast(list);
         break;
       }
       case 'propeller': {
         blast(near());
-        const t = this.pickTarget(new Set([item.i]));
+        const t = this.pickTarget(new Set([item.i]), ctx);
         if (t < 0) break;
         ctx.fx.push({ type: 'fly', from: item.i, to: t });
         if (item.carry) this.fire({ i: t, special: item.carry }, ctx);
@@ -263,7 +267,7 @@ export class Game {
         const i = ctx.nodes.shift();
         const horizontal = (this.turn + i) % 2 === 0;
         const r = Math.floor(i / N), c = i % N;
-        ctx.fx.push(horizontal ? { type: 'row', r } : { type: 'col', c });
+        ctx.fx.push(horizontal ? { type: 'row', r, from: i } : { type: 'col', c, from: i });
         this.line(r, c, horizontal).forEach((j) => this.hitCell(j, 'blast', ctx));
       }
     }
@@ -276,21 +280,29 @@ export class Game {
 
   combo(a, b, ctx) {
     const A = this.cells[a].piece, B = this.cells[b].piece;
-    const sa = A.special, sb = B.special;
+    const sa = A?.special, sb = B?.special;
     const r = Math.floor(b / N), c = b % N;
     const has = (s) => sa === s || sb === s;
     const both = (s) => sa === s && sb === s;
     const blast = (list) => list.forEach((i) => this.hitCell(i, 'blast', ctx));
 
-    if (!sa || !sb) { // خاصة + عادية
-      const special = sa || sb;
+    if (!sa || !sb) { // خاصة + عادية: نفحص التطابقات أولاً قبل تفجير الأداة حتى لا تُبتلع القطعة قبل تكوين الأداة الجديدة
       const at = this.cells[a].piece?.special ? a : b;
       const other = at === a ? b : a;
+      const special = this.cells[at].piece.special;
+      const targetColor = this.cells[other].piece?.color;
+
+      const groups = this.findMatches();
+      if (groups.length) {
+        this.resolveMatches(groups, [other, at], ctx);
+      }
+
       if (special === 'light') {
-        const color = this.cells[other].piece.color;
         this.consume(at, ctx);
-        const list = this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === color).map((x) => x.i);
-        ctx.fx.push({ type: 'zap', from: at, to: list });
+        const list = targetColor
+          ? this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === targetColor).map((x) => x.i)
+          : [];
+        ctx.fx.push({ type: 'zap', from: at, to: list, color: targetColor });
         blast(list);
       } else {
         this.consume(at, ctx);
@@ -308,7 +320,7 @@ export class Game {
       const other = sa === 'light' ? sb : sa;
       const color = this.commonColor();
       const list = this.cells.filter((x) => this.movable(x) && !x.piece.special && x.piece.color === color).map((x) => x.i);
-      ctx.fx.push({ type: 'zap', from: b, to: list });
+      ctx.fx.push({ type: 'zap', from: b, to: list, color });
       for (const i of list) {
         const special = isRocket(other) ? (this.rng() < 0.5 ? 'rocketH' : 'rocketV') : other;
         this.cells[i].piece.special = special;
@@ -325,7 +337,7 @@ export class Game {
       const taken = new Set([a, b]);
       blast(DIRS.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => inB(y, x)).map(([y, x]) => key(y, x)));
       for (let k = 0; k < 3; k++) {
-        const t = this.pickTarget(taken);
+        const t = this.pickTarget(taken, ctx);
         if (t < 0) break;
         taken.add(t);
         ctx.fx.push({ type: 'fly', from: b, to: t });
@@ -339,12 +351,12 @@ export class Game {
     } else if (has('tnt')) {
       const list = new Set();
       for (let d = -1; d <= 1; d++) {
-        if (inB(r + d, c)) { ctx.fx.push({ type: 'row', r: r + d }); this.line(r + d, c, true).forEach((i) => list.add(i)); }
-        if (inB(r, c + d)) { ctx.fx.push({ type: 'col', c: c + d }); this.line(r, c + d, false).forEach((i) => list.add(i)); }
+        if (inB(r + d, c)) { ctx.fx.push({ type: 'row', r: r + d, from: b }); this.line(r + d, c, true).forEach((i) => list.add(i)); }
+        if (inB(r, c + d)) { ctx.fx.push({ type: 'col', c: c + d, from: b }); this.line(r, c + d, false).forEach((i) => list.add(i)); }
       }
       blast([...list]);
     } else { // صاروخ + صاروخ
-      ctx.fx.push({ type: 'row', r }, { type: 'col', c });
+      ctx.fx.push({ type: 'row', r, from: b }, { type: 'col', c, from: b });
       blast([...new Set([...this.line(r, c, true), ...this.line(r, c, false)])]);
     }
   }
@@ -394,7 +406,8 @@ export class Game {
     const longest = Math.max(0, ...lines.map((r) => r.cells.length));
     if (longest >= 5) return 'light';
     if (lines.some((r) => r.horizontal) && lines.some((r) => !r.horizontal)) return 'tnt';
-    if (longest === 4) return lines.find((r) => r.cells.length === 4).horizontal ? 'rocketH' : 'rocketV';
+    // متعامد مع اتجاه الصف الأربعة (أفقي -> صاروخ عمودي، عمودي -> صاروخ أفقي)
+    if (longest === 4) return lines.find((r) => r.cells.length === 4).horizontal ? 'rocketV' : 'rocketH';
     if (group.runs.some((r) => r.square)) return 'propeller';
     return null;
   }
@@ -417,7 +430,7 @@ export class Game {
           this.goal(p.color);
           p.special = special;
           ctx.keep.add(p.id);
-          ctx.fx.push({ type: 'create', cell: i });
+          ctx.fx.push({ type: 'create', cell: i, special });
         } else this.hitCell(i, 'match', ctx);
       }
     }
@@ -430,6 +443,10 @@ export class Game {
 
   // ---------- الجاذبية والتعبئة ----------
   gravity() {
+    const before = new Map();
+    for (const cell of this.cells) {
+      if (cell.piece) before.set(cell.piece.id, { r: Math.floor(cell.i / N), c: cell.i % N });
+    }
     const open = (i) => { const c = this.cells[i]; return !c.void && !c.block && !c.piece && !(c.over?.type === 'gate' && c.over.closed); };
     let moved = true, guard = 0;
     while (moved && guard++ < 200) {
@@ -459,14 +476,61 @@ export class Game {
         }
       }
     }
+
+    // حساب مسافة سقوط كل قطعة لفيزياء العرض وقابلية التبديل الفوري للأعمدة الساكنة
+    const spawnedPerCol = Array(N).fill(0);
+    const spawnedIds = new Set();
+    for (const cell of this.cells) {
+      if (cell.piece && !before.has(cell.piece.id)) {
+        spawnedIds.add(cell.piece.id);
+        spawnedPerCol[cell.i % N]++;
+      }
+    }
+    const spawnSeen = Array(N).fill(0);
+    const moves = [];
+    for (const cell of this.cells) {
+      const p = cell.piece;
+      if (!p) continue;
+      const toR = Math.floor(cell.i / N), toC = cell.i % N;
+      const prev = before.get(p.id);
+      if (prev) {
+        if (prev.r !== toR || prev.c !== toC) {
+          moves.push({
+            id: p.id,
+            cell: cell.i,
+            fromR: prev.r,
+            fromC: prev.c,
+            toR,
+            toC,
+            dist: Math.max(Math.abs(toR - prev.r), Math.abs(toC - prev.c)),
+            spawned: false,
+          });
+        }
+      } else if (spawnedIds.has(p.id)) {
+        const rank = spawnSeen[toC]++;
+        const fromR = rank - spawnedPerCol[toC]; // -k .. -1 فوق الحافة العليا
+        moves.push({
+          id: p.id,
+          cell: cell.i,
+          fromR,
+          fromC: toC,
+          toR,
+          toC,
+          dist: toR - fromR,
+          spawned: true,
+        });
+      }
+    }
+    return moves;
   }
+
   settle(ctx, preferred = []) {
     let chain = 0;
     for (;;) {
       this.drain(ctx);
       if (ctx.fx.length) this.snap(ctx.fx, 'clear');
-      this.gravity();
-      this.snap([], 'fall');
+      const fallMoves = this.gravity();
+      this.snap([], 'fall', { moves: fallMoves });
       const groups = this.findMatches();
       if (!groups.length || chain++ > 60) break;
       ctx = this.newCtx();
@@ -510,11 +574,12 @@ export class Game {
     this.settleAfterTurn();
   }
   settleAfterTurn() {
-    this.gravity();
-    this.snap([], 'fall');
-    if (this.findMatches().length) {
+    const fallMoves = this.gravity();
+    if (fallMoves.length) this.snap([], 'fall', { moves: fallMoves });
+    const groups = this.findMatches();
+    if (groups.length) {
       const ctx = this.newCtx();
-      this.resolveMatches(this.findMatches(), [], ctx);
+      this.resolveMatches(groups, [], ctx);
       this.settle(ctx);
     }
   }
@@ -542,63 +607,164 @@ export class Game {
     return this.status;
   }
 
-  /** تبديل قطعتين. a === b يعني تفعيل قطعة خاصة بالنقر */
-  swap(a, b) {
-    if (this.status !== 'playing') return false;
-    const A = this.cells[a], B = this.cells[b];
-    const ctx = this.newCtx();
-    if (a === b) {
-      if (!A.piece?.special || !this.movable(A)) return false;
-      this.moves--;
-      const special = A.piece.special;
-      this.consume(a, ctx);
-      ctx.queue.push({ i: a, special });
-      this.settle(ctx);
-    } else {
-      if (!this.validSwap(a, b)) return false;
-      this.moves--;
-      const specials = (A.piece.special ? 1 : 0) + (B.piece.special ? 1 : 0);
-      this.swapPieces(a, b);
-      this.snap([], 'swap');
-      if (specials) { this.combo(a, b, ctx); this.settle(ctx, [b, a]); }
-      else { this.resolveMatches(this.findMatches(), [b, a], ctx); this.settle(ctx, [b, a]); }
+  // ---------- التنفيذ التدريجي المتزامن للواجهة ----------
+  _ensurePending() {
+    if (!this._pending) {
+      this._pending = {
+        ctx: this.newCtx(),
+        preferred: [],
+        pendingSwaps: [],
+        turnsToClose: 0,
+        chain: 0,
+        phase: 'clear',
+      };
     }
-    this.endTurn();
+    return this._pending;
+  }
+
+  _resolveSingleSwap({ a, b }, ctx) {
+    const A = this.cells[a], B = this.cells[b];
+    if (!A.piece || !B.piece) return [];
+    const specials = (A.piece.special ? 1 : 0) + (B.piece.special ? 1 : 0);
+    if (specials) {
+      this.combo(a, b, ctx);
+    } else {
+      const groups = this.findMatches();
+      if (groups.length) this.resolveMatches(groups, [b, a], ctx);
+    }
+    return [b, a];
+  }
+
+  /**
+   * يبدأ سحبة أو تفعيل أداة فوراً (حتى أثناء سقوط قطع أخرى في أعمدة ثانية)
+   * دون تأجيل السحبة إلى نهاية الشلال.
+   */
+  beginAction(a, b) {
+    if (this.status !== 'playing' || this.moves <= 0) return false;
+    const A = this.cells[a], B = this.cells[b];
+    if (a === b) {
+      if (!A?.piece?.special || !this.movable(A)) return false;
+      this.moves--;
+      const pend = this._ensurePending();
+      const special = A.piece.special;
+      this.consume(a, pend.ctx);
+      pend.ctx.queue.push({ i: a, special });
+      pend.turnsToClose += 1;
+      pend.phase = 'clear';
+      return true;
+    }
+    if (!this.validSwap(a, b)) return false;
+    this.moves--;
+    this.swapPieces(a, b);
+    this.snap([], 'swap', { cells: [a, b] });
+    const pend = this._ensurePending();
+    pend.pendingSwaps.push({ a, b });
+    pend.turnsToClose += 1;
+    pend.phase = 'resolveSwap';
+    return true;
+  }
+
+  /** يبدأ أداة مساعدة (مطرقة/سهم/مدفع/خلط) في مسار التدفق نفسه */
+  beginBooster(name, i = 0) {
+    if (this.status !== 'playing') return false;
+    const r = Math.floor(i / N), c = i % N;
+    if (name === 'shuffle') {
+      if (!this.shuffle()) return false;
+      this.snap([{ type: 'shuffle' }], 'shuffle');
+      this.checkEnd();
+      this.snap([], 'end');
+      return true;
+    }
+    const pend = this._ensurePending();
+    const ctx = pend.ctx;
+    const cell = this.cells[i];
+    if (name === 'hammer') {
+      if (cell.void || (!cell.piece && !cell.block && !cell.over) || cell.block?.type === 'royallock') return false;
+      ctx.fx.push({ type: 'blast', cell: i, radius: 0 });
+      this.hitCell(i, 'blast', ctx);
+    } else if (name === 'arrow') {
+      ctx.fx.push({ type: 'row', r, from: i }, { type: 'col', c, from: i });
+      new Set([...this.line(r, c, true), ...this.line(r, c, false)]).forEach((j) => this.hitCell(j, 'blast', ctx));
+    } else if (name === 'cannon') {
+      const list = new Set();
+      for (let d = -1; d <= 1; d++) if (inB(r + d, c)) {
+        ctx.fx.push({ type: 'row', r: r + d, from: key(r + d, c) });
+        this.line(r + d, c, true).forEach((j) => list.add(j));
+      }
+      list.forEach((j) => this.hitCell(j, 'blast', ctx));
+    } else return false;
+    pend.phase = 'clear';
+    return true;
+  }
+
+  hasPending() {
+    return !!this._pending;
+  }
+
+  /** ينفذ خطوة واحدة من الشلال الحالي ويعيد نوع الموجة ('clear' | 'fall' | 'done' | null) */
+  stepCascade() {
+    const pend = this._pending;
+    if (!pend) return null;
+
+    if (pend.phase === 'resolveSwap') {
+      while (pend.pendingSwaps.length) {
+        const sw = pend.pendingSwaps.shift();
+        const pref = this._resolveSingleSwap(sw, pend.ctx);
+        pend.preferred = [...pref, ...pend.preferred];
+      }
+      pend.phase = 'clear';
+    }
+
+    if (pend.phase === 'clear') {
+      this.drain(pend.ctx);
+      if (pend.ctx.fx.length) this.snap(pend.ctx.fx, 'clear', { chain: pend.chain });
+      pend.phase = 'gravity';
+      return 'clear';
+    }
+
+    if (pend.phase === 'gravity') {
+      const fallMoves = this.gravity();
+      this.snap([], 'fall', { moves: fallMoves, chain: pend.chain });
+      pend.phase = 'cascade';
+      return 'fall';
+    }
+
+    // phase === 'cascade'
+    const groups = this.findMatches();
+    if (groups.length && pend.chain < 60) {
+      pend.chain++;
+      pend.ctx = this.newCtx();
+      this.resolveMatches(groups, pend.preferred, pend.ctx);
+      pend.preferred = [];
+      this.drain(pend.ctx);
+      if (pend.ctx.fx.length) this.snap(pend.ctx.fx, 'clear', { chain: pend.chain });
+      pend.phase = 'gravity';
+      return 'clear';
+    }
+
+    const turns = pend.turnsToClose;
+    this._pending = null;
+    for (let t = 0; t < turns; t++) this.endTurn();
     this.ensureMoves();
     this.checkEnd();
     this.snap([], 'end');
+    return 'done';
+  }
+
+  /** تبديل قطعتين بشكل متزامن كامل (متوافق مع الاختبارات واللاعب الآلي) */
+  swap(a, b) {
+    if (!this.beginAction(a, b)) return false;
+    while (this.hasPending()) this.stepCascade();
     return true;
   }
 
   /** معززات: لا تستهلك حركة */
   booster(name, i = 0) {
-    if (this.status !== 'playing') return false;
-    const r = Math.floor(i / N), c = i % N;
-    const ctx = this.newCtx();
-    if (name === 'shuffle') {
-      if (!this.shuffle()) return false;
-      this.snap([{ type: 'shuffle' }], 'shuffle');
-    } else {
-      const cell = this.cells[i];
-      if (name === 'hammer') {
-        if (cell.void || (!cell.piece && !cell.block && !cell.over) || cell.block?.type === 'royallock') return false;
-        ctx.fx.push({ type: 'blast', cell: i, radius: 0 });
-        this.hitCell(i, 'blast', ctx);
-      } else if (name === 'arrow') {
-        ctx.fx.push({ type: 'row', r }, { type: 'col', c });
-        new Set([...this.line(r, c, true), ...this.line(r, c, false)]).forEach((j) => this.hitCell(j, 'blast', ctx));
-      } else if (name === 'cannon') {
-        const list = new Set();
-        for (let d = -1; d <= 1; d++) if (inB(r + d, c)) { ctx.fx.push({ type: 'row', r: r + d }); this.line(r + d, c, true).forEach((j) => list.add(j)); }
-        list.forEach((j) => this.hitCell(j, 'blast', ctx));
-      } else return false;
-      this.settle(ctx);
-      this.ensureMoves();
-    }
-    this.checkEnd();
-    this.snap([], 'end');
+    if (!this.beginBooster(name, i)) return false;
+    while (this.hasPending()) this.stepCascade();
     return true;
   }
+
   addMoves(n) { this.moves += n; if (this.status === 'lost') this.status = 'playing'; }
 }
 export { COLORS, SPECIALS };

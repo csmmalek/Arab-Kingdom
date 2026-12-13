@@ -110,24 +110,26 @@ h1,h2,h3{font-weight:800}
 .layer{position:absolute;inset:0;pointer-events:none}
 .cell{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center}
 .tile{background:url(../assets/hud_elements/tile.webp) center/102% 102%;opacity:.9}
-.piece{transition:transform .46s cubic-bezier(.32,.04,.62,1.12);will-change:transform}
+.piece{transition:transform .16s cubic-bezier(.22,.85,.36,1);will-change:transform}
 .piece .gem{backface-visibility:hidden}
 .gem{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 2px 2px #0B2545aa)}
 .gem.rocketH{rotate:45deg}.gem.rocketV{rotate:-45deg}
 .gem.rocketH,.gem.rocketV,.gem.light,.gem.tnt,.gem.propeller{filter:drop-shadow(0 0 5px var(--gold))}
-.pop .gem{animation:pop .18s forwards}
+.pop .gem{animation:pop .16s ease-out forwards}
 .selected .gem,.combo .gem,.hinting .gem{animation:pulse .7s infinite alternate}
 .keymark{position:absolute;width:55%;right:-2%;bottom:-2%}
+.blocker{will-change:transform,opacity}
 .blocker img{width:100%;height:100%;object-fit:contain}
 .b-ice1,.b-ice2,.b-armored{opacity:.62}.b-chain,.b-gate{opacity:.92}
-.b-gate.open{opacity:.2}
+.b-gate.open{opacity:.2;transition:opacity .2s}
 .b-snow img{object-fit:contain;scale:1.1}
 .b-giant{width:25%;height:25%}
 .hp{position:absolute;right:2px;bottom:1px;font:800 11px/1.3 sans-serif;min-width:14px;text-align:center;border-radius:7px;background:var(--deep);color:var(--gold)}
-.flash{position:absolute;background:radial-gradient(var(--snow),var(--sky) 50%,transparent 75%)}
+.flash{position:absolute;background:radial-gradient(var(--snow),var(--sky) 50%,transparent 75%);transform-origin:center}
+.zap-ray{position:absolute;height:4px;border-radius:4px;transform-origin:left center;background:linear-gradient(90deg,#FFFBEB,#FBBF24,#38BDF8);box-shadow:0 0 10px #FBBF24,0 0 16px #38BDF8;pointer-events:none}
 .shard{position:absolute;width:7px;height:7px;background:var(--frost);border-radius:2px;rotate:45deg}
 .shard.gold{background:var(--gold)}
-.flyer{z-index:3;animation:spin .38s linear}
+.flyer{z-index:3;animation:spin .31s linear}
 .hintline{text-align:center;min-height:1.4em;font-weight:700;color:var(--deep)}
 .game-foot{display:flex;align-items:flex-end;gap:4px;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(var(--ice),var(--sapphire));border-top:4px solid var(--gold)}
 .boosters{flex:1;display:flex;justify-content:space-around}

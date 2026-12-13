@@ -19,7 +19,13 @@ const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'h
 const art = (type) => BLOCK_ART[type] || `blockers/${type}`;
 const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type));
 export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tray' ? 'blockers/tray3' : BLOCKERS[type] ? art(type) : `match3_gems/${type}`;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const SWAP_MS = 145;
+const CLEAR_MS = 185;
+const TRANSFORM_MS = 280;
+const SHUFFLE_MS = 420;
+const fallDurationForDist = (dist) => Math.round(95 + Math.sqrt(Math.max(1, dist)) * 85);
+
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
 export function startLevel(n, { onExit, test = false, startPieces = [], free = false }) {
@@ -27,11 +33,27 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const game = new Game(level, (Date.now() % 1e9) ^ level.seed);
   if (startPieces.length) game.addSpecials(startPieces);
   const p = me();
-  let busy = false, selected = null, tool = null, hintTimer = 0, finished = false, iceSent = false, started = false;
+
+  let selected = null;
+  let tool = null;
+  let hintTimer = 0;
+  let pumpTimer = 0;
+  let paused = false;
+  let finished = false;
+  let iceSent = false;
+  let started = false;
+
+  // تتبّع قفل كل خلية/قطعة بالزمن الحقيقي للسماح بالتبديل الفوري في الخلايا الساكنة أثناء سقوط أعمدة أخرى
+  const cellBusyUntil = new Float64Array(N * N);
+  const pieceBusyUntil = new Map();
 
   const board = el('div', { class: 'board', dir: 'ltr' });
-  const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
+  const tiles = el('div', { class: 'layer' });
+  const pieces = el('div', { class: 'layer' });
+  const blocks = el('div', { class: 'layer' });
+  const fxl = el('div', { class: 'layer fx' });
   board.append(tiles, pieces, blocks, fxl);
+
   const movesNum = el('b', {}, String(game.moves));
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
@@ -45,14 +67,42 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
+  const posRC = (node, r, c) => { node.style.transform = `translate(${c * 100}%, ${r * 100}%)`; };
+
   const pieceNodes = new Map();
+  const blockNodes = new Map();
+
+  const isCellLocked = (i) => {
+    const now = performance.now();
+    const pid = game.cells[i]?.piece?.id;
+    const pUntil = pid ? (pieceBusyUntil.get(pid) || 0) : 0;
+    return now < Math.max(cellBusyUntil[i], pUntil);
+  };
+
+  const lockCell = (i, ms, now = performance.now()) => {
+    if (i < 0 || i >= N * N) return;
+    cellBusyUntil[i] = Math.max(cellBusyUntil[i], now + ms);
+    const pid = game.cells[i]?.piece?.id;
+    if (pid) pieceBusyUntil.set(pid, Math.max(pieceBusyUntil.get(pid) || 0, now + ms));
+  };
 
   function renderGoals(goals) {
     goalBox.replaceChildren(...goals.map((g) => el('div', { class: 'goal' }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
   }
+
   function render(frame) {
+    const now = performance.now();
     movesNum.textContent = frame.moves;
     renderGoals(frame.goals);
+
+    const fallMap = new Map();
+    if (frame.kind === 'fall' && Array.isArray(frame.meta?.moves)) {
+      for (const m of frame.meta.moves) fallMap.set(m.id, m);
+    }
+    const createdCells = new Set(
+      (frame.fx || []).filter((f) => f.type === 'create').map((f) => f.cell),
+    );
+
     const alive = new Set();
     frame.cells.forEach((cell, i) => {
       const piece = cell.piece;
@@ -60,90 +110,316 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       alive.add(piece.id);
       let node = pieceNodes.get(piece.id);
       const look = `${piece.color}|${piece.special}|${piece.key}`;
+      const fm = fallMap.get(piece.id);
+
       if (!node) {
         const drops = frame.kind === 'fall' || frame.kind === 'init';
         node = el('div', { class: 'cell piece' });
-        pos(node, drops ? (i % N) - N : i);
+        if (fm?.spawned) {
+          posRC(node, fm.fromR, fm.toC);
+        } else if (drops) {
+          pos(node, (i % N) - N);
+        } else {
+          pos(node, i);
+        }
         if (frame.kind === 'init') {
-          node.style.transitionDelay = `${Math.floor(i / N) * 55 + (i % N) * 22}ms`;
+          node.style.transitionDelay = `${Math.floor(i / N) * 42 + (i % N) * 16}ms`;
         }
         pieces.append(node);
         pieceNodes.set(piece.id, node);
-        if (drops) node.getBoundingClientRect();
+        if (drops || fm?.spawned) node.getBoundingClientRect();
       }
+
       if (node.dataset.look !== look) {
         node.dataset.look = look;
         const pic = img(piece.special ? SPECIAL_ART[piece.special] : `match3_gems/${piece.color}`, `gem ${piece.special || ''}`, piece.special || piece.color);
         node.replaceChildren(pic, ...(piece.key ? [img('blockers/key', 'keymark', 'key')] : []));
       }
+
+      if (createdCells.has(i) && animOn()) {
+        node.firstChild?.animate([
+          { transform: 'scale(0.55)', filter: 'brightness(2)' },
+          { transform: 'scale(1.25)', filter: 'brightness(1.7)', offset: 0.55 },
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+        ], { duration: 280, easing: 'cubic-bezier(.22, 1.35, .4, 1)' });
+      }
+
       if (node.dataset.at !== String(i)) {
-        const landed = node.dataset.at !== undefined;
-        node.dataset.at = i;
+        const hadPos = node.dataset.at !== undefined;
+        node.dataset.at = String(i);
+
+        let dur = SWAP_MS;
+        let easing = 'cubic-bezier(.22, .85, .36, 1)';
+        if (frame.kind === 'fall' && fm) {
+          dur = fallDurationForDist(fm.dist);
+          easing = 'cubic-bezier(.34, .04, .78, .98)';
+          pieceBusyUntil.set(piece.id, now + dur);
+          cellBusyUntil[i] = Math.max(cellBusyUntil[i], now + dur);
+        } else if (frame.kind === 'init') {
+          dur = 360;
+          easing = 'cubic-bezier(.28, .05, .42, 1.08)';
+        } else if (frame.kind === 'swap') {
+          dur = SWAP_MS;
+          pieceBusyUntil.set(piece.id, now + dur);
+          cellBusyUntil[i] = Math.max(cellBusyUntil[i], now + dur);
+        } else if (frame.kind === 'shuffle') {
+          dur = 300;
+        }
+
+        node.style.transitionDuration = `${dur}ms`;
+        node.style.transitionTimingFunction = easing;
         pos(node, i);
-        if (landed && (frame.kind === 'fall' || frame.kind === 'init')) node.firstChild?.animate([{ scale: '1 1' }, { scale: '1.14 .84', offset: .7 }, { scale: '1 1' }], { duration: 430, easing: 'ease-out' });
-        if (frame.kind === 'init' && node.style.transitionDelay) setTimeout(() => { node.style.transitionDelay = ''; }, 1400);
+
+        if (animOn() && ((hadPos && frame.kind === 'fall' && fm) || frame.kind === 'init')) {
+          const squish = Math.min(0.14, 0.06 + (fm?.dist || 1) * 0.015);
+          node.firstChild?.animate(
+            [
+              { scale: '1 1', offset: 0 },
+              { scale: `${1 + squish} ${1 - squish}`, offset: 0.45 },
+              { scale: '1 1', offset: 1 },
+            ],
+            { duration: 150, delay: Math.max(0, dur - 25), easing: 'ease-out' },
+          );
+        }
+        if (frame.kind === 'init' && node.style.transitionDelay) {
+          setTimeout(() => { node.style.transitionDelay = ''; }, 900);
+        }
       }
     });
-    for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
 
-    blocks.replaceChildren();
+    for (const [id, node] of pieceNodes) {
+      if (!alive.has(id)) {
+        pieceNodes.delete(id);
+        pieceBusyUntil.delete(id);
+        node.classList.add('pop');
+        setTimeout(() => node.remove(), 170);
+      }
+    }
+
+    // تحديث مستمر للعوائق بالحفاظ على عقد DOM لحركات الكسر والتشقق المقروءة
+    const aliveBlocks = new Set();
     frame.cells.forEach((cell, i) => {
       const b = cell.block || cell.over;
       if (!b) return;
       if (b.type === 'giant' && b.anchor !== i) return;
+      aliveBlocks.add(b.id);
       const closed = b.type !== 'gate' || b.closed;
-      const node = el('div', { class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`, title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'] }, img(blockArt(b), '', b.type));
-      if (b.max > 1 && !['ice2', 'tray'].includes(b.type)) node.append(el('i', { class: 'hp' }, String(b.hp)));
-      if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
-      else pos(node, i);
-      blocks.append(node);
-    });
-  }
+      let entry = blockNodes.get(b.id);
 
-  function particles(i) {
-    if (!animOn()) return;
-    const count = maxParticles();
-    for (let k = 0; k < count; k++) {
-      const dot = el('i', { class: `shard ${k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
-      fxl.append(dot);
-      const a = (k / count) * 6.28 + Math.random();
-      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 30}px,${Math.sin(a) * 30}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => dot.remove();
+      if (!entry) {
+        const node = el('div', {
+          class: `cell blocker b-${b.type} ${closed ? '' : 'open'}`,
+          title: BLOCKERS[b.type][db.settings.lang === 'en' ? 'en' : 'ar'],
+        }, img(blockArt(b), '', b.type));
+        if (b.max > 1 && !['ice2', 'tray'].includes(b.type)) node.append(el('i', { class: 'hp' }, String(b.hp)));
+        if (b.type === 'giant') { node.style.left = `${(i % N) * 12.5}%`; node.style.top = `${Math.floor(i / N) * 12.5}%`; }
+        else pos(node, i);
+        blocks.append(node);
+        entry = { node, hp: b.hp, closed, type: b.type, cell: i };
+        blockNodes.set(b.id, entry);
+      } else {
+        if (entry.closed !== closed) {
+          entry.closed = closed;
+          entry.node.classList.toggle('open', !closed);
+        }
+        if (b.hp < entry.hp) {
+          entry.hp = b.hp;
+          const imgEl = entry.node.querySelector('img');
+          if (imgEl) imgEl.src = img(blockArt(b), '', b.type).src;
+          const hpEl = entry.node.querySelector('.hp');
+          if (hpEl) {
+            hpEl.textContent = String(b.hp);
+            if (animOn()) hpEl.animate([{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 200 });
+          }
+          if (animOn()) {
+            entry.node.animate([
+              { transform: entry.node.style.transform + ' scale(1)' },
+              { transform: entry.node.style.transform + ' scale(1.1) rotate(-4deg)', filter: 'brightness(1.6)', offset: 0.4 },
+              { transform: entry.node.style.transform + ' scale(1)', filter: 'brightness(1)' },
+            ], { duration: 190, easing: 'ease-out' });
+          }
+        }
+      }
+    });
+
+    for (const [id, entry] of blockNodes) {
+      if (!aliveBlocks.has(id)) {
+        blockNodes.delete(id);
+        if (animOn()) {
+          const base = entry.node.style.transform || '';
+          entry.node.animate([
+            { transform: `${base} scale(1)`, opacity: 1 },
+            { transform: `${base} scale(1.16) rotate(6deg)`, opacity: 0.9, filter: 'brightness(1.7)', offset: 0.35 },
+            { transform: `${base} scale(0.62) rotate(-8deg)`, opacity: 0 },
+          ], { duration: 210, easing: 'ease-out', fill: 'forwards' }).onfinish = () => entry.node.remove();
+        } else {
+          entry.node.remove();
+        }
+      }
     }
   }
-  function effects(list) {
-    const flash = (css, ms = 320) => { const n = el('div', { class: 'flash', style: css }); fxl.append(n); n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms }).onfinish = () => n.remove(); };
+
+  function particles(i, countScale = 1, gold = false) {
+    if (!animOn()) return;
+    const count = Math.max(1, Math.round(maxParticles() * countScale));
+    for (let k = 0; k < count; k++) {
+      const dot = el('i', { class: `shard ${gold || k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
+      fxl.append(dot);
+      const a = (k / count) * 6.28 + Math.random() * 0.5;
+      const dist = 20 + Math.random() * 18;
+      dot.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+        { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist}px) scale(.2)`, opacity: 0 },
+      ], { duration: 360, easing: 'ease-out' }).onfinish = () => dot.remove();
+    }
+  }
+
+  function drawZapRay(fromCell, toCell) {
+    if (!animOn()) return;
+    const fx = (fromCell % N) * 12.5 + 6.25;
+    const fy = Math.floor(fromCell / N) * 12.5 + 6.25;
+    const tx = (toCell % N) * 12.5 + 6.25;
+    const ty = Math.floor(toCell / N) * 12.5 + 6.25;
+    const dx = tx - fx;
+    const dy = ty - fy;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    const ray = el('div', {
+      class: 'zap-ray',
+      style: `left:${fx}%;top:${fy}%;width:${len}%;transform:translateY(-50%) rotate(${angle}deg)`,
+    });
+    fxl.append(ray);
+    ray.animate([{ opacity: 0.95, scale: '0.2 1' }, { opacity: 1, scale: '1 1', offset: 0.4 }, { opacity: 0, scale: '1 0.4' }], { duration: 280, easing: 'ease-out' }).onfinish = () => ray.remove();
+  }
+
+  function effects(list, frame) {
+    const flash = (css, ms = 260, kf = [{ opacity: 1 }, { opacity: 0 }]) => {
+      const n = el('div', { class: 'flash', style: css });
+      fxl.append(n);
+      n.animate(kf, { duration: ms, easing: 'ease-out' }).onfinish = () => n.remove();
+    };
+    const chain = frame?.meta?.chain || 0;
+    const now = performance.now();
     let shake = false;
+    let playedPop = false;
+    let playedCrack = false;
+    let playedShatter = false;
+
     for (const f of list) {
-      if (f.type === 'pop') { particles(f.cell); sound.play('match'); }
-      else if (f.type === 'crack') { particles(f.cell); sound.play('crack'); }
-      else if (f.type === 'create') sound.play('create');
-      else if (f.type === 'row') { flash(`left:0;width:100%;top:${f.r * 12.5}%;height:12.5%`); sound.play('rocket'); shake = true; }
-      else if (f.type === 'col') { flash(`top:0;height:100%;left:${f.c * 12.5}%;width:12.5%`); sound.play('rocket'); shake = true; }
-      else if (f.type === 'blast') { const r = Math.floor(f.cell / N), c = f.cell % N, d = f.radius * 2 + 1; flash(`left:${(c - f.radius) * 12.5}%;top:${(r - f.radius) * 12.5}%;width:${d * 12.5}%;height:${d * 12.5}%;border-radius:50%`, 420); sound.play('blast'); sound.vibrate(40); shake = true; }
-      else if (f.type === 'zap') { f.to.forEach((i) => flash(`left:${(i % N) * 12.5}%;top:${Math.floor(i / N) * 12.5}%;width:12.5%;height:12.5%;border-radius:50%`, 450)); sound.play('blast'); }
-      else if (f.type === 'fly') {
+      if (f.type === 'pop') {
+        particles(f.cell, 0.8);
+        lockCell(f.cell, CLEAR_MS, now);
+        if (!playedPop) {
+          playedPop = true;
+          sound.play('match', { pitch: Math.min(1.56, 1 + chain * 0.08) });
+        }
+      } else if (f.type === 'crack') {
+        particles(f.cell, f.broken ? 1.4 : 0.85, f.broken);
+        lockCell(f.cell, CLEAR_MS, now);
+        if (f.broken && !playedShatter) {
+          playedShatter = true;
+          sound.play('shatter');
+        } else if (!f.broken && !playedCrack) {
+          playedCrack = true;
+          sound.play('crack');
+        }
+      } else if (f.type === 'create') {
+        sound.play('create');
+      } else if (f.type === 'row') {
+        flash(`left:0;width:100%;top:${f.r * 12.5}%;height:12.5%`, 240, [
+          { opacity: 0.95, transform: 'scaleX(0.15)' },
+          { opacity: 1, transform: 'scaleX(1)', offset: 0.45 },
+          { opacity: 0, transform: 'scaleX(1)' },
+        ]);
+        sound.play('rocket');
+        shake = true;
+      } else if (f.type === 'col') {
+        flash(`top:0;height:100%;left:${f.c * 12.5}%;width:12.5%`, 240, [
+          { opacity: 0.95, transform: 'scaleY(0.15)' },
+          { opacity: 1, transform: 'scaleY(1)', offset: 0.45 },
+          { opacity: 0, transform: 'scaleY(1)' },
+        ]);
+        sound.play('rocket');
+        shake = true;
+      } else if (f.type === 'blast') {
+        const r = Math.floor(f.cell / N), c = f.cell % N, d = f.radius * 2 + 1;
+        flash(`left:${(c - f.radius) * 12.5}%;top:${(r - f.radius) * 12.5}%;width:${d * 12.5}%;height:${d * 12.5}%;border-radius:50%`, 340, [
+          { opacity: 0.95, transform: 'scale(0.35)' },
+          { opacity: 1, transform: 'scale(1.06)', offset: 0.4 },
+          { opacity: 0, transform: 'scale(1.15)' },
+        ]);
+        sound.play('blast');
+        sound.vibrate(35);
+        shake = true;
+      } else if (f.type === 'zap') {
+        f.to.forEach((i) => {
+          drawZapRay(f.from, i);
+          flash(`left:${(i % N) * 12.5}%;top:${Math.floor(i / N) * 12.5}%;width:12.5%;height:12.5%;border-radius:50%`, 320);
+        });
+        sound.play('blast');
+      } else if (f.type === 'fly') {
         const prop = el('div', { class: 'cell flyer' }, img('boosters/propeller', 'gem'));
         fxl.append(prop);
         const at = (i) => `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`;
-        prop.animate([{ transform: at(f.from) }, { transform: at(f.to) }], { duration: 380, easing: 'ease-in-out' }).onfinish = () => prop.remove();
+        prop.animate([{ transform: at(f.from) }, { transform: at(f.to) }], { duration: 310, easing: 'ease-in-out' }).onfinish = () => prop.remove();
         sound.play('rocket');
-      } else if (f.type === 'shuffle') toast(t('shuffled'));
+      } else if (f.type === 'shuffle') {
+        toast(t('shuffled'));
+      }
     }
-    if (shake) board.animate([{ translate: '0 0' }, { translate: '3px -2px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 140 });
+    if (shake && animOn()) {
+      board.animate([{ translate: '0 0' }, { translate: '3px -2px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 130 });
+    }
   }
-  async function run() {
-    busy = true;
-    for (const frame of game.takeFrames()) {
-      if (!root.isConnected) return;
-      effects(frame.fx);
+
+  function flushFrames() {
+    let maxDelay = 0;
+    const frames = game.takeFrames();
+    for (const frame of frames) {
+      if (!root.isConnected) return 0;
+      effects(frame.fx, frame);
       render(frame);
-      await wait({ init: 950, swap: 250, clear: 280, fall: 500, transform: 470, shuffle: 540 }[frame.kind] ?? 60);
+      if (frame.kind === 'swap') {
+        maxDelay = Math.max(maxDelay, SWAP_MS);
+      } else if (frame.kind === 'transform') {
+        maxDelay = Math.max(maxDelay, TRANSFORM_MS);
+      } else if (frame.kind === 'clear') {
+        maxDelay = Math.max(maxDelay, CLEAR_MS);
+      } else if (frame.kind === 'fall') {
+        const maxDist = (frame.meta?.moves || []).reduce((m, x) => Math.max(m, x.dist || 0), 0);
+        maxDelay = Math.max(maxDelay, maxDist > 0 ? Math.min(280, fallDurationForDist(maxDist)) : 30);
+      } else if (frame.kind === 'shuffle') {
+        maxDelay = Math.max(maxDelay, SHUFFLE_MS);
+      }
     }
-    busy = false;
-    drawBoosters();
-    armHint();
-    if (game.status !== 'playing') end();
+    return maxDelay;
   }
+
+  function schedulePump(delayMs) {
+    clearTimeout(pumpTimer);
+    pumpTimer = 0;
+    if (!root.isConnected || paused || finished) return;
+    if (!game.hasPending()) {
+      drawBoosters();
+      armHint();
+      if (game.status !== 'playing') end();
+      return;
+    }
+    pumpTimer = setTimeout(() => {
+      pumpTimer = 0;
+      if (!root.isConnected || paused || finished) return;
+      const stepKind = game.stepCascade();
+      const waitMs = flushFrames();
+      if (stepKind === 'done' || !game.hasPending()) {
+        drawBoosters();
+        armHint();
+        if (game.status !== 'playing') end();
+      } else {
+        schedulePump(waitMs || 40);
+      }
+    }, Math.max(0, delayMs));
+  }
+
   function armHint() {
     clearTimeout(hintTimer);
     pieces.querySelectorAll('.hinting').forEach((n) => n.classList.remove('hinting'));
@@ -159,11 +435,13 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       for (const i of [a, b]) pieceNodes.get(game.cells[i]?.piece?.id)?.classList.add('hinting');
     }, 5000);
   }
+
   function select(i) {
     pieces.querySelectorAll('.selected').forEach((n) => n.classList.remove('selected'));
     selected = i;
     if (i !== null) pieceNodes.get(game.cells[i].piece?.id)?.classList.add('selected');
   }
+
   const winReqId = newRequestId('win');
   const lifeReqId = newRequestId('life');
   let levelSessionId = '';
@@ -199,44 +477,69 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   function trySwap(a, b) {
     select(null);
-    if (game.swap(a, b)) { takeLife(); sound.play('swap'); sound.vibrate(); run(); }
-    else if (a !== b) {
+    if (isCellLocked(a) || isCellLocked(b)) return false;
+    if (game.beginAction(a, b)) {
+      takeLife();
+      if (a !== b) sound.play('swap');
+      sound.vibrate();
+      const now = performance.now();
+      lockCell(a, SWAP_MS, now);
+      if (a !== b) lockCell(b, SWAP_MS, now);
+      const waitMs = flushFrames();
+      schedulePump(a === b ? 0 : (waitMs || SWAP_MS));
+      return true;
+    }
+    if (a !== b && animOn()) {
       for (const [x, y] of [[a, b], [b, a]]) {
         const d = `${((y % N) - (x % N)) * 25}% ${(Math.floor(y / N) - Math.floor(x / N)) * 25}%`;
-        pieceNodes.get(game.cells[x].piece?.id)?.firstChild.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 220 });
+        pieceNodes.get(game.cells[x].piece?.id)?.firstChild?.animate([{ translate: '0 0' }, { translate: d }, { translate: '0 0' }], { duration: 170 });
       }
     }
+    return false;
   }
+
   const cellAt = (e) => {
     const r = board.getBoundingClientRect();
     const x = Math.floor(((e.clientX - r.left) / r.width) * N), y = Math.floor(((e.clientY - r.top) / r.height) * N);
     return x >= 0 && x < N && y >= 0 && y < N ? y * N + x : null;
   };
+
   let down = null;
   board.addEventListener('pointerdown', (e) => {
     const i = cellAt(e);
-    if (busy || i === null || game.status !== 'playing') return;
+    if (paused || finished || i === null || game.status !== 'playing') return;
+    if (isCellLocked(i)) return;
     if (tool) {
-      if (game.booster(tool, i)) { spend(tool); run(); }
-      tool = null; hint.textContent = ''; drawBoosters();
+      if (game.beginBooster(tool, i)) {
+        spend(tool);
+        const waitMs = flushFrames();
+        schedulePump(waitMs || 0);
+      }
+      tool = null;
+      hint.textContent = '';
+      drawBoosters();
       return;
     }
     down = { i, x: e.clientX, y: e.clientY };
-    board.setPointerCapture(e.pointerId);
+    try { board.setPointerCapture(e.pointerId); } catch { /* اختبارات بدون مؤشر حقيقي */ }
   });
+
   board.addEventListener('pointermove', (e) => {
-    if (!down || busy) return;
+    if (!down || paused || finished || game.status !== 'playing') return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N / 3) return;
+    const threshold = Math.max(10, board.clientWidth / N / 3.4);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
     const horizontal = Math.abs(dx) > Math.abs(dy), a = down.i;
     const r = Math.floor(a / N) + (horizontal ? 0 : Math.sign(dy)), c = (a % N) + (horizontal ? Math.sign(dx) : 0);
     down = null;
     if (r >= 0 && r < N && c >= 0 && c < N) trySwap(a, r * N + c);
   });
+
   board.addEventListener('pointerup', () => {
-    if (!down || busy) return;
+    if (!down || paused || finished || game.status !== 'playing') return;
     const { i } = down;
     down = null;
+    if (isCellLocked(i)) return;
     const piece = game.cells[i].piece;
     if (selected !== null && selected !== i && game.adjacent(selected, i)) trySwap(selected, i);
     else if (piece?.special && selected === i) trySwap(i, i);
@@ -257,10 +560,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
       return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
-        if (busy) return;
+        if (paused || finished) return;
         sound.play('click');
         if (!have) return buyBooster(name);
-        if (name === 'shuffle') { if (game.booster('shuffle')) { spend(name); run(); } return; }
+        if (name === 'shuffle') {
+          if (game.hasPending()) return;
+          if (game.beginBooster('shuffle')) { spend(name); flushFrames(); }
+          return;
+        }
         tool = tool === name ? null : name;
         hint.textContent = tool ? `${t(name)} — ${t('pickTarget')}` : '';
         drawBoosters();
@@ -293,18 +600,29 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 'gold')]);
   }
 
-  function exit(next) { clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) {
+    clearTimeout(hintTimer);
+    clearTimeout(pumpTimer);
+    current = null;
+    closeAll();
+    onExit(next);
+  }
 
   function pause() {
+    paused = true;
+    clearTimeout(pumpTimer);
     const m = modal(t('paused'), [
-      btn(t('resume'), () => m.close(), 'gold'),
+      btn(t('resume'), () => { paused = false; m.close(); if (game.hasPending()) schedulePump(60); }, 'gold'),
       btn(t('quit'), () => exit(), 'blue'),
-    ]);
+    ], {
+      onClose() { paused = false; if (game.hasPending()) schedulePump(60); },
+    });
   }
 
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
+    clearTimeout(pumpTimer);
     if (game.status === 'won') {
       finished = true;
       sound.play('win');
@@ -354,7 +672,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           game.addSpecials(bonus);
           save();
           game.snap([], 'end');
-          run();
+          flushFrames();
+          drawBoosters();
+          armHint();
         }, 'gold'),
         btn(`🤝 ${t('coop')}`, () => { m.close(); exit(); import('./coop.js').then((mo) => mo.openCoop(n)); }, 'blue'),
         btn(t('retry'), () => exit(n), 'blue'),
@@ -390,9 +710,12 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }, 520);
   }
   current = {
-    n, game,
-    win() { if (busy) return; game.status = 'won'; end(); },
-    lose() { if (busy) return; game.moves = 0; game.status = 'lost'; end(); },
+    n,
+    game,
+    isCellLocked,
+    trySwap,
+    win() { if (game.hasPending()) return; game.status = 'won'; end(); },
+    lose() { if (game.hasPending()) return; game.moves = 0; game.status = 'lost'; end(); },
   };
   return root;
 }
