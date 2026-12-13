@@ -1,0 +1,128 @@
+{
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "repository": "iwenzhou/kenney",
+  "commit": "b7729283e47d38f203d85560cfda5b2c1fd6fc7e",
+  "files": [
+    {
+      "event": "invalid",
+      "file": "invalid.ogg",
+      "bytes": 11848,
+      "sha256": "b24f7691042020188e28f7f024e244379237155b66fce24084fc6e64c8a4b5ce",
+      "gitBlob": "8a5844c95b9a8064be82e9804ce7ed5ed3e2a972",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/UI sounds (50 sounds)/switch5.ogg"
+    },
+    {
+      "event": "match",
+      "file": "match.ogg",
+      "bytes": 10670,
+      "sha256": "4b5aa8e6e7cd409c5e3deb497e54a021d953352fccb3920cb2e6c84a37896060",
+      "gitBlob": "9eea3d6f07e0ef1c75bbc227c0b86eba6f438053",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipsCollide1.ogg"
+    },
+    {
+      "event": "create",
+      "file": "create.ogg",
+      "bytes": 31496,
+      "sha256": "2d4cf32e5f5ceabdcfde3709aaed4672bd8f57a83a64d156baa39a579a79b7ab",
+      "gitBlob": "0131f85afbb9831b95c29a1dbd4d247ed2c5a818",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardOpenPackage1.ogg"
+    },
+    {
+      "event": "rocket",
+      "file": "rocket.ogg",
+      "bytes": 15532,
+      "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
+      "gitBlob": "86338431259517417132d9b1aaa28eb9a9f36d95",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/RPG sounds (50 sounds)/knifeSlice.ogg"
+    },
+    {
+      "event": "hammer",
+      "file": "hammer.ogg",
+      "bytes": 9370,
+      "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+      "gitBlob": "a9d991f2c9d652e25f0b07244267a036204a909f",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/RPG sounds (50 sounds)/chop.ogg"
+    },
+    {
+      "event": "zap",
+      "file": "zap.ogg",
+      "bytes": 17797,
+      "sha256": "76d9963ac413c2700c9dd21ca58399c17d6b8d97771e7c4c936871449360e09b",
+      "gitBlob": "cfdfa56cfa4dc363bbb9220cd0c402e9b94d2b26",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Digital sounds (60 sounds)/laser6.ogg"
+    },
+    {
+      "event": "lightBurst",
+      "file": "lightBurst.ogg",
+      "bytes": 8992,
+      "sha256": "fa15881860c806d4d865acb202f703adc7522de2d181ed163422dd0b0dbfd664",
+      "gitBlob": "6b18101add5684b4dbb8131f1611072da4169543",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Digital sounds (60 sounds)/powerUp7.ogg"
+    },
+    {
+      "event": "reward",
+      "file": "reward.ogg",
+      "bytes": 13094,
+      "sha256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32",
+      "gitBlob": "73d92c5cee6293b9391a8465e75d6bf47be666ff",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/RPG sounds (50 sounds)/handleCoins2.ogg"
+    },
+    {
+      "event": "land",
+      "file": "land.ogg",
+      "bytes": 8617,
+      "sha256": "4bf9649c949b826dfa7a4f72bda51cfef2998c5204c78d00b9ec6214cd76fc43",
+      "gitBlob": "e9845969e7683974c48a5fa98123a4c8b36f6756",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipLay1.ogg"
+    },
+    {
+      "event": "combo",
+      "file": "combo.ogg",
+      "bytes": 12329,
+      "sha256": "7cbf9333e5a6fa6fb4c40aa82049ba191e83023ab870484e1d6fcfa49eae81bc",
+      "gitBlob": "a70c96af77c1a6312c13806f312796f78a2eb97c",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipsStack3.ogg"
+    },
+    {
+      "event": "propellerStart",
+      "file": "propellerStart.ogg",
+      "bytes": 30824,
+      "sha256": "56d4e864641363e3199b23a3c029cc14c5cdcf77e9b37f6bb6617837861fc448",
+      "gitBlob": "b762d3a46fa41f089f05a5f53a1e5ba35e11e8f2",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardFan1.ogg"
+    },
+    {
+      "event": "propellerStop",
+      "file": "propellerStop.ogg",
+      "bytes": 16508,
+      "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+      "gitBlob": "b76853a893383a0facfb230a368404d136eff1a3",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/RPG sounds (50 sounds)/cloth1.ogg"
+    },
+    {
+      "event": "zapTick",
+      "file": "zapTick.ogg",
+      "bytes": 5838,
+      "sha256": "e720dfca66dd571b09dcfeeb68235789f143bfb5603cdeca01e023f310af9b10",
+      "gitBlob": "f0f6be780825e81a908818e4022322d1af940e2d",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/UI sounds (50 sounds)/rollover2.ogg"
+    },
+    {
+      "event": "win",
+      "file": "win.ogg",
+      "bytes": 15691,
+      "sha256": "8799eb726d784ae0aa1a9df80648a873ac60015bc00aea12c8e2dd1431a2bd7d",
+      "gitBlob": "90e67d0f36be94f2e46c49e6767072548fb758af",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Jingle sounds (85 sounds)/jingles_STEEL/jingles_STEEL00.ogg"
+    },
+    {
+      "event": "lose",
+      "file": "lose.ogg",
+      "bytes": 16151,
+      "sha256": "88a6645658b15dc327a2377ca7354e364625f081cd6ff9fda0b46dc54f664b71",
+      "gitBlob": "557aa4a94784f765edf8478f6efac56da792583c",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Jingle sounds (85 sounds)/jingles_STEEL/jingles_STEEL10.ogg"
+    }
+  ]
+}
