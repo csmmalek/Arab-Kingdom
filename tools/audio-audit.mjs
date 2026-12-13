@@ -18,13 +18,13 @@ try {
     const {sound}=await import('/js/ui/sound.js'); window.__testSound=sound; const buffers=await sound.preload();
     return {count:buffers.length,ready:buffers.filter(Boolean).length};
   });
-  assert.equal(decoded.count,20);assert.equal(decoded.ready,20);
+  assert.equal(decoded.count,21);assert.equal(decoded.ready,21);
   await page.getByRole('button',{name:'الفوز',exact:true}).click();
   await page.waitForTimeout(120);
   const victory=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return {state:sound.ctx.state,voices:sound.active.size};});
   assert.equal(victory.state,'running');assert.ok(victory.voices>0);
   const spinning=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');[...document.querySelectorAll('#audio-tests button')].find(b=>b.textContent==='المروحة').click();return sound.loops.size;});
-  assert.equal(spinning,1);
+  assert.equal(spinning,0); // No fake seamless loop from short downloaded one-shots.
   await page.waitForFunction(()=>window.__testSound.loops.size===0,null,{timeout:6000});
   assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.loops.size),0);
   const budget=await page.evaluate(async()=>{
@@ -56,5 +56,5 @@ try {
   assert.equal(lifecycle.hidden.paused,true);assert.equal(lifecycle.hidden.background,true);
   assert.equal(lifecycle.hidden.voices,0);assert.equal(lifecycle.hidden.loops,0);
   assert.ok(lifecycle.staysPaused);assert.ok(lifecycle.respectsMute);assert.ok(lifecycle.nativePaused);
-  console.log('PASS: 20 PCM sounds decoded, context running after gesture, victory voice, rotor stop, mute and background/pagehide/WebView pause respected; not a subjective listening test');
+  console.log('PASS: 21 bundled external MP3 event sounds decoded, context running after gesture, victory voice, rotor loop disabled, mute and background/pagehide/WebView pause respected; not a subjective listening test');
 } finally { await browser.close(); }

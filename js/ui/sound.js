@@ -56,7 +56,7 @@ class SoundManager {
     this.load(name).then(buffer=>{if(generation===this.generation&&performance.now()-now<220)this.voice(name,buffer,{pitch,volume});});
   }
   startLoop(key,name='propellerLoop',{volume=1}={}){
-    if(this.background||!db.settings.sfx||document.hidden)return()=>{};
+    if(AUDIO_MIX[name]?.loop===false||this.background||!db.settings.sfx||document.hidden)return()=>{};
     this.stopLoop(key);const record={handle:null,cancelled:false};this.loops.set(key,record);this.unlock();
     this.load(name).then(buffer=>{if(!record.cancelled)record.handle=this.voice(name,buffer,{loop:true,volume});});
     return()=>this.stopLoop(key);

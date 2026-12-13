@@ -1,0 +1,134 @@
+{
+  "package": "ion-sound@3.0.7",
+  "archive": "https://registry.npmjs.org/ion-sound/-/ion-sound-3.0.7.tgz",
+  "license": "MIT",
+  "author": "Denis Ineshin",
+  "files": [
+    {
+      "file": "bell_ring.mp3",
+      "sha256": "ff24f3e4b7c7458406117b13688e81ca58b6983c6135e4c330027d47d5fabb68",
+      "bytes": 31561,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/bell_ring.mp3"
+    },
+    {
+      "file": "button_click.mp3",
+      "sha256": "bf1359047ad4199c210660a5de19fdf734a0f8f8cfc3d021ea1b5173cb9fddbf",
+      "bytes": 13990,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/button_click.mp3"
+    },
+    {
+      "file": "button_click_on.mp3",
+      "sha256": "b21815606b5519561ef3ed7e1e7cfe1afe98fcad03394347314fe4c2f0fa6225",
+      "bytes": 13886,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/button_click_on.mp3"
+    },
+    {
+      "file": "button_push.mp3",
+      "sha256": "60f432c1a30dbc2ddce988a09609539da77f1cefd4bf5bcbe8cf6231f7af0244",
+      "bytes": 13155,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/button_push.mp3"
+    },
+    {
+      "file": "button_tiny.mp3",
+      "sha256": "d876491eae8b449f3c9d0c9cc0764caf9e13c484afab0c7a7bb7751eee5b69a5",
+      "bytes": 10447,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/button_tiny.mp3"
+    },
+    {
+      "file": "camera_flashing.mp3",
+      "sha256": "d2c11932eb8f37a063927c743be99fa4c26e163563c58339b49a06fe190e7b4e",
+      "bytes": 14785,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/camera_flashing.mp3"
+    },
+    {
+      "file": "camera_flashing_2.mp3",
+      "sha256": "8b1f4a46daccd61d2666150686d77a30ad0403355c2c1658a6d78227603ac680",
+      "bytes": 12130,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/camera_flashing_2.mp3"
+    },
+    {
+      "file": "computer_error.mp3",
+      "sha256": "92b2cfa9ba4fbc99c1438ec4d022f8adf0dbc705a520f59d490b82ae27f2742e",
+      "bytes": 11118,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/computer_error.mp3"
+    },
+    {
+      "file": "door_bell.mp3",
+      "sha256": "df3ec5c81839d430b8f7763415cc5dab58d5905780ae8d2196f7dac2c6da7aec",
+      "bytes": 18372,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/door_bell.mp3"
+    },
+    {
+      "file": "door_bump.mp3",
+      "sha256": "e7cd6c65d96449fefbd24fda15dca65bb0c32b45cee08efe5b5d961e07a0b7da",
+      "bytes": 6378,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/door_bump.mp3"
+    },
+    {
+      "file": "glass.mp3",
+      "sha256": "cc50371ec59dee02314e7e315f5612979a81228adadb5e5effd8a492cbc56e22",
+      "bytes": 3495,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/glass.mp3"
+    },
+    {
+      "file": "light_bulb_breaking.mp3",
+      "sha256": "1dccdc34ed60da946284ca988cc582993a356129fb18be516eecc08a80fbfeec",
+      "bytes": 26027,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/light_bulb_breaking.mp3"
+    },
+    {
+      "file": "metal_plate.mp3",
+      "sha256": "d4007488beded2ac72a35062bf7e2560d87875f786cf941a2bd8381af29d909a",
+      "bytes": 14354,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/metal_plate.mp3"
+    },
+    {
+      "file": "metal_plate_2.mp3",
+      "sha256": "1ce368cab751564e95eac0e62dd0eab93e550d6c8e62b7c7d6f422d33f914c27",
+      "bytes": 16512,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/metal_plate_2.mp3"
+    },
+    {
+      "file": "pop_cork.mp3",
+      "sha256": "3dbf7c06859ee8e6ebb2f3d75d11155adba054a0790884f2a4b1cf86a56f1ef2",
+      "bytes": 11788,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/pop_cork.mp3"
+    },
+    {
+      "file": "snap.mp3",
+      "sha256": "127f81f3512fa4535574857bd13d9dd05acf1660c0d323f3f2da6a5b9bfb9e89",
+      "bytes": 6313,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/snap.mp3"
+    },
+    {
+      "file": "staple_gun.mp3",
+      "sha256": "a7c9db0eebbce8705a7a3a68dfc890e64d8bf302ec072a31dc423009559204e0",
+      "bytes": 10675,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/staple_gun.mp3"
+    },
+    {
+      "file": "tap.mp3",
+      "sha256": "fc1326ec3a330dbf7e0c04babc818727d17312dbe7618a8d823f730ffcffa02e",
+      "bytes": 5167,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/tap.mp3"
+    },
+    {
+      "file": "water_droplet.mp3",
+      "sha256": "d9656771f81f92525ef17a91523bd6aeb87223a6907b0fb914c1b4de907dbc87",
+      "bytes": 9667,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/water_droplet.mp3"
+    },
+    {
+      "file": "water_droplet_2.mp3",
+      "sha256": "26a3c22d026b3449df59ba77832d9659f6d18982fe06713e6f9c9a653422b70d",
+      "bytes": 16366,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/water_droplet_2.mp3"
+    },
+    {
+      "file": "water_droplet_3.mp3",
+      "sha256": "d8bc7e0e1834eeb84a4a82eb55036c0d3a756b0cae024a107ff04e213e3b55ed",
+      "bytes": 9002,
+      "source": "https://github.com/IonDen/ion.sound/blob/master/sounds/water_droplet_3.mp3"
+    }
+  ]
+}
