@@ -7,7 +7,7 @@ import {db} from './store.js';
 export function openSupabaseAccount(){
  const en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar,body=el('div',{class:'supabase-account'});
  const m=modal(txt('الملف الشخصي · الحساب الجديد','Player profile · new account'),body);let busy=false,closed=false,epoch=0;
- const notice=()=>el('p',{class:'note'},txt('Supabase · ربط الحسابات قيد النقل. هذا الحساب مستقل عن Firebase القديم. متجر العملة الجديد متاح؛ الدردشة ورفع التقدم لم تُنقل بعد، ولا توجد مزامنة تلقائية حاليًا.','Supabase · account migration in progress. Separate from old Firebase accounts. The new currency shop is available; chat and progress upload are not migrated. No automatic synchronization yet.'));
+ const notice=()=>el('p',{class:'note'},txt('Supabase · ربط الحسابات قيد النقل. هذا الحساب مستقل عن Firebase القديم. متجر العملة والعجلة متاحان على Supabase؛ الدردشة ورفع التقدم لم تُنقل بعد، ولا توجد مزامنة تلقائية حاليًا.','Supabase · account migration in progress. Separate from old Firebase accounts. The currency shop and wheel run on Supabase; chat and progress upload are not migrated. No automatic synchronization yet.'));
  const errorBox=()=>el('p',{class:'note',role:'status','aria-live':'polite'});
  const field=(label,type='text')=>el('input',{class:'field',type,placeholder:label,'aria-label':label,dir:type==='email'||type==='password'?'ltr':undefined,autocomplete:type==='password'?'current-password':type==='email'?'email':'nickname'});
  async function action(fn,status){

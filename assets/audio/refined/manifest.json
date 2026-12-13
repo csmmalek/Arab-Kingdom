@@ -1,0 +1,30 @@
+{
+  "sourcePage": "https://opengameart.org/content/150-combat-sound-effects",
+  "commit": "ab006b44403a6a01cd85bfe149f324e6bd4c8a3f",
+  "files": [
+    {
+      "file": "wind.wav",
+      "bytes": 685100,
+      "sha256": "da9549fc91e83486914635d0968d7c5176175ef345dc3cd359ed8ce0a752cc36",
+      "source": "https://github.com/zuujis-cc0/opengameart-sound-effect/blob/ab006b44403a6a01cd85bfe149f324e6bd4c8a3f/150-combat-sound-effects/150gameeffectsounds/04_magic_spells/Wind Spell Impact 1_s07.wav",
+      "author": "lentikula",
+      "license": "CC0-1.0"
+    },
+    {
+      "file": "light-charge.wav",
+      "bytes": 706604,
+      "sha256": "d1d1f3a9cc3751220ee70fa60ab52ef45bd0077d8e80ad5bc83700c6ef72cc42",
+      "source": "https://github.com/zuujis-cc0/opengameart-sound-effect/blob/ab006b44403a6a01cd85bfe149f324e6bd4c8a3f/150-combat-sound-effects/150gameeffectsounds/04_magic_spells/Lightning Spell Impact 1_s06.wav",
+      "author": "lentikula",
+      "license": "CC0-1.0"
+    },
+    {
+      "file": "light-release.wav",
+      "bytes": 352300,
+      "sha256": "390867a2be0713f8eadae25be01b35cd9cd131c11f608528acaf88b9b55f3676",
+      "source": "https://github.com/zuujis-cc0/opengameart-sound-effect/blob/ab006b44403a6a01cd85bfe149f324e6bd4c8a3f/150-combat-sound-effects/150gameeffectsounds/04_magic_spells/Healing Spell Impact 9_s08.wav",
+      "author": "lentikula",
+      "license": "CC0-1.0"
+    }
+  ]
+}

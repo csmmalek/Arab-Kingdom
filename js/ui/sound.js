@@ -46,12 +46,13 @@ class SoundManager {
     while(this.active.size>=10){const oldest=[...this.active].find(h=>!h.priority);if(!oldest)return null;oldest.stop();}
     const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;source.loop=loop;source.playbackRate.value=Math.max(.8,Math.min(1.2,pitch));source.connect(gain);gain.connect(this.master);
     const now=ctx.currentTime,level=mix.gain*Math.max(0,Math.min(1,volume));gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(level,now+.006);
+    if(!loop&&mix.maxSeconds&&buffer.duration>mix.maxSeconds){const end=now+mix.maxSeconds/source.playbackRate.value;gain.gain.setValueAtTime(level,Math.max(now+.008,end-.05));gain.gain.linearRampToValueAtTime(.0001,end);}
     let stopped=false;
     const handle={priority:!!mix.priority,stop:()=>{if(stopped)return;stopped=true;this.active.delete(handle);gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setTargetAtTime(.0001,ctx.currentTime,.008);try{source.stop(ctx.currentTime+.04);}catch{}this.duck();}};
-    source.onended=()=>{this.active.delete(handle);source.disconnect();gain.disconnect();this.duck();};this.active.add(handle);source.start();this.duck();return handle;
+    source.onended=()=>{this.active.delete(handle);source.disconnect();gain.disconnect();this.duck();};this.active.add(handle);if(loop)source.start();else source.start(0,0,Math.min(buffer.duration,mix.maxSeconds??buffer.duration));this.duck();return handle;
   }
   play(name,{pitch=1,volume=1}={}){
-    if(this.background||!db.settings.sfx||document.hidden)return;
+    if(AUDIO_MIX[name]?.enabled===false||this.background||!db.settings.sfx||document.hidden)return;
     const now=performance.now(),mix=AUDIO_MIX[name]||{gap:70};
     if(this.last[name]!==undefined&&now-this.last[name]<mix.gap)return;
     this.last[name]=now;const generation=this.generation;this.unlock();

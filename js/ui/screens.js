@@ -27,7 +27,6 @@ import { chatBody } from './chat.js';
 import { openCoop } from './coop.js';
 import { FRAMES } from '../config/frames.js';
 import { PACKS, usd } from '../core/pricing.js';
-import { FREE_MS } from '../core/wheel.js';
 import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
@@ -245,7 +244,6 @@ function home() {
   const p = {...me(),level:Array.from({length:500},(_,i)=>i+1).find(n=>!loadLocalGarden().wonLevels.includes(n))||500};
   const fb = getFirebaseState();
   const signed = isFbSignedIn();
-  const wheelAt = Number(fb.profile?.lastWheelAt || 0);
   const todayUtc = new Date().toISOString().slice(0, 10);
   const claimedToday = loadJournal().wallet.lastGiftDay === todayUtc;
 
@@ -254,7 +252,7 @@ function home() {
     el('div',{class:'home-shortcuts'},
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
-      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry',badge:signed&&Date.now()-wheelAt>=FREE_MS}),
+      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/crown_s',onOpen:openSeasonPass,className:'season-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry'}),
