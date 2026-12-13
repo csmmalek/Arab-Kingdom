@@ -1,3 +1,4 @@
+import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
 import {openLocalShop} from './local-shop.js';
 import {journeySummary} from '../core/journal.js';
 import {claimLocalDaily} from '../core/local-rewards.js';
@@ -792,6 +793,7 @@ export function openSettings() {
     line(t('music'), toggle('music')),
     line(t('sfx'), toggle('sfx')),
     line(t('vibration'), toggle('vibration')),
+    btn(s.lang==='en'?'Music credits':'مصادر الموسيقى وحقوقها',()=>modal(s.lang==='en'?'Music credits':'حقوق موسيقى اللعب',[el('p',{},'Kevin MacLeod (incompetech.com)'),...GAMEPLAY_MUSIC.map(track=>el('p',{},track.title)),el('p',{},'Licensed under Creative Commons: By Attribution 3.0 — unmodified recordings.'),el('a',{href:'https://creativecommons.org/licenses/by/3.0/',target:'_blank',rel:'noopener noreferrer'},'CC BY 3.0'),el('a',{href:'assets/audio/gameplay-music/CREDITS.md',target:'_blank',rel:'noopener noreferrer'},s.lang==='en'?'Full sources and credits':'المصادر والنسب الكامل')]),'blue small'),
     el('h3', {}, `🎛 ${t('display')}`),
     line(t('quality'), seg('quality')),
     line(t('animations'), seg('anim')),

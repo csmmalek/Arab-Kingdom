@@ -1,0 +1,50 @@
+{
+  "repository": "cjthomas-opensource/mcmusic-kevin-macleod",
+  "commit": "22cb68a5d78e2814ce3409768f79229fc24dda67",
+  "files": [
+    {
+      "id": "fluffing_a_duck",
+      "title": "Fluffing a Duck",
+      "file": "fluffing_a_duck.mp3",
+      "author": "Kevin MacLeod",
+      "license": "CC-BY-3.0",
+      "source": "https://github.com/cjthomas-opensource/mcmusic-kevin-macleod/blob/22cb68a5d78e2814ce3409768f79229fc24dda67/music/fluffing_a_duck.mp3",
+      "authorWebsite": "https://incompetech.com/",
+      "bytes": 1078893,
+      "sha256": "b3ab8a1fe2054a0a06c180f1cd64b569bca9280a11d0aa3ed8deddcd63060484"
+    },
+    {
+      "id": "monkeys_spinning_monkeys",
+      "title": "Monkeys Spinning Monkeys",
+      "file": "monkeys_spinning_monkeys.mp3",
+      "author": "Kevin MacLeod",
+      "license": "CC-BY-3.0",
+      "source": "https://github.com/cjthomas-opensource/mcmusic-kevin-macleod/blob/22cb68a5d78e2814ce3409768f79229fc24dda67/music/monkeys_spinning_monkeys.mp3",
+      "authorWebsite": "https://incompetech.com/",
+      "bytes": 2027470,
+      "sha256": "774651b62f8f4d0dff63f3e867aea271ead92ed2473f27e991262f868d9055b6"
+    },
+    {
+      "id": "scheming_weasel",
+      "title": "Scheming Weasel",
+      "file": "scheming_weasel.mp3",
+      "author": "Kevin MacLeod",
+      "license": "CC-BY-3.0",
+      "source": "https://github.com/cjthomas-opensource/mcmusic-kevin-macleod/blob/22cb68a5d78e2814ce3409768f79229fc24dda67/music/scheming_weasel.mp3",
+      "authorWebsite": "https://incompetech.com/",
+      "bytes": 1428001,
+      "sha256": "14dd5c59f0b13998b4bc32e96a5b426bcd3340a105234c7f88165053c288f150"
+    },
+    {
+      "id": "the_builder",
+      "title": "The Builder",
+      "file": "the_builder.mp3",
+      "author": "Kevin MacLeod",
+      "license": "CC-BY-3.0",
+      "source": "https://github.com/cjthomas-opensource/mcmusic-kevin-macleod/blob/22cb68a5d78e2814ce3409768f79229fc24dda67/music/the_builder.mp3",
+      "authorWebsite": "https://incompetech.com/",
+      "bytes": 1881934,
+      "sha256": "4f99de7a70fa9df124f280af8657e9ac0873b805bad470946d751e23e603c19e"
+    }
+  ]
+}

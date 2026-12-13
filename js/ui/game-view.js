@@ -44,6 +44,7 @@ export let current = null; // لاختبار المراحل من لوحة الم
 
 export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
+  sound.setMusicScene('gameplay',{newRound:true});
   const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n]);
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
@@ -458,7 +459,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   board.addEventListener('pointercancel',()=>{down=null;});
-  function exit(next) { inputBuffer.clear();persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); onExit(next); }
+  function exit(next) { inputBuffer.clear();persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
     const m = modal(t('paused'), [
