@@ -82,7 +82,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const guardian=boss?guardianHud(boss):null;
   const root = el('section', { class: `screen game${boss?' boss-game':''}` }, scenery(false,gardenPractice?kingdomForLevel(n):null),
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, `${onlineSession?(db.settings.lang==='en'?'Verified cloud · ':'جولة سحابية · '):boss?(db.settings.lang==='en'?'Local guardian · ':'حارس محلي · '):gardenPractice?(db.settings.lang==='en'?'Local garden · ':'حديقة محلية · '):''}${t('level')} ${n}`),
+      el('div', { class: 'level-tag' }, el('b',{},`${t('level')} ${n}`),el('small',{},onlineSession?(db.settings.lang==='en'?'Cloud round':'جولة سحابية'):boss?(db.settings.lang==='en'?'Guardian':'الحارس'):gardenPractice?(db.settings.lang==='en'?'Kingdom journey':'رحلة المملكة'):(db.settings.lang==='en'?'Adventure':'المغامرة'))),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
@@ -111,12 +111,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     const signature = JSON.stringify(goals);
     if (signature === goalsSignature) return;
     goalsSignature = signature;
-    goalBox.replaceChildren(...goals.map((g) => el('div', { class: 'goal' }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
+    goalBox.replaceChildren(...goals.map((g) => el('div', { class: `goal${g.left<=0?' complete':''}` }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
   }
   function render(frame) {
     renderedCells=frame.cells;
     const movement=new Map((frame.meta?.moves||[]).map(m=>[m.id,m]));
     movesNum.textContent = frame.moves;
+    root.classList.toggle('last-moves',frame.moves>0&&frame.moves<=5);
+    movesNum.parentElement.setAttribute('aria-label',`${t('moves')} ${frame.moves}`);
     guardian?.update(frame.cells,frame.boss);
     renderGoals(frame.goals);
     const alive = new Set();
