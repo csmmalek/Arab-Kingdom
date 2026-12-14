@@ -29,6 +29,8 @@ try {
  assert.equal(after.moves,before.moves-1);assert.equal(after.id,before.id);assert.equal(after.falling,true);assert.equal(await page.locator('.board.input-queued').count(),0);
  await page.waitForFunction(()=>!window.__g.hasPending(),{timeout:20000});
  const valid=await page.evaluate(async()=>{const g=(await import('/js/ui/game-view.js')).current.game;const ids=g.cells.map(c=>c.piece?.id);return ids.every(Boolean)&&new Set(ids).size===64;});assert.equal(valid,true);
+ const rendering=await page.evaluate(()=>({videos:document.querySelectorAll('.game video').length,transition:getComputedStyle(document.querySelector('.piece')).transitionDuration,filter:getComputedStyle(document.querySelector('.piece .gem')).filter}));
+ assert.equal(rendering.videos,0);assert.equal(rendering.transition,'0s');assert.equal(rendering.filter,'none');
  await page.screenshot({path:'.arena/immediate-production-board.png'});assert.deepEqual(errors,[]);
  console.log('PASS profile/tasks/collections, real pointer swap changes engine immediately during another active fall, no queued gesture, settled unique cells and no browser errors');
 }finally{await browser.close();}

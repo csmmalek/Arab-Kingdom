@@ -16,6 +16,9 @@ export function scenery(home = false, region = null) {
     art.querySelector('svg').setAttribute('preserveAspectRatio','xMidYMid slice');
     return el('div',{class:`scenery region-scenery region-${region.id}`,'aria-hidden':'true'},art,el('div',{class:'scene-shade'}));
   }
+  // Gameplay never decodes a full-screen movie behind 64 animated sprites.
+  // Keep the requested animated lobby; use its actual downloaded poster in rounds.
+  if(!home)return el('div',{class:'scenery gameplay-scenery','aria-hidden':'true'},el('img',{class:'scene-video',src:'assets/full_screens/castle_scene.png',alt:'',decoding:'async'}),el('div',{class:'scene-shade'}));
   const video = el('video', {
     class: 'scene-video', src: 'assets/icy_castle_snowstorm.mp4',
     autoplay: true, loop: true, muted: true, playsinline: true,

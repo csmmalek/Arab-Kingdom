@@ -1,3 +1,4 @@
+import {deferredSave} from './deferred-save.js';
 import {submitRound} from '../cloud/rounds.js';
 import {victoryArt,celebrateVictory} from './victory.js';
 import {purchase} from '../core/economy.js';
@@ -146,6 +147,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         const until=performance.now()+duration;lock(i,until);pieceUntil.set(piece.id,until);
         node.dataset.at = i;
         node.getAnimations().forEach((animation) => animation.cancel());
+        node.firstChild?.getAnimations().forEach(animation=>animation.cancel());
         pos(node, i);
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && (old !== null || frame.kind === 'fall')) {
@@ -487,7 +489,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   board.addEventListener('pointercancel',()=>{down=null;});
-  function exit(next) { clearTimeout(pumpTimer);persistLocalRound(); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
+  function exit(next) { clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
     if(presenting)return;paused=true;clearTimeout(pumpTimer);
@@ -573,18 +575,19 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   let checkpointWarning=false;
-  function persistLocalRound(){
+  const checkpointWriter=deferredSave(()=>{
     if(!localRound||journeyOwner()!==sessionOwner)return;
     if(!saveLocalRound(sessionOwner,game,started)&&!checkpointWarning){checkpointWarning=true;toast(db.settings.lang==='en'?'Could not save local round.':'تعذر حفظ الجولة المحلية.');}
-  }
-  const saveWhenHidden=()=>{if(document.hidden)persistLocalRound();};
+  });
+  function persistLocalRound(flush=false){if(!localRound)return;if(flush)checkpointWriter.flush();else checkpointWriter.schedule();}
+  const saveWhenHidden=()=>{if(document.hidden)persistLocalRound(true);};
   if(localRound){
     document.addEventListener('visibilitychange',saveWhenHidden);
     queueMicrotask(()=>{
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
       persistLocalRound();
       if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
-      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound();document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
+      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
       observer.observe(root.parentNode,{childList:true});
     });
   }
