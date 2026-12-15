@@ -136,7 +136,6 @@ export function boosterFX(layer, board, size = 8) {
       const shadow = at('propeller-shadow', f.from);
       animate(shadow, propellerFrames(dx,dy,true), FX_TIME.flight, {easing:'linear'});
       animate(node, frames, FX_TIME.flight, { easing: 'linear' });
-      sound.play('propellerStart');
       const stopRotor = sound.startLoop(Symbol('rotor'), 'propellerLoop', {volume: .8}); rotorStops.add(stopRotor);
       later(() => { stopRotor(); rotorStops.delete(stopRotor); ring(f.to); fragments(f.to, 'ice', 6); kick(.45); sound.play('propellerStop'); }, FX_TIME.flight);
       return FX_TIME.flight + 400;

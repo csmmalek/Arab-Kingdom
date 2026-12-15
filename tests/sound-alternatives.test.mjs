@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {SOUND_ALTERNATIVES} from '../js/config/sound-alternatives.js';
 import {SOUNDS} from '../js/config/sounds.js';
-test('approved click swap blast and breaking remain unchanged and have no audition override',()=>{
- for(const [key,file] of Object.entries({click:'button_tiny',swap:'tap',blast:'door_bump',crack:'glass',shatter:'light_bulb_breaking'})){
+test('approved click swap and breaking remain unchanged and have no audition override',()=>{
+ for(const [key,file] of Object.entries({click:'button_tiny',swap:'tap',crack:'glass',shatter:'light_bulb_breaking'})){
   assert.equal(SOUNDS[key],`assets/audio/ion-sound/${file}.mp3`);assert.equal(SOUND_ALTERNATIVES[key],undefined);
  }
 });

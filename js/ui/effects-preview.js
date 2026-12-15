@@ -46,6 +46,7 @@ export function openEffectsPreview(){
   later(()=>{for(const cell of targets.slice(0,3))fx.effect(special==='propeller'?{type:'fly',from:cell,to:(cell+23)%64}:special==='tnt'?{type:'blast',cell,radius:2}:{type:'row',r:Math.floor(cell/8),from:cell});},zapRelease(zap));
   later(()=>{for(const cell of targets)nodes[cell].replaceChildren(img(`match3_gems/${colors[(cell%8+Math.floor(cell/8)*2)%5]}`,'gem',''));},2800);
  },3000);
+ action('المروحة — الصوت الجديد','Propeller — new audio',()=>fx.effect({type:'fly',from:9,to:54}),1600);
  controls.append(btn(t('تشغيل / كتم الأصوات','Sound on / off'),()=>{sound.stopAll();db.settings.sfx=!db.settings.sfx;status.textContent=db.settings.sfx?t('الأصوات مفعّلة','Sound on'):t('الأصوات مكتومة','Sound muted');},'blue small'));
  const oldSfx=db.settings.sfx;
  const cleanup=()=>{if(disposed)return;disposed=true;for(const id of timers)clearTimeout(id);timers.clear();fx.dispose();for(const a of tracked)a.cancel();tracked.clear();sound.stopAll();db.settings.sfx=oldSfx;if(resumeVideo&&backgroundVideo.isConnected&&!document.hidden)backgroundVideo.play().catch(()=>{});observer.disconnect();document.removeEventListener('visibilitychange',visibility);};
