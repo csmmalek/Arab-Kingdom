@@ -1,5 +1,5 @@
 // الصاروخ وTNT في سطح رسم واحد: لا عقد DOM/مؤقتات لكل خلية أو شظية.
-import { FX_TIME, zapTargets, zapRelease } from './fx-timeline.js';
+import { FX_TIME, zapTargets, zapRelease, zapPulse } from './fx-timeline.js';
 const cache = new Map();
 function image(src) {
   if (!cache.has(src)) {
@@ -129,12 +129,12 @@ export function heroCanvas(layer, size = 8) {
     ctx.strokeStyle=`rgba(164,232,255,${1-q})`;ctx.lineWidth=unit*.045;
     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
   }
-  function lightning(x,y,tx,ty,elapsed,color,reach) {
+  function lightning(x,y,tx,ty,elapsed,color,reach,opacity=1) {
     const dx=(tx-x)*reach,dy=(ty-y)*reach,d=Math.hypot(dx,dy);
     if(d<1)return;
     const nx=-dy/d,ny=dx/d,n=Math.max(5,Math.ceil(d/18));
     for(let pass=0;pass<3;pass++) {
-      ctx.strokeStyle=pass===2?'#f9ffff':color;ctx.globalAlpha=pass===0?.16:pass===1?.85:1;ctx.lineWidth=(pass===0?12:pass===1?5:1.8)*Math.max(.8,width/400);
+      ctx.strokeStyle=pass===2?'#f9ffff':color;ctx.globalAlpha=(pass===0?.16:pass===1?.85:1)*opacity;ctx.lineWidth=(pass===0?12:pass===1?5:1.8)*Math.max(.8,width/400);
       ctx.beginPath();
       for(let j=0;j<=n;j++) {
         const q=j/n,v=j===0||j===n?0:Math.sin(j*17.3+Math.floor(elapsed/90)*7.2)*Math.sin(q*Math.PI)*10;
@@ -148,26 +148,19 @@ export function heroCanvas(layer, size = 8) {
   function zap(job, elapsed) {
     const f = job.fx, targets = job.targets, release = job.release;
     const [x, y] = point(f.from), unit = width / size;
-    const firing = Math.max(0, elapsed - FX_TIME.charge);
-    const marked = Math.min(targets.length, Math.floor(firing / FX_TIME.zapStep));
     const colors = ['#ffcf68', '#a4e8ff', '#d2b2ff', '#8ff0b9', '#ff9aac'];
     if (elapsed < release) {
       if (orbArt.complete && orbArt.naturalWidth) {
         const scale = 1.04 + Math.sin(elapsed / 140) * .045;
         ctx.drawImage(orbArt, x-unit*scale*.6, y-unit*scale*.6, unit*scale*1.2, unit*scale*1.2);
       }
-      // تبقى كل حلقة ظاهرة حتى اكتمال تحديد آخر قطعة.
-      for (let i = 0; i < marked; i++) {
-        const [tx, ty] = point(targets[i]);
-        lightning(x,y,tx,ty,elapsed+i*11,colors[i%colors.length],1);
-        ctx.strokeStyle = colors[i % colors.length]; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(tx, ty, unit * .39, 0, Math.PI * 2); ctx.stroke();
-      }
-      if (elapsed >= FX_TIME.charge && marked < targets.length) {
-        const [tx, ty] = point(targets[marked]), t = (firing % FX_TIME.zapStep) / FX_TIME.zapStep;
-        const hx = x + (tx-x)*t, hy = y + (ty-y)*t;
-        lightning(x,y,tx,ty,elapsed,colors[marked % colors.length],t);
-        glow(hx,hy,unit*.18,.9);
+      const pulse=zapPulse(f,elapsed);
+      if(pulse){
+        const [tx,ty]=point(pulse.target),color=colors[pulse.index%colors.length];
+        ctx.save();ctx.globalAlpha=pulse.opacity;
+        lightning(x,y,tx,ty,elapsed,color,pulse.reach,pulse.opacity);
+        const hx=x+(tx-x)*pulse.reach,hy=y+(ty-y)*pulse.reach;
+        glow(hx,hy,unit*.16,pulse.opacity*.9);ctx.restore();
       }
     } else {
       const t = clamp((elapsed-release)/260);

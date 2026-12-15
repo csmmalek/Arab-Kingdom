@@ -4,6 +4,7 @@ import {sound} from './sound.js';
 import {victoryArt,celebrateVictory} from './victory.js';
 import {matchCue,PIECE_TINT} from './match-cue.js';
 import {travelFrames} from './piece-motion.js';
+import {zapArrival,zapRelease} from './fx-timeline.js';
 import {db} from './store.js';
 
 // A presentation sandbox using production renderers/audio, never an economy round.
@@ -35,6 +36,16 @@ export function openEffectsPreview(){
  action('الكهرباء','Lightning',()=>fx.effect({type:'zap',from:27,to:[2,13,18,32,44,53,61]}),1800);
  action('كسر الجليد','Ice break',()=>{fx.effect({type:'crack',cell:27,blocker:'ice1',destroyed:true,max:1});sound.play('crack');},700);
  action('احتفال الفوز','Victory',()=>{const win=modal(t('انتصار!','Victory!'),[victoryArt(3),el('p',{},t('معاينة احتفال فقط — دون مكافآت.','Celebration preview only — no rewards.'))]);celebrateVictory(win.root);},1200);
+ for(const [special,ar,eng] of [['propeller','ضوء + مروحة','Light + propeller'],['tnt','ضوء + قنبلة','Light + bomb'],['rocketH','ضوء + صاروخ','Light + rocket']])action(ar,eng,()=>{
+  const targets=[2,13,18,32,44,53,61],zap={type:'zap',from:27,to:targets};fx.effect(zap);
+  const art={propeller:'propeller',tnt:'barrel',rocketH:'rocket-h'}[special];
+  targets.forEach((cell,index)=>later(()=>{
+    nodes[cell].replaceChildren(img(`new-boosters/${art}.png`,`gem ${special}`,''));
+    if(!reduced())animate(nodes[cell].firstChild,[{transform:'scale(.6)'},{transform:'scale(1.12)',offset:.65},{transform:'scale(1)'}],{duration:170});
+  },zapArrival(index)));
+  later(()=>{for(const cell of targets.slice(0,3))fx.effect(special==='propeller'?{type:'fly',from:cell,to:(cell+23)%64}:special==='tnt'?{type:'blast',cell,radius:2}:{type:'row',r:Math.floor(cell/8),from:cell});},zapRelease(zap));
+  later(()=>{for(const cell of targets)nodes[cell].replaceChildren(img(`match3_gems/${colors[(cell%8+Math.floor(cell/8)*2)%5]}`,'gem',''));},2800);
+ },3000);
  controls.append(btn(t('تشغيل / كتم الأصوات','Sound on / off'),()=>{sound.stopAll();db.settings.sfx=!db.settings.sfx;status.textContent=db.settings.sfx?t('الأصوات مفعّلة','Sound on'):t('الأصوات مكتومة','Sound muted');},'blue small'));
  const oldSfx=db.settings.sfx;
  const cleanup=()=>{if(disposed)return;disposed=true;for(const id of timers)clearTimeout(id);timers.clear();fx.dispose();for(const a of tracked)a.cancel();tracked.clear();sound.stopAll();db.settings.sfx=oldSfx;if(resumeVideo&&backgroundVideo.isConnected&&!document.hidden)backgroundVideo.play().catch(()=>{});observer.disconnect();document.removeEventListener('visibilitychange',visibility);};

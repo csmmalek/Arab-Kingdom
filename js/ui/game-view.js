@@ -15,7 +15,7 @@ import {kingdomForLevel} from '../core/kingdoms.js';
 import {journeyOwner,saveJourneyResult,loadJournal,updateLocalWallet} from './journal.js';
 import {awardGardenWin} from './garden.js';
 import { boosterFX } from './booster-fx.js';
-import { planEffects, FX_TIME } from './fx-timeline.js';
+import { planEffects, FX_TIME, zapTargets, zapArrival } from './fx-timeline.js';
 import { PIECE_TIME, travelFrames } from './piece-motion.js';
 import { removalFrames } from './impact-motion.js';
 import { obstacleLook } from './obstacle-art.js';
@@ -236,6 +236,18 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     if(!heroClear&&frame.fx.some(f=>f.type==='pop')){
       const pops=frame.fx.filter(f=>f.type==='pop');
       later(()=>sound.play('match',matchAudio.next(frame.moves)),Math.min(...pops.map(f=>plan.hits.get(f.cell)??0))*speed);
+    }
+    // The engine snapshot already owns the combo outcome; reveal its art one
+    // target at a time as the pulse arrives, without changing engine or replay.
+    if(frame.kind==='transform')for(const job of plan.scheduled){
+      if(job.fx.type!=='zap')continue;
+      zapTargets(job.fx).forEach((cell,index)=>later(()=>{
+        const piece=frame.cells[cell]?.piece,node=piece&&pieceNodes.get(piece.id);
+        if(!node||!piece.special)return;
+        node.dataset.look=`${piece.color}|${piece.special}|${piece.key}`;
+        node.replaceChildren(img(SPECIAL_ART[piece.special],`gem ${piece.special}`,t(piece.special)),...(piece.key?[img('blockers/key','keymark','key')]:[]));
+        if(!reduced&&animOn())node.firstChild.animate([{transform:'scale(.6)',opacity:.6},{transform:'scale(1.14)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
+      },(job.start+zapArrival(index))*speed));
     }
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
     let last = plan.duration;
