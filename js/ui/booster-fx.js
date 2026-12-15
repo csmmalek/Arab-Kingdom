@@ -1,3 +1,4 @@
+import {animOn} from './prefs.js';
 import { propellerFrames } from './helper-motion.js';
 import { el, img } from './dom.js';
 import { sound } from './sound.js';
@@ -51,11 +52,13 @@ export function boosterFX(layer, board, size = 8) {
     animate(at('boost-charge', i), [{ transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 },
       { transform: 'translate(-50%,-50%) scale(.5)', opacity: .9 }], FX_TIME.charge);
   }
-  function kick(strength = 1) {
-    if (reduced() || performance.now() - lastShake < 180) return;
+  function kick(strength = 1, screen = false) {
+    if (!animOn() || reduced() || performance.now() - lastShake < 180) return;
     lastShake = performance.now();
-    board.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${4 * strength}px,${-3 * strength}px)` },
+    const target=screen?(board.closest('.game')||board):board;
+    const shake=target.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${4 * strength}px,${-3 * strength}px)` },
       { transform: `translate(${-3 * strength}px,${2 * strength}px)` }, { transform: 'translate(0,0)' }], { duration: 200 });
+    animations.add(shake);shake.onfinish=shake.oncancel=()=>animations.delete(shake);
   }
   function fragments(i, material = 'ice', count = 8) {
     if (reduced()) return;
@@ -107,7 +110,7 @@ export function boosterFX(layer, board, size = 8) {
       hero.emit(f);
       const release = f.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge;
       if (f.radius >= size) sound.play('zap');
-      later(() => { sound.play(f.radius >= size ? 'lightBurst' : 'blast'); sound.vibrate(25); }, release);
+      later(() => { kick(f.radius>=size?1.35:1,true);sound.play(f.radius >= size ? 'lightBurst' : 'blast'); sound.vibrate(25); }, release);
       return release + 650;
     }
     if (f.type === 'create') {
