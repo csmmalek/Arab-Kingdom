@@ -1,3 +1,4 @@
+import {dailyJourney,journeySummary} from '../core/journal.js';
 import {loadLocalRound} from './local-round.js';
 import {openSupabaseShop} from './supabase-shop.js';
 import {beginRound} from '../cloud/rounds.js';
@@ -7,7 +8,6 @@ import {openCloudBackup} from './cloud-backup.js';
 import {localLivesText,takeLocalLife} from './local-lives.js';
 import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
 import {openLocalShop} from './local-shop.js';
-import {journeySummary} from '../core/journal.js';
 import {claimLocalDaily} from '../core/local-rewards.js';
 import {loadJournal,journeyOwner,updateLocalWallet} from './journal.js';
 import {openExpedition} from './expedition.js';
@@ -255,20 +255,23 @@ function home() {
   const fb = getCloudState();
   const signed = isCloudSignedIn();
   const todayUtc = new Date().toISOString().slice(0, 10);
-  const claimedToday = loadJournal().wallet.lastGiftDay === todayUtc;
+  const journal=loadJournal(),daily=dailyJourney(journal),summary=journeySummary(journal);
+  const claimedToday = journal.wallet.lastGiftDay === todayUtc;
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
-    el('div',{class:'home-shortcuts'},
+    el('div',{class:'home-shortcuts home-rail-left','aria-label':db.settings.lang==='en'?'Kingdom activities':'أنشطة المملكة'},
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'hud_elements/tree',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Relics':'التحف',art:'ui_icons/crown_s',onOpen:()=>openExpedition('relics'),className:'relics-entry'})),
+    el('div',{class:'home-shortcuts home-rail-right','aria-label':db.settings.lang==='en'?'Events and goals':'الأحداث والأهداف'},
+      featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
       featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Cards':'البطاقات',art:'ui_icons/gift',onOpen:openCollection,className:'cards-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/crown_s',onOpen:openCloudSeason,className:'season-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Relics':'التحف',art:'ui_icons/crown_s',onOpen:()=>openExpedition('relics'),className:'relics-entry'})),
+      featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry',badge:`${daily.tasks.filter(t=>t.done).length}/3`})),
+    btn([el('span',{},db.settings.lang==='en'?`Win streak · ${summary.currentStreak}`:`سلسلة الانتصارات · ${summary.currentStreak}`),el('small',{},db.settings.lang==='en'?`Best ${summary.bestStreak} · Daily ${daily.tasks.filter(t=>t.done).length}/3`:`أفضل سلسلة ${summary.bestStreak} · اليومية ${daily.tasks.filter(t=>t.done).length}/3`)],openDailyJourney,'home-journey-status',{'aria-label':db.settings.lang==='en'?'Journey streak and daily goals':'سلسلة الانتصارات والمهام اليومية'}),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       null),

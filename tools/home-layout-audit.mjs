@@ -16,10 +16,11 @@ try {
     for(const lang of ['ar','en']){
       await page.evaluate(async lang=>{const {db}=await import('/js/ui/store.js');db.settings.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang;(await import('/js/ui/screens.js')).go('home');await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},lang);
       const result=await page.evaluate(()=>{
-        const selectors=['.atlas-entry','.garden-entry','.wheel-entry','.events-entry','.tasks-entry','.companions-entry','.relics-entry','.living-king','.level-banner','.play-row','.navbar'];
-        const rail=document.querySelector('.home-shortcuts').getBoundingClientRect();
+        const selectors=['.atlas-entry','.garden-entry','.wheel-entry','.cards-entry','.season-entry','.events-entry','.tasks-entry','.companions-entry','.relics-entry','.living-king','.home-journey-status','.level-banner','.play-row','.navbar'];
+        const left=document.querySelector('.home-rail-left').getBoundingClientRect(),right=document.querySelector('.home-rail-right').getBoundingClientRect();if(left.right>=innerWidth/2||right.left<=innerWidth/2)throw Error('Rails must occupy opposite physical sides');
+        for(const [side,count] of [['left',4],['right',5]]){const rail=document.querySelector('.home-rail-'+side);if(rail.children.length!==count)throw Error('rail grouping invalid');if(rail.scrollWidth>rail.clientWidth+1)throw Error('horizontal overflow');rail.scrollTop=rail.scrollHeight;const last=rail.lastElementChild.getBoundingClientRect(),r=rail.getBoundingClientRect();if(last.bottom>r.bottom+1||last.top<r.top-1)throw Error('last entry unreachable');rail.scrollTop=0;}
         const rects=selectors.map(s=>{const node=document.querySelector(s),r=node.getBoundingClientRect();
-          if(node.closest('.home-shortcuts'))return {s,r:{left:r.left,right:r.right,top:Math.max(r.top,rail.top),bottom:Math.max(Math.max(r.top,rail.top),Math.min(r.bottom,rail.bottom))}};
+          const rail=node.closest('.home-shortcuts')?.getBoundingClientRect();if(rail)return {s,r:{left:r.left,right:r.right,top:Math.max(r.top,rail.top),bottom:Math.max(Math.max(r.top,rail.top),Math.min(r.bottom,rail.bottom))}};
           return {s,r};}).filter(({r})=>r.bottom>r.top);
         const overlaps=[];
         for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){

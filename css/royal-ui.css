@@ -281,3 +281,14 @@ html[data-power=on] .home .feature-disc::after,html[data-anim=off] .home .featur
 .effects-board{width:100%;border-radius:10px;background:#315f79}.effects-board .tile{background:#376780;box-shadow:inset 0 0 0 1px #b2e2f016;border-radius:3px}
 .effects-board .piece{transition:none}.effects-board .gem{filter:none!important;width:80%;height:80%}
 .effects-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.effects-controls .btn{font-size:12px;min-height:42px;padding:6px;white-space:normal}
+/* Balanced physical rails: events on the right, kingdom activities on the left.
+   Direction-independent placement keeps both Arabic and English equally usable. */
+.home main{padding-inline:76px!important}
+.home main>.home-shortcuts{inset-inline-start:auto;inset-inline-end:auto;top:36px;bottom:114px;width:64px;gap:12px;padding:5px 0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
+.home main>.home-rail-left{left:5px;right:auto}.home main>.home-rail-right{right:5px;left:auto}
+.home-shortcuts::-webkit-scrollbar{display:none}
+.home .feature-count{position:absolute;top:-4px;right:-8px;min-width:27px;padding:2px 4px;border-radius:9px;background:linear-gradient(#fff0b4,#ebc46e);border:1px solid #fff5d4;color:#5b3f1e;font:800 10px/1.25 sans-serif;box-shadow:0 2px 3px #06213b66;font-style:normal;direction:ltr;z-index:2}
+.home .home-journey-status{order:3;flex:0 0 auto;align-self:center;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;width:100%;max-width:220px;min-height:47px;padding:6px 4px;border:1px solid #e9ce8c77;border-radius:14px;background:linear-gradient(#264f6dd9,#133853ed);box-shadow:inset 0 1px 0 #d6f4ff22,0 3px 6px #071e3744;color:#ffe9b3;line-height:1.4;font-size:12px}
+.home .home-journey-status small{font-size:10px;color:#d2e6ed}.home main>.level-banner{order:4}.home main>.play-row{order:5}
+.journey-streak{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid #e4c47b99;border-radius:15px;background:linear-gradient(135deg,#365878,#1b3853)}.journey-streak strong{color:#ffe4a1}.journey-streak small{font-size:12px;color:#ccdfeb;line-height:1.6}
+@media(max-height:650px){.home main{padding-inline:65px!important}.home main>.home-shortcuts{top:24px;bottom:90px;width:56px;gap:8px}.home .home-shortcuts>.feature-entry{width:54px;font-size:9px}.home .home-shortcuts .feature-disc{width:34px;height:34px}.home .home-journey-status{min-height:36px;font-size:10px;padding:3px}.home .home-journey-status small{font-size:9px}.home .castle .living-king{height:18dvh}}

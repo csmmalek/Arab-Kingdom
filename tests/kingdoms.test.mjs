@@ -23,7 +23,7 @@ test('region scenes are distinct original vector environments without active or 
 test('journal records valid outcomes idempotently and keeps bests when replayed',()=>{
  const r={id:'round-1',level:1,won:true,stars:3,movesLeft:10};
  const empty=freshJournal(),s=recordJourney(empty,r);
- assert.deepEqual(journeySummary(s),{attempts:1,wins:1,mastered:1,bestStars:3});
+ assert.deepEqual(journeySummary(s),{attempts:1,wins:1,mastered:1,bestStars:3,currentStreak:1,bestStreak:1});
  assert.deepEqual(recordJourney(s,r),s);assert.deepEqual(empty,freshJournal());
  const replay=recordJourney(s,{...r,id:'round-2',stars:1,movesLeft:2});
  const loss=recordJourney(replay,{...r,id:'round-3',won:false,stars:0,movesLeft:0});

@@ -1,7 +1,7 @@
 import {freshLocalWallet,readLocalWallet,readSeason} from './local-rewards.js';
 // Device-only statistics. Never a cloud reward proof or a wallet.
 const integer=(v,max=1000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
-export const freshJournal=()=>({version:1,wallet:freshLocalWallet(),season:null,levels:{},receipts:[],days:{},loadout:{companion:'scout',relic:''}});
+export const freshJournal=()=>({version:1,wallet:freshLocalWallet(),season:null,levels:{},receipts:[],days:{},streak:{current:0,best:0},loadout:{companion:'scout',relic:''}});
 export function readJournal(raw){
  if(raw?.version!==1||!raw.levels||typeof raw.levels!=='object'||Array.isArray(raw.levels))return freshJournal();
  const days={};
@@ -14,7 +14,9 @@ export function readJournal(raw){
   if(!Number.isInteger(n)||n<1||n>500||String(n)!==key||!v||!integer(v.attempts)||!integer(v.wins)||v.wins>v.attempts||!integer(v.bestStars,3)||!integer(v.bestMoves,1000)||(v.wins===0&&(v.bestStars!==0||v.bestMoves!==0)))continue;
   levels[key]={attempts:v.attempts,wins:v.wins,bestStars:v.bestStars,bestMoves:v.bestMoves};
  }
- return {version:1,wallet:readLocalWallet(raw.wallet),season:raw.season&&typeof raw.season.id==='string'?readSeason(raw.season,Date.parse(raw.season.id+'-01T00:00:00Z')||0):null,levels,days,loadout:{companion:['scout','warden','sage'].includes(raw.loadout?.companion)?raw.loadout.companion:'scout',relic:['path','water','crown'].includes(raw.loadout?.relic)?raw.loadout.relic:''},receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
+ const wins=Object.values(levels).reduce((n,v)=>n+v.wins,0);
+ const streak=integer(raw.streak?.current)&&integer(raw.streak?.best)&&raw.streak.current<=raw.streak.best&&raw.streak.best<=wins?{current:raw.streak.current,best:raw.streak.best}:{current:0,best:0};
+ return {version:1,streak,wallet:readLocalWallet(raw.wallet),season:raw.season&&typeof raw.season.id==='string'?readSeason(raw.season,Date.parse(raw.season.id+'-01T00:00:00Z')||0):null,levels,days,loadout:{companion:['scout','warden','sage'].includes(raw.loadout?.companion)?raw.loadout.companion:'scout',relic:['path','water','crown'].includes(raw.loadout?.relic)?raw.loadout.relic:''},receipts:Array.isArray(raw.receipts)?raw.receipts.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(-256):[]};
 }
 export function recordJourney(raw,result,now=Date.now()){
  const state=readJournal(raw),{id,level,won,stars,movesLeft}=result||{};
@@ -29,13 +31,15 @@ export function recordJourney(raw,result,now=Date.now()){
   if(prev.wins===0)wallet={...wallet,coins:Math.min(100000000,wallet.coins+50+movesLeft*5)};
   season=readSeason(season,now);if(!season.levels.includes(level))season={...season,points:season.points+20+stars*10,levels:[...season.levels,level]};
  }
- return {...state,wallet,season,days,receipts:[...state.receipts,id].slice(-256),levels:{...state.levels,[level]:{attempts:prev.attempts+1,wins:prev.wins+Number(won),bestStars:Math.max(prev.bestStars,won?stars:0),bestMoves:Math.max(prev.bestMoves,won?movesLeft:0)}}};
+ const current=won?Math.min(1000000,state.streak.current+1):0;
+ return {...state,streak:{current,best:Math.max(current,state.streak.best)},wallet,season,days,receipts:[...state.receipts,id].slice(-256),levels:{...state.levels,[level]:{attempts:prev.attempts+1,wins:prev.wins+Number(won),bestStars:Math.max(prev.bestStars,won?stars:0),bestMoves:Math.max(prev.bestMoves,won?movesLeft:0)}}};
 }
 export function journeySummary(raw){
  const state=readJournal(raw),values=Object.values(state.levels);
- return {attempts:values.reduce((n,v)=>n+v.attempts,0),wins:values.reduce((n,v)=>n+v.wins,0),mastered:values.filter(v=>v.bestStars===3).length,bestStars:values.reduce((n,v)=>n+v.bestStars,0)};
+ return {currentStreak:state.streak.current,bestStreak:state.streak.best,attempts:values.reduce((n,v)=>n+v.attempts,0),wins:values.reduce((n,v)=>n+v.wins,0),mastered:values.filter(v=>v.bestStars===3).length,bestStars:values.reduce((n,v)=>n+v.bestStars,0)};
 }
 export const ACHIEVEMENTS=[
+ {id:'streak5',ar:'سلسلة الفرسان',en:'Knight’s streak',descAr:'خمسة انتصارات متتالية',descEn:'Win five rounds in a row',metric:'bestStreak',target:5},
  {id:'first',ar:'خطوة ملكية',en:'Royal first step',descAr:'الفوز بمرحلة واحدة',descEn:'Win one level',metric:'wins',target:1},
  {id:'ten',ar:'عزيمة الفارس',en:'Knight’s resolve',descAr:'تحقيق عشرة انتصارات',descEn:'Earn ten victories',metric:'wins',target:10},
  {id:'master',ar:'إتقان ملكي',en:'Royal mastery',descAr:'ثلاث نجوم في خمس مراحل مختلفة',descEn:'Three stars on five different levels',metric:'mastered',target:5},
