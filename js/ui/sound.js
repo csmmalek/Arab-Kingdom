@@ -4,6 +4,7 @@ import {createMusicPlaylist} from '../core/music-playlist.js';
 import { SOUNDS } from '../config/sounds.js';
 import { AUDIO_MIX } from '../config/audio-mix.js';
 import { db, log, save } from './store.js';
+const volume=(key)=>{const n=Number(db.settings[key]??1);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):1;};
 class SoundManager {
   musicScene='lobby';musicUrl='';gameplayPlaylist=createMusicPlaylist(GAMEPLAY_MUSIC.map(t=>t.url));failedMusic=new Set();
   background=false; cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
@@ -26,7 +27,7 @@ class SoundManager {
       const Context=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Context)return null;
       this.ctx=new Context({latencyHint:'interactive'});
       const compressor=this.ctx.createDynamicsCompressor();compressor.threshold.value=-12;compressor.knee.value=16;compressor.ratio.value=4;compressor.attack.value=.003;compressor.release.value=.16;
-      this.master=this.ctx.createGain();this.master.gain.value=this.masterVolume;this.master.connect(compressor);compressor.connect(this.ctx.destination);
+      this.master=this.ctx.createGain();this.master.gain.value=this.masterVolume*volume('masterVolume')*volume('sfxVolume');this.master.connect(compressor);compressor.connect(this.ctx.destination);
     }catch{this.ctx=null;}
     return this.ctx;
   }
@@ -68,7 +69,8 @@ class SoundManager {
   stopLoop(key){const record=this.loops.get(key);if(!record)return;record.cancelled=true;record.handle?.stop();this.loops.delete(key);}
   stopAll(){this.generation++;for(const key of [...this.loops.keys()])this.stopLoop(key);for(const handle of [...this.active])handle.stop();}
   // Fixed background level: effects no longer lower and raise music.
-  duck(){if(this.music)this.music.volume=.3;}
+  duck(){if(this.music)this.music.volume=.3*volume('masterVolume')*volume('musicVolume');}
+  syncVolumes(){if(this.master)this.master.gain.setTargetAtTime(this.masterVolume*volume('masterVolume')*volume('sfxVolume'),this.ctx.currentTime,.015);this.duck();if(!db.settings.sfx)for(const h of [...this.active])h.stop();}
   setMusicScene(scene,{newRound=false}={}){
     scene=scene==='gameplay'?'gameplay':'lobby';
     if(scene===this.musicScene&&!newRound)return;
@@ -81,6 +83,7 @@ class SoundManager {
     this.musicUrl=this.gameplayPlaylist.next();this.syncMusic();
   }
   syncMusic(){
+    this.syncVolumes();
     if(!document.hidden)this.unlock();
     if(this.background||document.hidden||!db.settings.sfx)this.stopAll();
     if(this.background||document.hidden||!db.settings.music||!SOUNDS.music){this.music?.pause();return;}
@@ -100,7 +103,7 @@ class SoundManager {
     this.duck();this.music.play().catch(()=>{});
   }
   toggleMusic(){db.settings.music=!db.settings.music;save();this.syncMusic();return db.settings.music;}
-  setVolume(value){this.masterVolume=Math.max(0,Math.min(1,Number(value)||0));if(this.master)this.master.gain.setTargetAtTime(this.masterVolume,this.ctx.currentTime,.015);}
+  setVolume(value){db.settings.masterVolume=Math.max(0,Math.min(1,Number(value)||0));this.syncVolumes();}
   vibrate(ms=15){if(db.settings.vibration)navigator.vibrate?.(ms);}
 }
 export const sound=new SoundManager();

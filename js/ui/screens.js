@@ -800,14 +800,22 @@ export function openSettings() {
     return wrap;
   };
 
+  const volumeSlider=(key,label)=>{
+    const slider=el('input',{type:'range',min:0,max:100,step:1,value:Math.round((Number(s[key])||0)*100),'aria-label':label});
+    slider.addEventListener('input',()=>{s[key]=Number(slider.value)/100;sound.syncVolumes();});slider.addEventListener('change',save);return line(label,slider);
+  };
   const adminSlot = el('div', { class: 'row wrap' });
   let m = null;
 
   const sections = () => [
+    btn(s.lang==='en'?'3D treasure studio':'استوديو الكنوز ثلاثي الأبعاد',async()=>{(await import('../../src/chest/OpeningReview.js')).openOpeningReview();},'gold'),
     btn(s.lang==='en'?'Effects and sound preview':'معاينة المؤثرات والأصوات',async()=>{(await import('./effects-preview.js')).openEffectsPreview();},'gold'),
     btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'),
     btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'),
     el('h3', {}, `🔊 ${t('audio')}`),
+    volumeSlider('masterVolume',s.lang==='en'?'Master volume':'مستوى الصوت العام'),
+    volumeSlider('musicVolume',s.lang==='en'?'Music volume':'مستوى الموسيقى'),
+    volumeSlider('sfxVolume',s.lang==='en'?'Effects volume':'مستوى المؤثرات'),
     line(t('music'), toggle('music')),
     line(t('sfx'), toggle('sfx')),
     line(t('vibration'), toggle('vibration')),

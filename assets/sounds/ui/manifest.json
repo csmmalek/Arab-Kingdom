@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "file": "card-collect.ogg",
+      "bytes": 21967,
+      "sha256": "f43576f02058e11ac605be148a072a5a9901b616a45c64752716d58847fe98b9",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/7caa13b187f68327532cca1154a4ef7177f421ba",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardPlace1.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardPlace1.ogg"
+    }
+  ]
+}

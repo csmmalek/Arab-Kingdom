@@ -78,3 +78,7 @@ Baseline APK published. Phase 1 inspection and technical plan complete. Phase 2 
 - Research candidates: Quaternius source pack https://quaternius.com/packs/ultimateplatformer.html (exact pack CC0 verified); recorded chest foley https://freesound.org/people/The_Frisbee_of_Peace/sounds/573654/ (candidate only, not downloaded); foil foley https://freesound.org/people/unfa/sounds/555695/ (candidate only, not downloaded); texture rights https://polyhaven.com/license and https://docs.ambientcg.com/license/ (no textures acquired yet).
 - Blender executable was not present during initial inspection. Original `.blend` production has not begun. Do not represent automated geometry or supplied GLBs as Blender-authored originals.
 - Remaining required source reviews include Fab, Sketchfab per-asset availability, 3dmodelhub, Pixabay/Mixkit/SFXBrew. No assets from these sources have been acquired or approved.
+
+### Presentation implementation follow-up
+
+See `docs/opening-system-delivery.md` for the current integrated renderer, six derived GLBs, eleven new recorded OGG sources, receipt/album integration, volume controls, browser smoke tests and **explicit incomplete items**. Earlier paragraphs describe the initial baseline, not current implementation status. The remaining inventory/key/rarity economy and original-art/performance gates have not been silently waived.

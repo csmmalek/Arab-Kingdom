@@ -1,0 +1,59 @@
+{
+  "files": [
+    {
+      "file": "card-flip.ogg",
+      "bytes": 30824,
+      "sha256": "56d4e864641363e3199b23a3c029cc14c5cdcf77e9b37f6bb6617837861fc448",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/b762d3a46fa41f089f05a5f53a1e5ba35e11e8f2",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardFan1.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardFan1.ogg"
+    },
+    {
+      "file": "wrapper-open.ogg",
+      "bytes": 31496,
+      "sha256": "2d4cf32e5f5ceabdcfde3709aaed4672bd8f57a83a64d156baa39a579a79b7ab",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/0131f85afbb9831b95c29a1dbd4d247ed2c5a818",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardOpenPackage1.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardOpenPackage1.ogg"
+    },
+    {
+      "file": "wrapper-tear.ogg",
+      "bytes": 24916,
+      "sha256": "5bd2caac871c210b787bf25a6ea099dec910c68ee9396010b98eeee405201407",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/78e0afba73d99d1e39c333b4a614e8069f75856f",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardOpenPackage2.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardOpenPackage2.ogg"
+    },
+    {
+      "file": "card-slide.ogg",
+      "bytes": 17704,
+      "sha256": "c562897f8dd486cd622341fa57cf1cf3a5087140b7c0ac2219db90faca913177",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/ce98c09ee3fda6b426211b3761346ccb02d21c10",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardSlide1.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardSlide1.ogg"
+    },
+    {
+      "file": "pack-slide.ogg",
+      "bytes": 15367,
+      "sha256": "2793a30343d539e2f961d8d7b2bcceaea58688b307dc375a43eac13497788abf",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "upstream": "https://kenney.nl/assets/casino-audio",
+      "download": "https://api.github.com/repos/iwenzhou/kenney/git/blobs/728b000665cda5b4c5d6dde0af74692227d7a328",
+      "mirror": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardTakeOutPackage1.ogg",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/cardTakeOutPackage1.ogg"
+    }
+  ]
+}

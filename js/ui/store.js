@@ -51,6 +51,7 @@ function fresh() {
     rescue: { level: 0, count: 0 },
     wheel: { at: 0, spins: 0 },
     settings: {
+      masterVolume:1,musicVolume:1,sfxVolume:1,
       music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
       quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
     },
@@ -106,7 +107,8 @@ export function migrate(d) {
   d.events.meta ??= {};
   d.events.cheer ??= { date: '', used: 0 };
   d.settings = {
-    music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
+    masterVolume:1,musicVolume:1,sfxVolume:1,
+      music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
     quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
     ...(d.settings || {}),
   };

@@ -15,7 +15,7 @@ export function openSupabaseShop(uid){
  async function buy(itemId,status){
   if(busy)return;if(!await current()||busy)return;busy=true;body.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{const receipt=await purchase(uid,itemId);if(await current()){
-    sound.play('reward');await draw();const message=el('p',{class:'note',role:'status'},receipt.duplicate?txt('تم تأكيد الطلب السابق، دون خصم إضافي.','Previous purchase confirmed without another charge.'):txt('أكد السيرفر الشراء وحفظه.','Server confirmed and saved the purchase.'));body.prepend(message);
+    sound.play('reward');await draw();if(itemId.startsWith('chest:')&&await current()){try{await (await import('../../src/chest/ChestManager.js')).openAcknowledgedReward({owner:uid,requestId:receipt.requestId,source:'chest',itemId,receipt});}catch{if(await current())body.prepend(el('p',{class:'note',role:'status'},txt('المكافآت محفوظة؛ تعذر تشغيل مشهد الفتح.','Rewards saved; opening scene unavailable.')));}}const message=el('p',{class:'note',role:'status'},receipt.duplicate?txt('تم تأكيد الطلب السابق، دون خصم إضافي.','Previous purchase confirmed without another charge.'):txt('أكد السيرفر الشراء وحفظه.','Server confirmed and saved the purchase.'));body.prepend(message);
   }}catch(failure){if(!closed){await draw();body.prepend(el('p',{class:'note',role:'alert'},commerceMessage(failure,en)));}}
   finally{busy=false;if(!closed)body.querySelectorAll('button').forEach(b=>b.disabled=false);}
  }

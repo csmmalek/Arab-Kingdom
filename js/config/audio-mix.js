@@ -1,5 +1,7 @@
 // Perceptual mix: loudness differs by event; no pitch-randomized victory or rotor.
 export const AUDIO_MIX = {
+  chestCreak:{gain:.52,gap:100,maxSeconds:1.4},chestShake:{gain:.42,gap:100,maxSeconds:1},chestLatch:{gain:.45,gap:100},chestLock:{gain:.38,gap:100},chestHinge:{gain:.35,gap:100,maxSeconds:1.4},
+  packHandle:{gain:.5,gap:100},packTear:{gain:.58,gap:100},packSlide:{gain:.5,gap:80},cardSlide:{gain:.48,gap:70},cardFlip:{gain:.5,gap:80},cardCollect:{gain:.48,gap:100},
   click:{gain:.34,gap:45}, swap:{gain:.48,gap:65}, invalid:{gain:.4,gap:180},
   match:{gain:.32,gap:110}, crack:{gain:.48,gap:95}, land:{gain:.25,gap:110},
   blast:{gain:.55,gap:140,maxSeconds:.8}, rocket:{gain:.65,gap:100,maxSeconds:1.05}, hammer:{gain:.62,gap:160},
