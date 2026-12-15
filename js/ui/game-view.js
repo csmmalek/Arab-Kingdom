@@ -83,13 +83,13 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
   const boosters = el('div', { class: 'boosters' });
   const guardian=boss?guardianHud(boss):null;
-  const root = el('section', { class: `screen game${boss?' boss-game':''}` }, scenery(false,gardenPractice?kingdomForLevel(n):null),
+  const root = el('section', { class: `screen game${boss?' boss-game':''}` }, el('div',{class:'scenery reference-gameplay-scenery','aria-hidden':'true'},el('img',{src:'assets/gameplay/garden-castle.webp',alt:'',decoding:'async'})),
     el('header', { class: 'game-head' },
       el('div', { class: 'level-tag' }, el('b',{},`${t('level')} ${n}`),el('small',{},onlineSession?(db.settings.lang==='en'?'Cloud round':'جولة سحابية'):boss?(db.settings.lang==='en'?'Guardian':'الحارس'):gardenPractice?(db.settings.lang==='en'?'Kingdom journey':'رحلة المملكة'):(db.settings.lang==='en'?'Adventure':'المغامرة'))),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
-      el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum)),
+      el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum),btn('',pause,'reference-pause pausebtn',{'aria-label':t('paused')})),
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
-    el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
+    el('footer', { class: 'game-foot' }, boosters));
 
   if(game.lightPower===2)root.classList.add('double-light-active');
   if(localRound){

@@ -1,0 +1,1 @@
+Gameplay pieces and wood texture extracted from user-supplied IMG_٢٠٢٦١٢١٥_٠٩٤٨٣٩.jpg. Transparent ordinary pieces keep stable engine/save IDs. Background is an AI-created scenery-only adaptation of that same user reference. No numbers or reference board are baked into the interactive board.
