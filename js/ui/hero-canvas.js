@@ -1,4 +1,5 @@
 // الصاروخ وTNT في سطح رسم واحد: لا عقد DOM/مؤقتات لكل خلية أو شظية.
+import {visibleFxJobs} from '../core/fx-render-budget.js';
 import { frameBudget, isLowPower, prefs } from './prefs.js';
 import { FX_TIME, zapTargets, zapRelease, zapPulse } from './fx-timeline.js';
 const cache = new Map();
@@ -21,16 +22,16 @@ function image(src) {
   return cache.get(src);
 }
 export function warmHeroAssets() {
-  for (const file of ['rocket-h.png','rocket-v.png','light.png','propeller-body.png','propeller-rotor.png']) image(`assets/new-boosters/${file}`);
+  for (const file of ['rocket-h.webp','rocket-v.webp','light.webp','propeller-body.webp','propeller-rotor.webp']) image(`assets/new-boosters/${file}`);
   for (let i = 0; i < 3; i++) image(`assets/relics/fx/explosion_${i}.webp`);
 }
 export function heroCanvas(layer, size = 8) {
   const canvas = document.createElement('canvas'); canvas.className = 'hero-canvas'; canvas.setAttribute('aria-hidden', 'true');
   layer.append(canvas);
   const ctx = canvas.getContext('2d', { alpha: true });
-  const orbArt = image('assets/new-boosters/light.png');
-  const rocketH = image('assets/new-boosters/rocket-h.png');
-  const rocketV = image('assets/new-boosters/rocket-v.png');
+  const orbArt = image('assets/new-boosters/light.webp');
+  const rocketH = image('assets/new-boosters/rocket-h.webp');
+  const rocketV = image('assets/new-boosters/rocket-v.webp');
   const blastArt = [0, 1, 2].map(i => image(`assets/relics/fx/explosion_${i}.webp`));
   let jobs = [], raf = 0, width = 1, height = 1, dead = false, pausedAt = 0, sizeDirty = true, lastDraw = 0;
   const clamp = n => Math.max(0, Math.min(1, n));
@@ -204,7 +205,7 @@ export function heroCanvas(layer, size = 8) {
     lastDraw=now;measure();
     ctx.clearRect(0, 0, width, height);
     jobs = jobs.filter(job => now - job.at < job.duration);
-    for (const job of jobs) { if(job.fx.type==='match')matchBurst(job,now-job.at);else if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
+    for (const job of visibleFxJobs(jobs,isLowPower())) { if(job.fx.type==='match')matchBurst(job,now-job.at);else if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
     if (jobs.length) raf = requestAnimationFrame(tick);
   }
   return {

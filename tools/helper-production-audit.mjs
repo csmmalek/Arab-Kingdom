@@ -25,7 +25,7 @@ try {
       const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);
       return g.getImageData(0,from,c.width,to-from).data.some((v,i)=>i%4===3&&v>0);
     }
-    const cleanLayers=!hasAlpha(rotor,110,rotor.naturalHeight)&&!hasAlpha(body,0,100);
+    const cleanLayers=!hasAlpha(rotor,Math.ceil(rotor.naturalHeight*110/301)+3,rotor.naturalHeight)&&!hasAlpha(body,0,Math.floor(body.naturalHeight*100/301)-3);
 
     fx.effect({type:'blast',cell:27,radius:8});fx.effect({type:'zap',from:27,to:[0,7,56,63]});
     const canvas=layer.querySelector('canvas');

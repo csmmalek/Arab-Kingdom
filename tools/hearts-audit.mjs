@@ -12,11 +12,11 @@ try {
  const count=()=>page.evaluate(async()=>(await import('/js/ui/local-lives.js')).localLives().count);
  async function launch(){await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();await page.waitForSelector('.board .piece');}
  assert.equal(await count(),5);await launch();assert.equal(await count(),5);
- await page.waitForFunction(async()=>!(await import('/js/ui/game-view.js')).current.game.hasPending());await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.win());await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await count(),5);
+ await page.waitForFunction(async()=>{const {current}=await import('/js/ui/game-view.js');return !current.game.hasPending()&&!current.inputState().presenting;});await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.win());await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await count(),5);
  await launch();assert.equal(await count(),5);await page.locator('.pausebtn').click();await page.getByRole('button',{name:'خروج مع حفظ التقدم',exact:true}).click();assert.equal(await count(),5);
  await launch();assert.equal(await count(),5);await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.lose());await page.getByRole('button',{name:'إنهاء',exact:true}).click();assert.equal(await count(),4);
  await launch();assert.equal(await count(),4);await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.lose());await page.getByRole('button',{name:'تابع',exact:true}).count().then(async n=>{if(n)await page.getByRole('button',{name:'تابع',exact:true}).click();else await page.getByRole('button',{name:'متابعة',exact:true}).click();});assert.equal(await count(),4);
- await page.waitForFunction(async()=>!(await import('/js/ui/game-view.js')).current.game.hasPending());await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.win());await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await count(),4);
+ await page.waitForFunction(async()=>{const {current}=await import('/js/ui/game-view.js');return !current.game.hasPending()&&!current.inputState().presenting;});await page.evaluate(async()=>(await import('/js/ui/game-view.js')).current.win());await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await count(),4);
  await page.reload();await page.waitForSelector('.home-profile');assert.equal(await count(),4);assert.deepEqual(errors,[]);
  console.log('PASS starts, victories, pause exits, restored rounds and rescued victories cost zero; confirmed loss costs one and survives reload');
 }finally{await browser.close();}

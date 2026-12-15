@@ -65,3 +65,22 @@ html,body{background:#243c22}
 @media(max-height:650px){.home-topbar>.res{height:30px}}
 input[type=range],input[type=checkbox],progress{accent-color:#a2c64e}
 /* Preserve readable error/success and rarity colors; only the shell is themed. */
+/* Victory: dedicated garden celebration, not the generic settings dialog. */
+.victory-overlay{background:radial-gradient(ellipse at 50% 35%,#41692999,#1c351bdc);backdrop-filter:none}
+.victory-overlay .dialog{width:min(100%,430px);border:3px solid #ffdb80;border-radius:28px;background:linear-gradient(#fff4d5,#f7dda3);box-shadow:0 0 0 5px #986125,0 18px 45px #12260c99;overflow:hidden;color:#624020}
+.victory-overlay .dialog-title{margin:0;padding:17px 20px 8px;background:none;border:0;box-shadow:none;color:#835019;text-shadow:0 2px #fff7dd;font-size:30px;min-width:0}
+.victory-overlay .dialog-body{padding:0 20px 20px;gap:12px}
+.victory-art{height:270px;overflow:visible;justify-content:flex-start;padding-top:5px}
+.victory-medal{width:190px;height:190px;border:0;border-radius:0;background:none;box-shadow:none;font-size:0}
+.victory-medal>img{width:100%;height:100%;object-fit:contain}
+.victory-halo{width:290px;height:290px;top:-10px;background:repeating-conic-gradient(from 0deg,#f4c45300 0deg 12deg,#e8b34455 12deg 24deg)}
+.victory-stars{gap:6px;margin-top:-7px;align-items:center}
+.victory-star{display:block;width:68px;height:68px;font-size:0;filter:drop-shadow(0 3px 0 #b97625)}
+.victory-star:nth-child(2){width:86px;height:86px;margin-top:-15px}
+.victory-star img{width:100%;height:100%;object-fit:contain}
+.victory-star.empty{filter:grayscale(1);opacity:.3}
+.victory-overlay .dialog-body>p{padding:10px 12px;background:#fff8e6;border:1px solid #d7b96e;border-radius:15px;color:#654522;font-size:17px;font-weight:800}
+.victory-overlay .dialog-body>.btn{width:100%;min-height:51px;font-size:20px}
+.victory-overlay .dialog-body>.btn:last-child{background:none!important;border:0!important;box-shadow:none;color:#745128;text-shadow:none;font-size:16px;min-height:36px}
+@media(max-height:650px){.victory-overlay .dialog-title{padding-top:9px;font-size:25px}.victory-art{height:200px}.victory-medal{width:135px;height:135px}.victory-stars .victory-star{width:54px;height:54px}.victory-stars .victory-star:nth-child(2){width:66px;height:66px}.victory-overlay .dialog-body{padding-bottom:12px;gap:7px}.victory-overlay .dialog-body>p{font-size:14px;padding:6px}.victory-overlay .dialog-body>.btn{min-height:44px}}
+.victory-overlay .dialog>.close{top:8px;inset-inline-end:8px;width:32px;height:32px;z-index:3}

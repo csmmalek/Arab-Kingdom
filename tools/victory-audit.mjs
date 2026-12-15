@@ -8,7 +8,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://localhost:8092/');await page.locator('[data-stars="3"]').click();await page.waitForSelector('.victory-overlay');
+ await page.goto('http://localhost:8080/victory-preview.html');await page.locator('[data-stars="3"]').click();await page.waitForSelector('.victory-overlay');
  assert.equal(await page.locator('.victory-star.earned').count(),3);assert.equal(await page.locator('.victory-confetti i').count(),36);
  assert.ok(await page.evaluate(()=>document.getAnimations().length>10));
  const duration=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return (await sound.load('win')).duration;});assert.ok(duration>1);console.log('Downloaded victory fanfare duration:',duration);

@@ -38,7 +38,7 @@ import { buyBooster as buyBoosterServer, startLevelSessionServer, recordLevelRes
 import { newRequestId } from '../cloud/validators.js';
 import { cloudError } from '../cloud/errors.js';
 
-const SPECIAL_ART = { rocketH: 'new-boosters/rocket-h.png', rocketV: 'new-boosters/rocket-v.png', propeller: 'new-boosters/propeller.png', tnt: 'new-boosters/barrel.png', light: 'new-boosters/light.png' };
+const SPECIAL_ART = { rocketH: 'new-boosters/rocket-h.webp', rocketV: 'new-boosters/rocket-v.webp', propeller: 'new-boosters/propeller.webp', tnt: 'new-boosters/barrel.webp', light: 'new-boosters/light.webp' };
 const BLOCK_ART = { ice1: 'match3_gems/ice1', ice2: 'match3_gems/ice2', snow: 'hud_elements/snow' };
 const art = (type,hp,max) => obstacleLook(type,hp,max)||BLOCK_ART[type] || `blockers/${type}`;
 const blockArt = (b) => (b.type === 'tray' ? `blockers/tray${Math.max(1, Math.min(3, b.hp))}` : art(b.type,b.hp,b.max));
@@ -237,7 +237,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     // One downloaded match sound per ordinary clear wave, not per tile.
     if(!heroClear&&frame.fx.some(f=>f.type==='pop')){
       const pops=frame.fx.filter(f=>f.type==='pop');
-      later(()=>sound.play('match',matchAudio.next(frame.moves)),Math.min(...pops.map(f=>plan.hits.get(f.cell)??0))*speed);
+      later(()=>{const cue=matchAudio.next(frame.moves);sound.play(cue.name,cue);},Math.min(...pops.map(f=>plan.hits.get(f.cell)??0))*speed);
     }
     // The engine snapshot already owns the combo outcome; reveal its art one
     // target at a time as the pulse arrives, without changing engine or replay.
