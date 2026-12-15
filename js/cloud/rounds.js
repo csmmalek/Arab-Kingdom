@@ -11,7 +11,7 @@ export async function beginRound(level){
  try{intent=JSON.parse(localStorage.getItem(beginKey(uid)));}catch{throw Error('START_STORAGE_UNREADABLE');}
  if(intent&&(intent.uid!==uid||intent.level!==level))throw Object.assign(Error('START_PENDING'),{pendingLevel:intent.level});
  if(!intent){intent={uid,level,id:crypto.randomUUID()};localStorage.setItem(beginKey(uid),JSON.stringify(intent));}
- const {data,error}=await c.rpc('ak_begin_power_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
+ const {data,error}=await c.rpc('ak_begin_royal_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
  if(error){if(['P0001','22023','42501'].includes(error.code))localStorage.removeItem(beginKey(uid));throw error;}
  if(data?.uid!==uid||data?.level!==level||!Number.isInteger(data.seed)||getCloudState().user?.uid!==uid)throw Error('ACCOUNT_CHANGED');
  localStorage.removeItem(beginKey(uid));refreshProfile().catch(()=>{});return data;

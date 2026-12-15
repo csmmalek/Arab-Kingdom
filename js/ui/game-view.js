@@ -48,7 +48,7 @@ export let current = null; // لاختبار المراحل من لوحة الم
 export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
   sound.setMusicScene('gameplay',{newRound:true});
-  const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n]);
+  const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
@@ -212,7 +212,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       duration = Math.max(duration, specialFX.effect(f));
       if (f.type === 'pop' || f.type === 'crack') {
         if (f.type === 'pop' && fxl.childElementCount < 48 && !matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
-        if(f.type==='crack')sound.play('crack');
+        if(f.type==='crack'&&!BLOCKERS[f.blocker]?.royal)sound.play('crack');
       } else if (f.type === 'create') sound.play('create');
       else if (['row', 'col', 'fly'].includes(f.type)) { /* الصوت مع انطلاق المؤثر نفسه */ }
       else if (['blast', 'zap'].includes(f.type)) { /* الصوت مع لحظة الاصطدام */ }

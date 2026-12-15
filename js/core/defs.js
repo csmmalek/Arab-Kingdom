@@ -1,3 +1,4 @@
+import {ROYAL_OBSTACLES} from './royal-obstacles.js';
 // تعريف القطع والعوائق
 export const COLORS = ['lion', 'hexagon', 'diamond', 'pearl', 'crown'];
 export const SPECIALS = ['rocketH', 'rocketV', 'propeller', 'tnt', 'light'];
@@ -27,3 +28,5 @@ export const BLOCKERS = {
   portal:   { kind: 'solid', hp: 2, dmg: 'blast', from: 231, ar: 'بوابة طاقة مغلقة', en: 'Sealed Portal' },
   seal:     { kind: 'solid', hp: 2, dmg: 'blast', from: 241, ar: 'كرة بلورية مسلسلة', en: 'Chained Orb' },
 };
+
+for(const [type,def] of Object.entries(ROYAL_OBSTACLES)) BLOCKERS[type]={...def,hp:def.stages-1,dmg:def.dmg||'adj',from:501,royal:true};

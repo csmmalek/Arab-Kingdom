@@ -140,8 +140,9 @@ export class Game {
 
   // ---------- الضرر ----------
   /** source: match | adj | blast */
-  damageBlocker(obj, source, ctx, i) {
+  damageBlocker(obj, source, ctx, i, colors) {
     const def = BLOCKERS[obj.type];
+    if(obj.type==='colorbox'&&source!=='blast'&&!colors?.has(def.color))return false;
     if (def.dmg === 'key') return false;
     if (def.dmg === 'blast' && source !== 'blast') return false;
     if (def.dmg === 'match' && source === 'adj') return false;
@@ -416,7 +417,7 @@ export class Game {
     return null;
   }
   resolveMatches(groups, preferred, ctx) {
-    const adj = new Set();
+    const adj = new Set(),adjColors=new Map();
     for (const g of groups) {
       const special = this.specialFor(g);
       let spot = null;
@@ -427,7 +428,7 @@ export class Game {
       for (const i of g.cells) {
         for (const [dr, dc] of DIRS) {
           const y = Math.floor(i / N) + dr, x = (i % N) + dc;
-          if (inB(y, x) && !g.cells.has(key(y, x))) adj.add(key(y, x));
+          if (inB(y, x) && !g.cells.has(key(y, x))) {const at=key(y,x);adj.add(at);if(!adjColors.has(at))adjColors.set(at,new Set());adjColors.get(at).add(this.cells[i].piece?.color);}
         }
         if (i === spot) {
           const p = this.cells[i].piece;
@@ -440,8 +441,8 @@ export class Game {
     }
     for (const i of adj) {
       const cell = this.cells[i];
-      if (cell.block) this.damageBlocker(cell.block, 'adj', ctx, i);
-      else if (cell.over) this.damageBlocker(cell.over, 'adj', ctx, i);
+      if (cell.block) this.damageBlocker(cell.block, 'adj', ctx, i,adjColors.get(i));
+      else if (cell.over) this.damageBlocker(cell.over, 'adj', ctx, i,adjColors.get(i));
     }
   }
 

@@ -1,3 +1,4 @@
+import {ROYAL_OBSTACLES} from '../core/royal-obstacles.js';
 import {animOn} from './prefs.js';
 import { propellerFrames } from './helper-motion.js';
 import { el, img } from './dom.js';
@@ -81,8 +82,20 @@ export function boosterFX(layer, board, size = 8) {
   }
   function crack(f) {
     const family = obstacleFamily(f.blocker) || 'ice';
-    const material = family === 'crate' ? 'wood' : ['stone', 'metal', 'chain'].includes(family) ? family : family === 'candle' ? 'wax' : 'ice';
-    fragments(f.cell, material, f.destroyed ? 9 : 3);
+    const material = ROYAL_OBSTACLES[f.blocker]?.material || (family === 'crate' ? 'wood' : ['stone', 'metal', 'chain'].includes(family) ? family : family === 'candle' ? 'wax' : 'ice');
+    if(ROYAL_OBSTACLES[f.blocker]){
+      const stage=Math.max(0,(f.max||1)-f.hp),pitch=Math.min(1.2,2**(stage*1.5/12));
+      const cue={wood:'hammer',metal:'combo',stone:'hammer',ice:'crack',glass:'crack',honey:'land',slime:'land',leaf:'create',paper:'create',magic:'zapTick'}[material]||'crack';
+      sound.play(f.destroyed&&['ice','glass'].includes(material)?'shatter':cue,{pitch,volume:f.destroyed?1:.75});
+      if(f.destroyed&&material==='magic')sound.play('create');
+      const sprite=board.querySelector(`.blocker[data-at="${f.cell}"] img`);
+      if(sprite&&animOn()&&!reduced()){
+        const hit=sprite.animate([{transform:'scale(1.15,.85)',filter:'brightness(1.6)'},{transform:'scale(1.05)',filter:'brightness(1)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+        animations.add(hit);hit.onfinish=hit.oncancel=()=>animations.delete(hit);
+      }
+      if(f.destroyed)ring(f.cell);
+    }
+    fragments(f.cell, material, f.destroyed ? 16 : 4);
     if (f.destroyed) {
       const look = obstacleLook(f.blocker, 0, f.max, true);
       if (look && particlesLeft > 0) {

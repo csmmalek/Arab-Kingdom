@@ -6,7 +6,7 @@ import { obstacleLook, OBSTACLE_ASSETS } from '../js/ui/obstacle-art.js';
 import { FX_TIME, impactDelay } from '../js/ui/fx-timeline.js';
 
 test('كل حالات العوائق الثلاثين موجودة وبصيغة WebP سليمة', () => {
-  assert.equal(OBSTACLE_ASSETS.length, 30);
+  assert.equal(OBSTACLE_ASSETS.filter(f=>f.includes('/atlas/')).length, 30);
   for (const file of OBSTACLE_ASSETS) {
     const data = readFileSync(new URL('../' + file, import.meta.url));
     assert.equal(data.toString('ascii', 0, 4), 'RIFF', file);

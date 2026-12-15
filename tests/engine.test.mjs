@@ -36,7 +36,7 @@ test('أربعة ألوان في أغلب المراحل وخمسة في الأ�
 test('كل العوائق الستة عشر تظهر ضمن المراحل', () => {
   const seen = new Set();
   for (let n = 1; n <= TOTAL_LEVELS; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
-  assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).sort());
+  assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).filter(t=>!BLOCKERS[t].royal).sort());
 });
 
 test('تصنيف الأشكال إلى قطع خاصة', () => {

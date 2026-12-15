@@ -1,6 +1,7 @@
 import {replayPlayer,readReplay} from '../../../js/core/replay.js';
 export function verifyRound(raw,round){
  const replay=readReplay(raw);if(!replay||replay.level!==round.level||replay.seed!==Number(round.seed)||replay.initial.length)throw Error('INVALID_REPLAY');
+ if((replay.ruleset||1)!==Number(round.ruleset||1))throw Error('UNAUTHORIZED_RULESET');
  if((replay.lightPower||1)!==Number(round.light_power||1))throw Error('UNAUTHORIZED_LIGHT_POWER');
  const tools={hammer:0,arrow:0,cannon:0,shuffle:0};
  for(const a of replay.actions){if(['addMoves','addSpecials'].includes(a.kind))throw Error('UNAUTHORIZED_ACTION');if(['booster','beginBooster'].includes(a.kind))tools[a.args[0]]++;}

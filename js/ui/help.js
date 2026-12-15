@@ -1,3 +1,4 @@
+import {ROYAL_OBSTACLES} from '../core/royal-obstacles.js';
 import { BLOCKERS } from '../core/defs.js';
 import { db, me } from './store.js';
 import { el, img, btn, modal } from './dom.js';
@@ -30,9 +31,13 @@ export function openHelp() {
       if (type === 'powder') rule += tr(' ينفجر حوله عند تحطمه.', ' Blasts nearby cells when destroyed.');
       if (type === 'trap') rule += tr(' يتجدد إن تركته دون ضربات.', ' Regenerates if left unhit.');
       if (type === 'portal') rule += tr(' حاجز طاقة؛ لا ينقل القطع.', ' An energy barrier; does not teleport pieces.');
+      if(type==='colorbox')rule=tr('طابق قطع الأسد الذهبية بجانبه أو اضربه بمساعدة.','Match golden lion pieces beside it or hit it with a power-up.');
+      const unlock=ROYAL_OBSTACLES[type]?.from||def.from;
       const art = obstacleLook(type) || ({ snow: 'hud_elements/snow', node: 'blockers/node', glaze: 'blockers/glaze' }[type] || `blockers/${type}`);
-      return entry(art, def[db.settings.lang === 'en' ? 'en' : 'ar'], rule,
-        tr(`من المرحلة ${def.from} · التحمل ${def.hp}`, `From level ${def.from} · Durability ${def.hp}`) + (def.from > me().level ? tr(' · لاحقًا', ' · Upcoming') : ''));
+      const card=entry(art, def[db.settings.lang === 'en' ? 'en' : 'ar'], rule,
+        tr(`من المرحلة ${unlock} · التحمل ${def.hp}`, `From level ${unlock} · Durability ${def.hp}`) + (unlock > me().level ? tr(' · لاحقًا', ' · Upcoming') : ''));
+      if(def.royal)card.append(el('div',{class:'obstacle-stages'},Array.from({length:def.stages},(_,i)=>img(`blockers/royal/${type}-${i}.webp`,'',`${i+1}`))));
+      return card;
     });
     content.replaceChildren(tabs, el('p', { class: 'guide-tip' }, tr('اضغط المساعدة داخل اللوحة مرتين لتفعيلها، أو بدّلها مع قطعة مجاورة. اجمع مساعدتين للحصول على تأثير مشترك.', 'Tap an on-board power-up twice to activate it, or swap it with a neighboring piece. Combine two for a joint effect.')), ...cards);
   }

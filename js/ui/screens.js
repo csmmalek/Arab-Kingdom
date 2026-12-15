@@ -164,7 +164,7 @@ const helperName = { rocket: 'rocketPiece', propeller: 'propeller', light: 'ligh
 function preGame(n) {
   if (!requireCloudSignIn()) return;
   const p = me();
-  const level = generateLevel(n, db.overrides.levels?.[n]);
+  const level = generateLevel(n, db.overrides.levels?.[n],2);
   const picked = new Set();
   let startBtn = null;
   let starting = false;

@@ -14,9 +14,10 @@ function actionOK(a){
  return false;
 }
 export function readReplay(raw){
+ if(raw?.ruleset!==undefined&&![1,2].includes(raw.ruleset))return null;
  if(raw?.lightPower!==undefined&&![1,2].includes(raw.lightPower))return null;
  if(!raw||raw.version!==REPLAY_VERSION||!Number.isInteger(raw.level)||raw.level<1||raw.level>500||!Number.isInteger(raw.seed)||raw.seed<0||raw.seed>0xffffffff||!Array.isArray(raw.initial)||raw.initial.length>6||!raw.initial.every(s=>specials.has(s))||!Array.isArray(raw.actions)||raw.actions.length>MAX_REPLAY_ACTIONS||!raw.actions.every(actionOK)||!['won','lost'].includes(raw.status)||typeof raw.fingerprint!=='string'||!/^[0-9a-f]{8}$/.test(raw.fingerprint)||!Number.isSafeInteger(raw.createdAt)||raw.createdAt<0)return null;
- return {...(raw.lightPower===2?{lightPower:2}:{}),version:REPLAY_VERSION,level:raw.level,seed:raw.seed,initial:[...raw.initial],actions:raw.actions.map(a=>({kind:a.kind,args:structuredClone(a.args)})),status:raw.status,fingerprint:raw.fingerprint,createdAt:raw.createdAt};
+ return {...(raw.ruleset===2?{ruleset:2}:{}),...(raw.lightPower===2?{lightPower:2}:{}),version:REPLAY_VERSION,level:raw.level,seed:raw.seed,initial:[...raw.initial],actions:raw.actions.map(a=>({kind:a.kind,args:structuredClone(a.args)})),status:raw.status,fingerprint:raw.fingerprint,createdAt:raw.createdAt};
 }
 export function replayFingerprint(game){
  const data=JSON.stringify({... (game.lightPower===2?{lightPower:2}:{}),cells:game.cells,moves:game.moves,turn:game.turn,status:game.status,goals:game.goals,keysLeft:game.keysLeft,rng:game.rng.state()});
@@ -37,13 +38,13 @@ export function recordReplay(game,{level,seed,initial=[]}){
   };
  }
  return {
-  export(){if(disposed||overflow)return null;return readReplay({...(game.lightPower===2?{lightPower:2}:{}),version:REPLAY_VERSION,level,seed:seed>>>0,initial,actions,status:game.status,fingerprint:replayFingerprint(game),createdAt:Date.now()});},
+  export(){if(disposed||overflow)return null;return readReplay({...(game.level.ruleset===2?{ruleset:2}:{}),...(game.lightPower===2?{lightPower:2}:{}),version:REPLAY_VERSION,level,seed:seed>>>0,initial,actions,status:game.status,fingerprint:replayFingerprint(game),createdAt:Date.now()});},
   dispose(){if(disposed)return;disposed=true;for(const kind of Object.keys(originals))game[kind]=originals[kind];}
  };
 }
 export function replayPlayer(raw){
  const replay=readReplay(raw);if(!replay)throw new Error('INVALID_REPLAY');
- const game=new Game(generateLevel(replay.level),replay.seed,replay.lightPower);if(replay.initial.length)game.addSpecials(replay.initial);game.frames=[];
+ const game=new Game(generateLevel(replay.level,undefined,replay.ruleset),replay.seed,replay.lightPower);if(replay.initial.length)game.addSpecials(replay.initial);game.frames=[];
  let position=0;
  return {game,replay,get position(){return position;},get done(){return position===replay.actions.length;},
   next(){if(position>=replay.actions.length)return false;

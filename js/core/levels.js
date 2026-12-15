@@ -1,3 +1,4 @@
+import {royalLayout} from './royal-obstacles.js';
 // مولّد المراحل 1..500 (حتمي: نفس الرقم يعطي نفس المرحلة)
 import { BLOCKERS, COLORS } from './defs.js';
 import { makeRng } from './rng.js';
@@ -29,7 +30,7 @@ const SHAPES = [
   [[0,0],[0,7]],
 ];
 
-export function generateLevel(n, override) {
+export function generateLevel(n, override, ruleset=1) {
   n = Math.max(1, Math.min(TOTAL_LEVELS, Math.floor(n) || 1));
   const rng = makeRng(n * 7919 + 13);
   // 4 ألوان أساسية في أغلب المراحل، والخامس يظهر في المراحل الأصعب فقط
@@ -102,5 +103,6 @@ export function generateLevel(n, override) {
   if (n > 12 && n % 10 === 0) specials.push({ type: 'tnt', r: 1, c: 3 });
   if (n > 30 && n % 25 === 0) specials.push({ type: 'light', r: 1, c: 4 });
 
-  return { id: n, seed: n * 104729, moves: moveBudget(n), colors, voids, blockers, goals, keys, specials, ...(override || {}) };
+  const result = { id: n, seed: n * 104729, moves: moveBudget(n), colors, voids, blockers, goals, keys, specials, ...(override || {}) };
+  return ruleset===2?{...royalLayout(result),...(override||{})}:result;
 }
