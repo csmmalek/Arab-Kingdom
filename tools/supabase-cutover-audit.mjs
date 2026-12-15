@@ -14,9 +14,10 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/firebase|gstatic|identitytoolkit|firestore.googleapis|netlify.*\/api/.test(r.url()))legacy.push(r.url());});
  const user={id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{name:'لاعب التجربة'}};
  const profile={uid,playerId:1000001,name:'لاعب التجربة',avatar:3,bio:'',level:1,stars:0,lives:5,lifeAt:Date.now(),coins:2000,gems:150,renameCards:1,inventory:{hammer:2,arrow:1,cannon:0,shuffle:1},clanId:'',clanRole:'',cosmetic:''};
- const s={uid,dust:0,sets:[],season:'2026-12',points:500,tiers:[],cosmetics:[],equipped:'',cards:{},wallet:{coins:2000,gems:150}};let clan=null,friends=[],messages=[],failProfile=false,settlements=0;
+ const s={uid,dust:0,sets:[],season:'2026-12',points:500,tiers:[],cosmetics:[],equipped:'',cards:{},wallet:{coins:2000,gems:150}};let clan=null,friends=[],messages=[],failProfile=false,settlements=0,adminDenied=false,requestFails=false;
  await page.addInitScript(({user})=>{const b64=x=>btoa(JSON.stringify(x));const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,exp:4102444800})+'.dummy';localStorage.setItem('arab-kingdom-supabase-auth-v1',JSON.stringify({access_token:token,refresh_token:'mock-refresh',expires_at:4102444800,expires_in:3600,token_type:'bearer',user}));},{user});
  await page.route('https://*.supabase.co/**',async route=>{const req=route.request(),url=new URL(req.url());let p={};try{p=req.postDataJSON()||{};}catch{}calls.push({path:url.pathname,data:p});let result={};
+  if(url.pathname.endsWith('/ak_community')&&((adminDenied&&p.p_op==='adminState')||(requestFails&&p.p_op==='requestAdmin'))){await route.fulfill({status:adminDenied&&p.p_op==='adminState'?403:503,contentType:'application/json',body:JSON.stringify({code:p.p_op==='adminState'?'42501':'503',message:p.p_op==='adminState'?'Admin required':'Synthetic request outage'}),headers:{'Access-Control-Allow-Origin':'*'}});return;}
   if(failProfile&&url.pathname.endsWith('/ak_player_profile')){await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Synthetic profile outage'}),headers:{'Access-Control-Allow-Origin':'*'}});return;}
   if(url.pathname.endsWith('/functions/v1/verify-round')){settlements++;profile.level=2;profile.coins=2090;result={uid,sessionId:p.sessionId,duplicate:false};}
   else if(url.pathname==='/auth/v1/user')result=user;
@@ -79,8 +80,18 @@ try{
  await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile().catch(()=>{});});
  assert.equal(await page.evaluate(async()=>(await import('/js/cloud/client.js')).getCloudState().profile.uid),uid);
  await page.context().setOffline(false);await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile();});
+ adminDenied=true;requestFails=true;
+ await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});
+ await page.getByRole('button',{name:'طلب صلاحية المطور لهذا الحساب',exact:true}).waitFor();
+ assert.match(await page.locator('.dialog-body').last().innerText(),/غير معتمد/);
+ await page.getByRole('button',{name:'طلب صلاحية المطور لهذا الحساب',exact:true}).click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('[role=alert]')].some(n=>n.textContent.includes('تعذر إكمال')));
+ requestFails=false;await page.getByRole('button',{name:'طلب صلاحية المطور لهذا الحساب',exact:true}).click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('[role=status]')].some(n=>n.textContent.includes('طلبك مسجّل')));
+ assert.equal(await page.getByRole('button',{name:'طلب صلاحية المطور لهذا الحساب',exact:true}).isDisabled(),true);
+ await page.evaluate(async()=>(await import('/js/ui/dom.js')).closeAll());
  await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('home');const c=await (await import('/js/supabase/client.js')).getSupabase();await c.auth.signOut({scope:'local'});});
  await page.waitForFunction(async()=>!(await import('/js/cloud/client.js')).getCloudState().user);
  assert.equal(await page.evaluate(async()=>(await import('/js/ui/store.js')).me().uid||''),'');
- assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);console.log('PASS Supabase-only runtime, complete profile form, 72-art gate, paid pack confirmation, create-alliance, add-friend, admin GUI, idempotent round-start, settlement-ACK/profile-outage, offline recovery and signout isolation; mocked transport, database security checked separately');
+ assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);console.log('PASS Supabase-only runtime, complete profile form, 72-art gate, paid pack confirmation, create-alliance, add-friend, admin GUI and denied/request-failure/retry/pending states, idempotent round-start, settlement-ACK/profile-outage, offline recovery and signout isolation; mocked transport, database security checked separately');
 }finally{await browser.close();}

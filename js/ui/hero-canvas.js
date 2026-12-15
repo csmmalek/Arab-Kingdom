@@ -1,4 +1,5 @@
 // الصاروخ وTNT في سطح رسم واحد: لا عقد DOM/مؤقتات لكل خلية أو شظية.
+import { frameBudget, isLowPower, prefs } from './prefs.js';
 import { FX_TIME, zapTargets, zapRelease, zapPulse } from './fx-timeline.js';
 const cache = new Map();
 function image(src) {
@@ -31,16 +32,28 @@ export function heroCanvas(layer, size = 8) {
   const rocketH = image('assets/new-boosters/rocket-h.png');
   const rocketV = image('assets/new-boosters/rocket-v.png');
   const blastArt = [0, 1, 2].map(i => image(`assets/relics/fx/explosion_${i}.webp`));
-  let jobs = [], raf = 0, width = 1, height = 1, dead = false, pausedAt = 0;
+  let jobs = [], raf = 0, width = 1, height = 1, dead = false, pausedAt = 0, sizeDirty = true, lastDraw = 0;
   const clamp = n => Math.max(0, Math.min(1, n));
-  function measure() {
-    const rect = layer.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
+  function measure(rect) {
+    if (!rect && !sizeDirty) return;
+    rect ||= layer.getBoundingClientRect();
+    const cap = isLowPower() ? 1 : prefs().quality === 'medium' ? 1.25 : 1.5;
+    const dpr = Math.min(devicePixelRatio || 1, cap);
     width = rect.width || 320; height = rect.height || width;
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);sizeDirty=false;
   }
+  // No layout read for every spark in a cascade. ResizeObserver supplies the
+  // content size without forcing style/layout after each DOM mutation.
+  const invalidateSize=()=>{sizeDirty=true;};
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+    if(!dead&&ctx&&entries[0]?.contentRect.width)measure(entries[0].contentRect);
+  }):null;
+  observer?.observe(layer);
+  addEventListener('resize',invalidateSize,{passive:true});
+  document.addEventListener('prefs:update',invalidateSize);
   const point = cell => [((cell % size) + .5) * width / size, (Math.floor(cell / size) + .5) * height / size];
   // القوام تُرسم مرة واحدة، لا يُنشأ gradient كبير لكل إطار طيران.
   const glowTexture = document.createElement('canvas'); glowTexture.width = glowTexture.height = 96;
@@ -187,6 +200,8 @@ export function heroCanvas(layer, size = 8) {
   }
   function tick(now) {
     raf = 0; if (dead || pausedAt) return;
+    if(lastDraw && now-lastDraw < frameBudget()-1){raf=requestAnimationFrame(tick);return;}
+    lastDraw=now;measure();
     ctx.clearRect(0, 0, width, height);
     jobs = jobs.filter(job => now - job.at < job.duration);
     for (const job of jobs) { if(job.fx.type==='match')matchBurst(job,now-job.at);else if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
@@ -197,12 +212,13 @@ export function heroCanvas(layer, size = 8) {
       if (dead || !ctx) return;
       measure();
       // التجميع الكثير لا يحجب الصاروخ الأساسي ولا يراكم صور الانفجار بلا حدود.
-      if (jobs.length >= 24) jobs.shift();
+      const cap=isLowPower()?8:prefs().quality==='medium'?16:24;
+      if(jobs.length>=cap){const ambient=jobs.findIndex(job=>job.fx.type==='match');if(ambient>=0)jobs.splice(ambient,1);else if(fx.type==='match')return;else jobs.shift();}
       jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'match' ? 340 : fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? (fx.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge) + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
       if (!raf && !pausedAt) raf = requestAnimationFrame(tick);
     },
     pause() { if (!pausedAt) { pausedAt = performance.now(); cancelAnimationFrame(raf); raf = 0; } },
     resume() { if (!pausedAt || dead) return; const delta = performance.now() - pausedAt; jobs.forEach(job => { job.at += delta; }); pausedAt = 0; if (jobs.length && !raf) raf = requestAnimationFrame(tick); },
-    dispose() { dead = true; cancelAnimationFrame(raf); jobs = []; canvas.remove(); },
+    dispose() { dead = true; cancelAnimationFrame(raf);observer?.disconnect();removeEventListener('resize',invalidateSize);document.removeEventListener('prefs:update',invalidateSize);jobs = []; canvas.remove(); },
   };
 }

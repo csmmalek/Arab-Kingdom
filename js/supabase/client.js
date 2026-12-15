@@ -15,6 +15,8 @@ export async function initializeSupabaseProfile(){
  if(error)throw error;return data;
 }
 export function supabaseMessage(error,en=false){
+ if(error?.message==='AUTH_REQUIRED')return en?'Sign in to your cloud account first.':'سجّل الدخول إلى حسابك السحابي أولًا.';
+ if(error?.message==='ACCOUNT_CHANGED')return en?'The account changed. Reopen this screen.':'تغيّر الحساب؛ افتح هذه الشاشة مجددًا.';
  if(error?.status===429)return en?'Too many attempts. Please wait.':'محاولات كثيرة؛ انتظر قليلًا.';
  if(error?.code==='invalid_credentials')return en?'Incorrect email or password.':'البريد أو كلمة المرور غير صحيحة.';
  if(error?.code==='email_not_confirmed')return en?'Confirm your email first.':'أكّد بريدك الإلكتروني أولًا.';

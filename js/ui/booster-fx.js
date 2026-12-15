@@ -1,5 +1,5 @@
 import {ROYAL_OBSTACLES} from '../core/royal-obstacles.js';
-import {animOn} from './prefs.js';
+import {animOn,maxParticles} from './prefs.js';
 import { propellerFrames } from './helper-motion.js';
 import { el, img } from './dom.js';
 import { sound } from './sound.js';
@@ -14,9 +14,9 @@ export function boosterFX(layer, board, size = 8) {
   const hero = heroCanvas(layer, size);
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const point = (i) => [((i % size) + .5) * 100 / size, (Math.floor(i / size) + .5) * 100 / size];
-  let particlesLeft = 60, lastShake = -Infinity, disposed = false;
+  let particlesLeft = maxParticles()*8, lastShake = -Infinity, disposed = false;
   const timers = new Set(), animations = new Set(), rotorStops = new Set();
-  function beginFrame() { particlesLeft = 60; }
+  function beginFrame() { particlesLeft = maxParticles()*8; }
   function animate(node, frames, ms = 500, options = {}) {
     // لا نحذف صاروخًا أو مروحة قيد الطيران لإفساح مكان لشرارات جديدة.
     const hero = node.matches('.boost-rocket,.boost-propeller,.boost-orb,.boost-tnt-prime');
