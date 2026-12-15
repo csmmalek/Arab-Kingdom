@@ -24,7 +24,7 @@ try{
   else if(url.pathname.endsWith('/ak_collection')){
    if(!p.p_op||p.p_op==='state')result=s;
    else {if(p.p_op==='pack'){s.cards['1']=(s.cards['1']||0)+1;s.wallet.gems-=20;}result={uid,requestId:p.p_request_id,operation:p.p_op,duplicate:false,cards:p.p_op==='pack'?[1]:undefined};}
-  }else if(url.pathname.endsWith('/ak_begin_royal_round')){profile.lives=4;result={uid,id:'dddddddd-dddd-4ddd-dddd-dddddddddddd',level:1,seed:123,lightPower:1,inventory:profile.inventory};}
+  }else if(url.pathname.endsWith('/ak_begin_royal_round')){result={uid,id:'dddddddd-dddd-4ddd-dddd-dddddddddddd',level:1,seed:123,lightPower:1,inventory:profile.inventory};}
   else if(url.pathname.endsWith('/ak_community')){const d=p.p_data||{};
    switch(p.p_op){
     case 'state':result={uid,isAdmin:true,clanId:clan?.id||null,config:{whatsappPhone:'',chatEnabled:true,clansEnabled:true}};break;

@@ -6,7 +6,7 @@ import {beginRound} from '../cloud/rounds.js';
 import {communityBody} from './community.js';
 import {openCollection,openCloudSeason} from './collection.js';
 import {openCloudBackup} from './cloud-backup.js';
-import {localLivesText,takeLocalLife} from './local-lives.js';
+import {localLivesText,localLives} from './local-lives.js';
 import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
 import {openLocalShop} from './local-shop.js';
 import {claimLocalDaily} from '../core/local-rewards.js';
@@ -241,13 +241,13 @@ async function playGardenLocal(level,{offline=false}={}){
  if(!offline&&isCloudSignedIn()&&navigator.onLine!==false&&n<=me().level&&!db.overrides.levels?.[n]){
   launchingJourney=true;try{onlineSession=await beginRound(n);}catch(error){modal(db.settings.lang==='en'?'Cloud round unavailable':'تعذرت الجولة السحابية',[el('p',{},db.settings.lang==='en'?'No cloud reward is promised without a verified round. Retry the same level or play a local round.':'لن تُمنح مكافأة سحابية دون توثيق. أعد محاولة نفس المرحلة أو العب محليًا.'),btn(db.settings.lang==='en'?'Retry pending round':'إعادة محاولة الجولة المعلقة',()=>{closeAll();playGardenLocal(error.pendingLevel||n);},'gold'),btn(db.settings.lang==='en'?'Play locally':'لعب محلي',()=>{closeAll();playGardenLocal(n,{offline:true});},'blue')]);return;}finally{launchingJourney=false;}
  }
- if(!onlineSession&&!loadLocalRound(journeyOwner(),n)&&!takeLocalLife()){toast(db.settings.lang==='en'?'No hearts. A heart regenerates every 25 minutes.':'نفدت القلوب؛ يتجدد قلب كل 25 دقيقة.');return;}
+ if(!onlineSession&&!loadLocalRound(journeyOwner(),n)&&localLives().count<=0){toast(db.settings.lang==='en'?'No hearts. A heart regenerates every 25 minutes.':'نفدت القلوب؛ يتجدد قلب كل 25 دقيقة.');return;}
  closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onlineSession,onExit:target=>target?playGardenLocal(target,{offline}):go('home')}));
 }
 
 function playGuardian(id){
  const boss=bossForId(id);if(!boss)return;
- if(!takeLocalLife()){toast(db.settings.lang==='en'?'No hearts':'نفدت القلوب');return;}
+ if(localLives().count<=0){toast(db.settings.lang==='en'?'No hearts':'نفدت القلوب');return;}
  closeAll();stage().replaceChildren(startLevel(boss.level,{test:true,gardenPractice:true,bossId:id,onExit:target=>target?playGuardian(id):go('home')}));
 }
 

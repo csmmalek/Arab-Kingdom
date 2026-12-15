@@ -1,3 +1,4 @@
+import {recordLocalLoss} from './local-lives.js';
 import {matchCue,PIECE_TINT} from './match-cue.js';
 import {deferredSave} from './deferred-save.js';
 import {submitRound} from '../cloud/rounds.js';
@@ -499,7 +500,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   board.addEventListener('pointercancel',()=>{down=null;});
-  function exit(next) { clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
+  let localLossSettled=false;
+  function exit(next) { if(!onlineSession&&(!test||gardenPractice)&&game.status==='lost'&&!localLossSettled){localLossSettled=recordLocalLoss(journalId);if(!localLossSettled)toast(db.settings.lang==='en'?'Could not save heart loss':'تعذر حفظ خسارة القلب');}clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
     if(presenting)return;paused=true;clearTimeout(pumpTimer);

@@ -14,7 +14,7 @@ for folder in ['assets','css']:
   if str(p).startswith('assets/cards/') and p.suffix=='.webp':continue
   if str(p).startswith('assets/audio/designed/'):continue
   files.add(p)
-for p in ['README.md','index.html','opening-studio.html','manifest.webmanifest','icy_castle_snowstorm.mp4','Winter_season.mp3','package.json','docs/opening-system-delivery.md','docs/chest-card-integration-plan.md','docs/opening-browser-smoke-results.json','tools/build-opening-models.mjs','tools/inspect-glb.mjs','tools/module-graph.mjs','tools/package-openings.mjs','tools/opening-matrix-audit.mjs','tools/opening-scene-audit.mjs','tests/opening-assets.test.mjs','tests/opening-foundation.test.mjs','js/vendor/three/LICENSE','js/vendor/three/README.md']:files.add(Path(p))
+for p in ['README.md','index.html','opening-studio.html','manifest.webmanifest','icy_castle_snowstorm.mp4','Winter_season.mp3','package.json','docs/opening-system-delivery.md','docs/hearts-loss-only.md','supabase/migrations/016_hearts_on_loss_only.sql','docs/chest-card-integration-plan.md','docs/opening-browser-smoke-results.json','tools/build-opening-models.mjs','tools/inspect-glb.mjs','tools/module-graph.mjs','tools/package-openings.mjs','tools/opening-matrix-audit.mjs','tools/opening-scene-audit.mjs','tests/opening-assets.test.mjs','tests/opening-foundation.test.mjs','js/vendor/three/LICENSE','js/vendor/three/README.md']:files.add(Path(p))
 for p in Path('js/vendor').glob('*'):
  if p.is_file() and p.suffix in ['.md','.txt']:files.add(p)
 out=Path('deliverables/Arab-Kingdom-opening-system.zip')
