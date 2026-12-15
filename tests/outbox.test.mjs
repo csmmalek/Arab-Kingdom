@@ -28,3 +28,11 @@ test('result queue requires a server session ID and keeps original proof fields'
 test('single flight flush prevents duplicate sends during reconnect events',async()=>{
  const f=fixture();f.box.enqueue('daily',{chestType:'daily_gift'},'r','2026-12-10');f.online(true);let release;const gate=new Promise(r=>release=r);f.deps.send=async item=>{f.calls.push(item);await gate;return {ok:true};};const box=createOutbox(f.deps);const a=box.flush(),b=box.flush();release();await Promise.all([a,b]);assert.equal(f.calls.length,1);
 });
+test('a request enqueued during another flush is sent without waiting for a background timer',async()=>{
+ const f=fixture();f.online(true);let release;const gate=new Promise(r=>release=r),calls=[];let first=true;
+ const box=createOutbox({...f.deps,send:async item=>{calls.push(item.id);if(first){first=false;await gate;}return {ok:true};}});
+ box.enqueue('daily',{chestType:'daily_gift'},'first','2026-12-10');const flushing=box.flush();
+ const pending=box.submit('result',{sessionId:'s',level:1,won:false,stars:0,movesLeft:0},'second');release();await flushing;await pending;
+ assert.deepEqual(calls,['first','second']);assert.equal(box.read('alice')[1].status,'confirmed');
+});
+test('same request ID cannot silently acknowledge a different payload',()=>{const f=fixture();const payload={sessionId:'s',level:1,won:false,stars:0,movesLeft:0};f.box.enqueue('result',payload,'same');assert.throws(()=>f.box.enqueue('result',{...payload,level:2},'same'),e=>e.code==='outbox/request-conflict');});

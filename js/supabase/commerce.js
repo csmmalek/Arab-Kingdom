@@ -1,3 +1,4 @@
+import {boundedRequest} from './request.js';
 import {getSupabase} from './client.js';
 import {purchaseIntent,readPurchaseIntent,acknowledgedPurchase} from '../core/purchase-intent.js';
 const key=uid=>`arab-kingdom-purchase-pending-v1:${uid}`;
@@ -9,7 +10,7 @@ function pendingPurchase(uid){
  try{return readPurchaseIntent(JSON.parse(storage().getItem(key(uid))),uid);}catch{throw error('LOCAL_INTENT_UNREADABLE');}
 }
 async function shopState(uid){
- const c=await getClient(),{data,error:failure}=await c.rpc('ak_shop_state');if(failure)throw failure;
+ const c=await getClient(),{data,error:failure}=await boundedRequest(c.rpc('ak_shop_state'));if(failure)throw failure;
  if(data?.uid!==uid)throw error('ACCOUNT_CHANGED');return data;
 }
 async function shopCatalog(){
@@ -19,7 +20,7 @@ async function shopCatalog(){
 async function purchase(uid,itemId){
  if(inFlight.has(uid))throw error('PURCHASE_BUSY');inFlight.add(uid);
  try{
-  const c=await getClient(),{data:identity,error:authError}=await c.auth.getUser();
+  const c=await getClient(),{data:identity,error:authError}=await boundedRequest(c.auth.getUser());
   if(authError)throw authError;if(identity.user?.id!==uid)throw error('ACCOUNT_CHANGED');
   let intent=pendingPurchase(uid);
   if(intent&&intent.itemId!==itemId)throw error('PURCHASE_PENDING');
@@ -27,7 +28,7 @@ async function purchase(uid,itemId){
    intent=purchaseIntent(uid,itemId,makeId());
    try{storage().setItem(key(uid),JSON.stringify(intent));}catch{throw error('LOCAL_SAVE_FAILED');}
   }
-  const {data,error:failure}=await c.rpc('ak_purchase',{p_request_id:intent.requestId,p_item_id:intent.itemId});
+  const {data,error:failure}=await boundedRequest(c.rpc('ak_purchase',{p_request_id:intent.requestId,p_item_id:intent.itemId}));
   if(failure){
    // These SQL errors roll back the entire transaction. Transport failures remain pending.
    if(['22023','P0001','42501'].includes(failure.code)){
@@ -36,6 +37,7 @@ async function purchase(uid,itemId){
    throw failure;
   }
   if(!acknowledgedPurchase(intent,data))throw error('ACK_UNCERTAIN');
+  const current=await boundedRequest(c.auth.getUser());if(current.error)throw current.error;if(current.data.user?.id!==uid)throw error('ACCOUNT_CHANGED');
   try{storage().removeItem(key(uid));}catch{/* A future retry receives duplicate=true. */}
   return data;
  }finally{inFlight.delete(uid);}

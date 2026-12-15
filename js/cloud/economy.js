@@ -2,7 +2,7 @@ import {purchase} from '../supabase/commerce.js';
 import {getCloudState,community,refreshProfile} from './client.js';
 import {COIN_PACKS} from '../core/commerce.js';
 import {beginRound} from './rounds.js';
-const buy=async id=>{const uid=getCloudState().user?.uid;const r=await purchase(uid,id);await refreshProfile();return r;};
+const buy=async id=>{const uid=getCloudState().user?.uid;const r=await purchase(uid,id);await refreshProfile().catch(()=>{});return r;};
 export const buyCoinPack=index=>buy('coin:'+COIN_PACKS[index]?.id);
 export const buyBooster=({boosterKey})=>buy('tool:'+boosterKey);
 export const buyFrame=()=>Promise.reject(Error('Use card album cosmetics'));

@@ -20,7 +20,7 @@ export function createOutbox({storage,currentOwner,online,send,now=Date.now,onCh
  function enqueue(kind,payload,id,day=''){
   const owner=currentOwner();if(!owner)throw fail('outbox/auth-required');
   const items=read(owner),existing=items.find(i=>i.id===id||(kind==='daily'&&i.kind==='daily'&&i.day===day));
-  if(existing)return existing;
+  if(existing){if(existing.kind!==kind||JSON.stringify(existing.payload)!==JSON.stringify(payload))throw fail('outbox/request-conflict');return existing;}
   const item={id,kind,payload:structuredClone(payload),owner,day,createdAt:now(),status:'pending',attempts:0,lastError:''};if(!validOperation(item))throw fail('outbox/invalid-operation');
   const retained=items.filter(i=>i.status==='pending').concat(items.filter(i=>i.status!=='pending').slice(-30));
   if(retained.length>=100)throw fail('outbox/full');write(owner,[...retained,item]);return item;
@@ -51,7 +51,11 @@ export function createOutbox({storage,currentOwner,online,send,now=Date.now,onCh
  }
  async function submit(kind,payload,id,day){
   const item=enqueue(kind,payload,id,day);if(item.status==='confirmed')throw fail('outbox/already-confirmed');if(item.status==='rejected')throw fail('outbox/rejected');
-  const results=await flush();if(currentOwner()!==item.owner)throw fail('outbox/account-changed');
+  let results=await flush();if(currentOwner()!==item.owner)throw fail('outbox/account-changed');
+  // A submission may join a flush whose snapshot predates its enqueue (or was
+  // flushing another account). Send the untouched new item, not a 60s delay.
+  const after=read(item.owner).find(i=>i.id===item.id);
+  if(!results.has(item.id)&&after?.status==='pending'&&!after.attempts){results=await flush();if(currentOwner()!==item.owner)throw fail('outbox/account-changed');}
   if(results.has(item.id))return results.get(item.id);
   const saved=read(item.owner).find(i=>i.id===item.id);throw fail(saved?.status==='rejected'?'outbox/rejected':'outbox/pending');
  }

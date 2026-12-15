@@ -274,7 +274,7 @@ function home() {
       null),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => {
-        if(signed){const status=el('p',{class:'note',role:'status'});modal(t('gift'),[el('p',{},db.settings.lang==='en'?'Daily cloud chest · 100 coins, once per UTC day.':'صندوق سحابي يومي · 100 عملة مرة واحدة لكل يوم UTC.'),btn(t('claim'),async e=>{e.currentTarget.disabled=true;try{const r=await community('daily');await refreshProfile();status.textContent=r.duplicate?t('claimed'):'+100 🪙';}catch(error){status.textContent=cloudError(error,db.settings.lang);e.currentTarget.disabled=false;}},'gold'),status]);return;}
+        if(signed){const status=el('p',{class:'note',role:'status'});modal(t('gift'),[el('p',{},db.settings.lang==='en'?'Daily cloud chest · 100 coins, once per UTC day.':'صندوق سحابي يومي · 100 عملة مرة واحدة لكل يوم UTC.'),btn(t('claim'),async e=>{e.currentTarget.disabled=true;try{const r=await community('daily');await refreshProfile().catch(()=>{});status.textContent=r.duplicate?t('claimed'):'+100 🪙';}catch(error){status.textContent=cloudError(error,db.settings.lang);e.currentTarget.disabled=false;}},'gold'),status]);return;}
         const owner=journeyOwner();
         const claimBtn=btn(`${t('claim')} 🪙 100`,()=>{
           if(!updateLocalWallet(owner,w=>claimLocalDaily(w)))return toast(db.settings.lang==='en'?'Already claimed or save failed':'تم الجمع سابقًا أو تعذر الحفظ');

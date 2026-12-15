@@ -54,3 +54,8 @@ test('deployed migration catalog is generated from existing pack/chest/pricing d
  assert.equal(commerceMessage({code:'P0001',message:'Insufficient funds'},true),'Not enough currency.');
  assert.doesNotMatch(commerceMessage({message:'SECRET_DATABASE_PASSWORD'},true),/SECRET_DATABASE_PASSWORD/);
 });
+test('purchase acknowledged after account switch is not applied to the new account; original intent is retained',async()=>{
+ const f=fixture();let who=uid;
+ const service=createCommerceService({...f.deps,getClient:async()=>({auth:{getUser:async()=>({data:{user:{id:who}}})},rpc:async(_name,args)=>{who=other;return {data:{requestId:args.p_request_id,itemId:args.p_item_id,duplicate:false}};}})});
+ await assert.rejects(service.purchase(uid,'coin:c500'),e=>e.code==='ACCOUNT_CHANGED');assert.equal(service.pendingPurchase(uid).requestId,id);
+});

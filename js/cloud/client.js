@@ -1,25 +1,36 @@
 // Compatibility names are kept for UI modules; the only transport is Supabase.
 import {getSupabase,initializeSupabaseProfile} from '../supabase/client.js';
-const state={ready:false,configured:true,user:null,profile:null,isAdmin:false,connectionError:null};
-let started,epoch=0;
-const emit=(type,extra={})=>document.dispatchEvent(new CustomEvent(`supabase:${type}`,{detail:{...state,...extra}}));
-export const getCloudState=()=>({...state});
-export async function community(op,data={}){const c=await getSupabase(),r=await c.rpc('ak_community',{p_op:op,p_data:data});if(r.error)throw r.error;return r.data;}
-export async function refreshProfile(){
- const ticket=++epoch,c=await getSupabase(),{data,error}=await c.auth.getSession();if(error)throw error;
- const uid=data.session?.user?.id,previous=state.user?.uid;
- state.user=uid?{...data.session.user,uid,emailVerified:!!data.session.user.email_confirmed_at,isAnonymous:!!data.session.user.is_anonymous}:null;
- if(previous!==uid){state.profile=null;state.isAdmin=false;emit('auth',{switchedAccount:!!previous&&!!uid});}
- if(!uid){state.profile=null;state.isAdmin=false;emit('profile');return null;}
- await initializeSupabaseProfile();
- const [profile,extra]=await Promise.all([c.rpc('ak_player_profile'),community('state')]);if(profile.error)throw profile.error;
- if(ticket!==epoch)return null;
- state.profile={...profile.data,boosters:profile.data.inventory,lifeAt:profile.data.lives<5?Number(profile.data.lifeAt)+25*60000:0,clanId:extra.clanId||'',clanRole:profile.data.clanRole||'',bio:profile.data.bio||''};state.isAdmin=extra.isAdmin;state.connectionError=null;emit('profile');emit('auth');return state.profile;
-}
+import {createOwnedRpc} from './owned-rpc.js';
+import {createSessionState} from './session-state.js';
+let started,subscribed=false,mounted=false,retryTimer;
+const deadline=(promise,ms=10000)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('CLOUD_TIMEOUT')),ms);})]).finally(()=>clearTimeout(timer));};
+const emit=(type,detail)=>document.dispatchEvent(new CustomEvent(`supabase:${type}`,{detail}));
+export const community=createOwnedRpc({getClient:getSupabase,getOwner:()=>session.getState().user?.uid});
+const session=createSessionState({emit,
+ readSession:async()=>{const c=await getSupabase(),{data,error}=await deadline(c.auth.getSession());if(error)throw error;return data.session;},
+ loadProfile:uid=>deadline((async()=>{
+  const c=await getSupabase();if(session.getState().profile?.uid!==uid)await initializeSupabaseProfile();
+  const [profile,extra]=await Promise.all([c.rpc('ak_player_profile').abortSignal(AbortSignal.timeout(10000)),community('state')]);if(profile.error)throw profile.error;
+  if(profile.data?.uid!==uid)throw Error('ACCOUNT_CHANGED');
+  return {profile:{...profile.data,boosters:profile.data.inventory,lifeAt:profile.data.lives<5?Number(profile.data.lifeAt)+25*60000:0,clanId:extra.clanId||'',clanRole:profile.data.clanRole||'',bio:profile.data.bio||''},isAdmin:extra.isAdmin};
+ })(),12000)
+});
+export const getCloudState=session.getState;
+export const refreshProfile=()=>session.refresh();
 export function initCloud(){
  if(started)return started;
- started=(async()=>{const c=await getSupabase();c.auth.onAuthStateChange(()=>{setTimeout(()=>refreshProfile().catch(e=>{state.connectionError=e.message;}),0);});try{await refreshProfile();}finally{state.ready=true;emit('ready');}return {...state};})();
- return started.catch(e=>{started=null;throw e;});
+ started=(async()=>{
+  const c=await getSupabase();
+  if(!subscribed){subscribed=true;c.auth.onAuthStateChange((_event,value)=>{
+   session.acceptSession(value);setTimeout(()=>refreshProfile().catch(()=>{}),0);
+  });}
+  if(!mounted){mounted=true;
+   const retry=()=>{clearTimeout(retryTimer);if(document.hidden||navigator.onLine===false)return;refreshProfile().catch(()=>{});};
+   window.addEventListener('online',retry);document.addEventListener('visibilitychange',()=>{if(!document.hidden)retry();});
+   document.addEventListener('supabase:connection',()=>{clearTimeout(retryTimer);const s=getCloudState();if(s.connectionError&&s.user&&!document.hidden&&navigator.onLine!==false)retryTimer=setTimeout(retry,30000);});
+  }
+  await refreshProfile().catch(()=>{});return getCloudState();
+ })().catch(error=>{started=null;throw error;});return started;
 }
 export async function callFunction(name,payload={}){
  if(name==='initPlayerProfile')return {profile:await refreshProfile()};

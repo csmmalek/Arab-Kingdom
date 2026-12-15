@@ -3,6 +3,8 @@ import { chromium as playwright } from '../.arena/browser/node_modules/playwrigh
 import chromium from '../.arena/browser/node_modules/@sparticuz/chromium/build/index.js';
 import { inflate } from '../.arena/browser/node_modules/@sparticuz/chromium/build/lambdafs.js';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {CARD_FILES} from '../js/resources/card-manifest.js';
 const libs = await inflate(new URL('../.arena/browser/node_modules/@sparticuz/chromium/bin/al2023.tar.br', import.meta.url).pathname);
 const browser = await playwright.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true,
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
@@ -12,10 +14,12 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/firebase|gstatic|identitytoolkit|firestore.googleapis|netlify.*\/api/.test(r.url()))legacy.push(r.url());});
  const user={id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{provider:'email',providers:['email']},user_metadata:{name:'لاعب التجربة'}};
  const profile={uid,playerId:1000001,name:'لاعب التجربة',avatar:3,bio:'',level:1,stars:0,lives:5,lifeAt:Date.now(),coins:2000,gems:150,renameCards:1,inventory:{hammer:2,arrow:1,cannon:0,shuffle:1},clanId:'',clanRole:'',cosmetic:''};
- const s={uid,dust:0,sets:[],season:'2026-12',points:500,tiers:[],cosmetics:[],equipped:'',cards:{},wallet:{coins:2000,gems:150}};let clan=null,friends=[],messages=[];
+ const s={uid,dust:0,sets:[],season:'2026-12',points:500,tiers:[],cosmetics:[],equipped:'',cards:{},wallet:{coins:2000,gems:150}};let clan=null,friends=[],messages=[],failProfile=false,settlements=0;
  await page.addInitScript(({user})=>{const b64=x=>btoa(JSON.stringify(x));const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:user.id,exp:4102444800})+'.dummy';localStorage.setItem('arab-kingdom-supabase-auth-v1',JSON.stringify({access_token:token,refresh_token:'mock-refresh',expires_at:4102444800,expires_in:3600,token_type:'bearer',user}));},{user});
  await page.route('https://*.supabase.co/**',async route=>{const req=route.request(),url=new URL(req.url());let p={};try{p=req.postDataJSON()||{};}catch{}calls.push({path:url.pathname,data:p});let result={};
-  if(url.pathname==='/auth/v1/user')result=user;
+  if(failProfile&&url.pathname.endsWith('/ak_player_profile')){await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Synthetic profile outage'}),headers:{'Access-Control-Allow-Origin':'*'}});return;}
+  if(url.pathname.endsWith('/functions/v1/verify-round')){settlements++;profile.level=2;profile.coins=2090;result={uid,sessionId:p.sessionId,duplicate:false};}
+  else if(url.pathname==='/auth/v1/user')result=user;
   else if(url.pathname.endsWith('/ak_init_player')||url.pathname.endsWith('/ak_player_profile'))result={...profile};
   else if(url.pathname.endsWith('/ak_collection')){
    if(!p.p_op||p.p_op==='state')result=s;
@@ -43,7 +47,11 @@ try{
   else if(url.pathname.endsWith('/ak_shop_state'))result={uid,wallet:{coins:2000,gems:150,lives:5},inventory:profile.inventory};
   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result),headers:{'Access-Control-Allow-Origin':'*'}});
  });
+ await page.route('https://raw.githubusercontent.com/csmmalek/Arab-Kingdom/**',async route=>{const match=CARD_FILES.find(f=>route.request().url().endsWith('/'+f.path));assert.ok(match);await route.fulfill({status:200,contentType:'image/webp',body:fs.readFileSync(match.path),headers:{'Access-Control-Allow-Origin':'*'}});});
  await page.goto('http://localhost:8080/index.html');await page.waitForFunction(()=>document.querySelector('.home-profile strong')?.textContent==='لاعب التجربة');
+ await page.evaluate(async()=>{(await import('/js/ui/resources.js')).openResources();});
+ await page.getByRole('button',{name:'تنزيل / استكمال',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.dialog progress')?.value===72);
+ await page.locator('.overlay .close').click();
  await page.locator('.home-profile').click();await page.getByRole('button',{name:'حفظ الصورة والنبذة',exact:true}).waitFor();await page.getByLabel('نبذة عني').fill('اختبار الملف');await page.getByRole('button',{name:'حفظ الصورة والنبذة',exact:true}).click();await page.waitForFunction(()=>document.querySelector('textarea')?.value==='اختبار الملف');
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/collection.js')).openCollection();});await page.getByRole('button',{name:'الحزم',exact:true}).waitFor();await page.getByRole('button',{name:'الحزم',exact:true}).click();await page.getByRole('button',{name:'1 🎴 · 20 💎',exact:true}).click();await page.getByRole('button',{name:'تأكيد',exact:true}).last().click();await page.locator('.pack-reveal').waitFor();assert.equal(s.wallet.gems,130);
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('clans');});await page.getByRole('button',{name:'إنشاء تحالف',exact:true}).waitFor();await page.getByRole('button',{name:'إنشاء تحالف',exact:true}).click();await page.getByLabel('اسم التحالف').fill('تحالف التجربة');await page.getByRole('button',{name:'حفظ',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('تحالف التجربة'));
@@ -51,5 +59,24 @@ try{
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).waitFor();
  for(const [width,height] of [[390,844],[320,568]]){await page.setViewportSize({width,height});const fit=await page.locator('.dialog-body').last().evaluate(n=>{const r=n.getBoundingClientRect();n.scrollTop=10000;return r.bottom<=innerHeight&&r.top>=0&&n.scrollWidth<=n.clientWidth&&!n.textContent.includes('null');});assert.ok(fit,'admin mobile scroll bounds');}
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/screens.js')).play(1);});await page.waitForSelector('.screen.game');assert.match(await page.locator('.level-tag').innerText(),/سحابية/);assert.equal(calls.filter(c=>c.path.endsWith('/ak_begin_round')).length,1);
- assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);console.log('PASS Supabase-only runtime, complete profile form, 72-art gate, paid pack confirmation, create-alliance, add-friend, admin GUI, idempotent round-start UI; mocked transport, database security checked separately');
+ // Transport contract only: an acknowledged settlement remains successful even
+ // when its follow-up profile fetch fails. This is not a live verifier test.
+ failProfile=true;
+ const receipt=await page.evaluate(async({uid})=>{
+  const {Game}=await import('/js/core/engine.js'),{generateLevel}=await import('/js/core/levels.js'),{recordReplay}=await import('/js/core/replay.js');
+  const g=new Game(generateLevel(1),123),r=recordReplay(g,{level:1,seed:123});let limit=100;
+  while(g.status==='playing'&&limit--){let done=false;for(let a=0;a<64&&!done;a++)for(const b of [a,a+1,a+8])if(b<64&&(a===b||b!==a+1||Math.floor(a/8)===Math.floor(b/8))&&g.validSwap(a,b)){g.swap(a,b);done=true;break;}g.frames=[];}
+  const response=await (await import('/js/cloud/rounds.js')).submitRound({uid,id:'dddddddd-dddd-4ddd-dddd-dddddddddddd',level:1},r.export());
+  return {response,queue:(await import('/js/cloud/outbox.js')).outbox.read(uid).at(-1).status};
+ },{uid});assert.equal(receipt.queue,'confirmed');assert.equal(receipt.response.uid,uid);assert.equal(settlements,1);
+ failProfile=false;await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile();});
+ assert.equal(await page.evaluate(async()=>(await import('/js/ui/store.js')).me().coins),2090);
+ await page.context().setOffline(true);
+ await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile().catch(()=>{});});
+ assert.equal(await page.evaluate(async()=>(await import('/js/cloud/client.js')).getCloudState().profile.uid),uid);
+ await page.context().setOffline(false);await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile();});
+ await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('home');const c=await (await import('/js/supabase/client.js')).getSupabase();await c.auth.signOut({scope:'local'});});
+ await page.waitForFunction(async()=>!(await import('/js/cloud/client.js')).getCloudState().user);
+ assert.equal(await page.evaluate(async()=>(await import('/js/ui/store.js')).me().uid||''),'');
+ assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);console.log('PASS Supabase-only runtime, complete profile form, 72-art gate, paid pack confirmation, create-alliance, add-friend, admin GUI, idempotent round-start, settlement-ACK/profile-outage, offline recovery and signout isolation; mocked transport, database security checked separately');
 }finally{await browser.close();}
