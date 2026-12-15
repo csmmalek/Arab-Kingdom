@@ -1,0 +1,67 @@
+/* Shared garden / carved wood / gold shell. Keep piece colors, obstacle damage,
+   rarity colors and mechanical board geometry independent from this theme. */
+:root{
+ --deep:#35200e;--sapphire:#734016;--ice:#78b948;--sky:#b6da77;
+ --frost:#fff0c9;--snow:#fff8e5;--gold:#ffd164;--amber:#b56b20;
+ --royal-ink:#48290f;--royal-panel:#754217;--royal-panel-raised:#955a25;
+ --royal-jade:#9ad15c;--royal-gold:#ffdc83;--royal-gold-dark:#a26622;
+ --royal-text:#fff7e2;--royal-muted:#f0d5ab;--royal-line:#dfad5e99;
+ --royal-focus:#fff1a2;--shadow-panel:0 12px 32px #2b200f80;
+ --shadow-inset:inset 0 1px 0 #fff2c74d;
+}
+html,body{background:#243c22}
+#app{background:#80ba58 url('../assets/gameplay/garden-castle.webp') center/cover no-repeat}
+.sunny-scenery{opacity:1;filter:none}
+.sunny-scenery .scene-shade{background:linear-gradient(#25491322,transparent 30%,#324b1522 65%,#29401877)}
+.screen:not(.game)::before,.dialog::after,.snowfall{display:none}
+.overlay{background:#273719bb}
+.dialog{border:3px solid #e9b655;background:linear-gradient(#89501deb,#5e3415f5),url('../assets/gameplay/wood-grain.webp') center/180px 220px;box-shadow:0 0 0 2px #75431b,0 12px 30px #18271388,inset 0 1px 0 #fff1b966}
+.dialog-title,.level-banner,.ribbon{background:linear-gradient(#a9672b99,#64330fbb),url('../assets/gameplay/wood-grain.webp') center/100% 100%;border:2px solid #e7b150;border-radius:14px;color:#fff1c4;text-shadow:0 2px 1px #542b0e;box-shadow:inset 0 1px 0 #ffe8a255,0 3px 0 #71431488}
+.dialog-title{margin-top:-19px}
+.btn:not(.icon):not(.round):not(.close):not(.reference-pause):not(.feature-entry):not(.home-profile){border-image:none;border:2px solid #e7b356;border-bottom:4px solid #784016;border-radius:13px;background:linear-gradient(#c1853e44,#85471988),url('../assets/gameplay/wood-grain.webp') center/100% 100%;color:#fff6de;text-shadow:0 2px 1px #552b0d;box-shadow:inset 0 1px 0 #ffeab966,0 2px 3px #30220d33}
+.btn.gold,.btn.big{background:linear-gradient(#bde961,#68a829 60%,#4d8e20)!important;border-color:#f8df7f!important;border-bottom-color:#3e711a!important;color:#fff9d8!important;text-shadow:0 2px 1px #395914!important}
+.btn.tab.selected{background:linear-gradient(#9abd52,#517f26)!important;color:#fff8cf}
+.btn.round,.btn.close{background:radial-gradient(circle at 35% 25%,#c5904c,#784018 72%);border-color:#ffce69}
+.dialog .field,.field,.dialog select,.dialog textarea{background:#4d2c13;color:#fff4db;border-color:#c8944c;box-shadow:inset 0 2px 4px #2f1a0c55}
+.field::placeholder{color:#dfc49d;opacity:1}
+.dialog .note,.lobby .note{color:#f5e0b9}
+.lobby .brand{color:#ffe19a;text-shadow:0 2px 1px #57300d,0 4px 7px #3c521c88}
+.row,.lobby .card,.kingdom-card,.atlas-level,.journal-stats,.journey-streak,.community-panel,.supabase-product{background:linear-gradient(135deg,#92602ee8,#57341de8);border-color:#e3ba70;color:#fff5de}
+.row small,.kingdom-caption p,.atlas-notice,.atlas-level small{color:#f0d7ab}
+.atlas-level.complete{background:#49752b}.atlas-level.current{background:#856027}
+.feature-disc{background:radial-gradient(circle at 35% 25%,#cb934e,#744316 72%);border-color:#ffdd8d;box-shadow:inset 0 0 0 3px #a16c29,inset 0 2px 6px #fff4,0 4px 6px #34451d77}
+.feature-label{text-shadow:0 2px 2px #35451d,0 0 4px #34451d}
+.home .home-profile .avatar-wrap{background:linear-gradient(#b88845,#65421d)}
+.home .home-power-light{background:linear-gradient(#6e572ce8,#3e5425eb);border-color:#dfc47b;color:#fff4d6}
+.home .home-power-light small{color:#efdfb8}
+.home .home-journey-status,.demo-notice{background:#49632cdd;border-color:#e3c680;color:#fff2cb}
+.screen.lobby>.ice-navbar,.navbar{border:2px solid #f0c364;background:linear-gradient(#aa713377,#59300ebd),url('../assets/gameplay/wood-grain.webp') center/100% 100%;box-shadow:inset 0 1px 0 #ffebb288,0 5px 12px #2c381b77;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav-slider{border-color:#ffdb88;background:linear-gradient(#b9d96088,#6c982eaa);box-shadow:inset 0 1px 0 #fff4c8,0 0 10px #ffd77d22}
+.ice-navbar .nav{color:#fff0ca;text-shadow:0 2px 2px #48280c}
+.ice-navbar .nav.selected img{filter:drop-shadow(0 0 5px #ffdc84aa)}
+.home .topbar{background:linear-gradient(#52692b66,transparent)}
+.wheel-stage::after{background:radial-gradient(#b58235,#75451a)}
+.opening-overlay{background:#253716ed}
+.opening-overlay>.dialog{background:radial-gradient(ellipse at 50% 30%,#8c6b2b,#3b3217 70%);border-color:#e4bb60}
+.opening-rewards{background:linear-gradient(90deg,#5a451b00,#8b702f99,#5a451b00)}
+.opening-review-selects select{background:#5e3d1c;color:#fff3d7;border-color:#c69b52}
+.opening-status{color:#f0d6ac}
+@media(prefers-reduced-motion:reduce){.sunny-scenery{animation:none}}
+/* Replace the old baked-in icy currency frames, including their icicles. */
+.topbar .res{height:36px;border:2px solid #f5ce74;border-bottom-color:#9c6528;border-radius:13px;background:linear-gradient(#ad733b,#6e3d17);box-shadow:inset 0 1px 1px #fff4b877,0 2px 2px #34501e55}
+.topbar .res img.bg{visibility:hidden}
+.topbar .res::before{content:'';position:absolute;left:-2px;top:-4px;width:32%;height:calc(100% + 8px);background:center/contain no-repeat;z-index:2;pointer-events:none}
+.topbar .bar_heart::before{background-image:url('../assets/ui_icons/life-heart.svg')}
+.topbar .bar_coin::before{background-image:url('../assets/rewards/coin.svg')}
+.topbar .bar_gem::before{background-image:url('../assets/rewards/gems.svg')}
+.topbar .res::after{content:'+';position:absolute;right:1px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:19%;height:78%;border:1px solid #fff0b6;border-radius:7px;background:linear-gradient(#ffe7a0,#d89a39);color:#76441b;font:900 20px/1 sans-serif;text-shadow:0 1px #fff3cc}
+.topbar .res span{inset:0 20% 0 29%;color:#fff7df;text-shadow:0 2px 1px #4b2b0c}
+.home-topbar>.home-profile{background:linear-gradient(110deg,#75471ee8,#8b5e2e80,transparent)}
+.season-tier,.guide-card,.journey-streak,.journey-title,.replay-library,.collection-summary{background:linear-gradient(#87572e,#573719);border-color:#d1a05a}
+.guide-card p,.guide-unlock,.journey-streak small{color:#f3deb8}
+.guide-tip{background:#52371799;color:#fff0c8}
+.settingsbtn{filter:sepia(.85) saturate(1.3)}
+.ice-navbar .nav img{filter:drop-shadow(0 3px 3px #30210c66)}
+@media(max-height:650px){.home-topbar>.res{height:30px}}
+input[type=range],input[type=checkbox],progress{accent-color:#a2c64e}
+/* Preserve readable error/success and rarity colors; only the shell is themed. */
