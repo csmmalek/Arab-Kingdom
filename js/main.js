@@ -61,3 +61,8 @@ initBackendUi();
 document.addEventListener('supabase:profile', refreshLobbyIfVisible);
 document.addEventListener('supabase:auth', refreshLobbyIfVisible);
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });
+
+// Explicit opt-in preview; normal launch and saved progression are unchanged.
+if(new URLSearchParams(location.search).get('preview')==='effects'){
+  const {openEffectsPreview}=await import('./ui/effects-preview.js');openEffectsPreview();
+}

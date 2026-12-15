@@ -175,11 +175,22 @@ export function heroCanvas(layer, size = 8) {
       glow(x,y,unit*(.4+t),1-t);
     }
   }
+  function matchBurst(job,elapsed){
+    const t=clamp(elapsed/340),[x,y]=point(job.fx.cell),unit=width/size;
+    ctx.globalAlpha=(1-t)*(1-t);ctx.strokeStyle=job.fx.color||'#ffe9a3';ctx.lineWidth=unit*.035;
+    ctx.beginPath();ctx.arc(x,y,unit*(.12+t*.38),0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3+job.fx.cell*.7,d=unit*(.1+t*.55),r=unit*.065*(1-t);
+      const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d+unit*t*t*.12;
+      ctx.fillStyle=i%2?(job.fx.color||'#ffe9a3'):'#fff5df';
+      ctx.beginPath();ctx.moveTo(px,py-r*1.6);ctx.lineTo(px+r,py);ctx.lineTo(px,py+r*1.6);ctx.lineTo(px-r,py);ctx.closePath();ctx.fill();
+    }ctx.globalAlpha=1;
+  }
   function tick(now) {
     raf = 0; if (dead || pausedAt) return;
     ctx.clearRect(0, 0, width, height);
     jobs = jobs.filter(job => now - job.at < job.duration);
-    for (const job of jobs) { if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
+    for (const job of jobs) { if(job.fx.type==='match')matchBurst(job,now-job.at);else if (job.fx.type === 'blast') { if(job.fx.radius >= size) nova(job,now-job.at); else blast(job, now - job.at); } else if (job.fx.type === 'zap') zap(job, now - job.at); else rocket(job, now - job.at); }
     if (jobs.length) raf = requestAnimationFrame(tick);
   }
   return {
@@ -188,7 +199,7 @@ export function heroCanvas(layer, size = 8) {
       measure();
       // التجميع الكثير لا يحجب الصاروخ الأساسي ولا يراكم صور الانفجار بلا حدود.
       if (jobs.length >= 24) jobs.shift();
-      jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? (fx.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge) + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
+      jobs.push({ fx, targets: fx.type === 'zap' ? zapTargets(fx) : null, release: fx.type === 'zap' ? zapRelease(fx) : 0, at: performance.now(), duration: fx.type === 'match' ? 340 : fx.type === 'zap' ? zapRelease(fx) + 270 : fx.type === 'blast' ? (fx.radius >= size ? FX_TIME.novaCharge : FX_TIME.charge) + 650 : FX_TIME.charge + (size + 1) * FX_TIME.rocketStep });
       if (!raf && !pausedAt) raf = requestAnimationFrame(tick);
     },
     pause() { if (!pausedAt) { pausedAt = performance.now(); cancelAnimationFrame(raf); raf = 0; } },

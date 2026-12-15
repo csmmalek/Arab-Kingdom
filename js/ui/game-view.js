@@ -1,3 +1,4 @@
+import {matchCue,PIECE_TINT} from './match-cue.js';
 import {deferredSave} from './deferred-save.js';
 import {submitRound} from '../cloud/rounds.js';
 import {victoryArt,celebrateVictory} from './victory.js';
@@ -75,7 +76,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const board = el('div', { class: 'board', dir: 'ltr' });
   const tiles = el('div', { class: 'layer' }), pieces = el('div', { class: 'layer' }), blocks = el('div', { class: 'layer' }), fxl = el('div', { class: 'layer fx' });
   board.append(tiles, pieces, blocks, fxl);
-  const specialFX=boosterFX(fxl,board,N);
+  const specialFX=boosterFX(fxl,board,N),matchAudio=matchCue();
   const movesNum = el('b', {}, String(game.moves));
   const goalBox = el('div', { class: 'goal-list' });
   const hint = el('div', { class: 'hintline', 'aria-live': 'polite' });
@@ -202,16 +203,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     for (const [key, node] of blockNodes) if (!activeBlocks.has(key)) { node.remove(); blockNodes.delete(key); }
   }
 
-  function particles(i) {
-    if(!animOn()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const count=Math.min(maxParticles(),48-fxl.childElementCount);
-    for (let k = 0; k < count; k++) {
-      const dot = el('i', { class: `shard ${k % 2 ? 'gold' : ''}`, style: `left:${(i % N) * 12.5 + 6}%;top:${Math.floor(i / N) * 12.5 + 6}%` });
-      fxl.append(dot);
-      const a = (k / 6) * 6.28 + Math.random();
-      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 30}px,${Math.sin(a) * 30}px) scale(.2)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => dot.remove();
-    }
-  }
+  function particles(i) {if(animOn())specialFX.match(i,PIECE_TINT[renderedCells[i]?.piece?.color]);}
   function effects(list, decorations = true) {
     let duration = 0;
     for (const f of list) {
@@ -219,7 +211,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       duration = Math.max(duration, specialFX.effect(f));
       if (f.type === 'pop' || f.type === 'crack') {
         if (f.type === 'pop' && fxl.childElementCount < 48 && !matchMedia('(prefers-reduced-motion: reduce)').matches) particles(f.cell);
-        sound.play(f.type === 'pop' ? 'match' : 'crack');
+        if(f.type==='crack')sound.play('crack');
       } else if (f.type === 'create') sound.play('create');
       else if (['row', 'col', 'fly'].includes(f.type)) { /* الصوت مع انطلاق المؤثر نفسه */ }
       else if (['blast', 'zap'].includes(f.type)) { /* الصوت مع لحظة الاصطدام */ }
@@ -240,6 +232,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       board.animate([{boxShadow:'inset 0 0 0 #ffe7a100'},{boxShadow:'inset 0 0 22px #ffe7a166',offset:.4},{boxShadow:'inset 0 0 0 #ffe7a100'}],{duration:460});
     }
     for (const { fx, start, carry } of plan.scheduled) later(() => effects([carry ? {...fx, carry} : fx]), start * speed);
+    // One downloaded match sound per ordinary clear wave, not per tile.
+    if(!heroClear&&frame.fx.some(f=>f.type==='pop')){
+      const pops=frame.fx.filter(f=>f.type==='pop');
+      later(()=>sound.play('match',matchAudio.next(frame.moves)),Math.min(...pops.map(f=>plan.hits.get(f.cell)??0))*speed);
+    }
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
     let last = plan.duration;
     for (const [id, node] of pieceNodes) {

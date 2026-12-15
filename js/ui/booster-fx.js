@@ -157,5 +157,5 @@ export function boosterFX(layer, board, size = 8) {
     }
     await new Promise((resolve) => setTimeout(resolve, reduced() ? 100 : 400));
   }
-  return { effect, tool, beginFrame, dispose, pause: () => hero.pause(), resume: () => hero.resume() };
+  return { match:(cell,color)=>{if(animOn()&&!reduced())hero.emit({type:'match',cell,color});},effect, tool, beginFrame, dispose, pause: () => hero.pause(), resume: () => hero.resume() };
 }

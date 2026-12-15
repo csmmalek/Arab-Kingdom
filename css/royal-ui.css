@@ -276,3 +276,8 @@ html[data-power=on] .home .feature-disc::after,html[data-anim=off] .home .featur
 .game .piece img.gem:not(.rocketH):not(.rocketV):not(.propeller):not(.tnt):not(.light){filter:none}
 .game>.scenery{filter:none}
 .game .board>.layer{contain:layout style}
+/* Shared production FX preview. One bounded canvas, no background video. */
+.effects-stage{position:relative;direction:ltr;padding:5px;border:2px solid #b1dbe9;border-radius:16px;background:#143d57;isolation:isolate;overflow:hidden}
+.effects-board{width:100%;border-radius:10px;background:#315f79}.effects-board .tile{background:#376780;box-shadow:inset 0 0 0 1px #b2e2f016;border-radius:3px}
+.effects-board .piece{transition:none}.effects-board .gem{filter:none!important;width:80%;height:80%}
+.effects-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.effects-controls .btn{font-size:12px;min-height:42px;padding:6px;white-space:normal}
