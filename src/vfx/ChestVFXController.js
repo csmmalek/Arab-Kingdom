@@ -14,7 +14,7 @@ export class ChestVFXController{
   this.age+=dt;
   for(let i=0;i<this.count;i++){const j=i*3;if(this.bursting&&this.age<2){this.positions[j]+=this.velocities[j]*dt;this.positions[j+1]+=this.velocities[j+1]*dt;this.positions[j+2]+=this.velocities[j+2]*dt;this.velocities[j+1]-=dt*2;}else{this.positions[j+1]+=dt*.12;if(this.positions[j+1]>4)this.positions[j+1]=0;}}
   this.geometry.attributes.position.needsUpdate=true;this.material.opacity=this.bursting&&this.age<2?Math.max(.15,1-this.age*.4):.45;
-  this.rayMaterial.opacity=revealed&&!this.reduced?.07+Math.sin(time)*.02:0;this.rays.rotation.y=time*.15;
+  this.rayMaterial.opacity=revealed && !this.reduced ? .07+Math.sin(time)*.02 : 0;this.rays.rotation.y=time*.15;
  }
  dispose(){this.points.removeFromParent();this.rays.removeFromParent();this.geometry.dispose();this.material.dispose();for(const r of this.rays.children)r.geometry.dispose();this.rayMaterial.dispose();}
 }

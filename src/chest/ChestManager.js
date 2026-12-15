@@ -30,7 +30,7 @@ export async function openAcknowledgedReward(input){
     else{controller.claim();m.close();}
    }
   },'gold opening-primary',{disabled:true});
-  const skip=btn(text('تخطي الحركة','Skip animation'),()=>{if(!ready)return;controller.skip();},'blue small');skip.hidden=true;
+  const skip=btn(text('تخطي الحركة','Skip animation'),()=>{if(!ready)return;if(controller.state==='IDLE')controller.activate();controller.skip();},'blue small');skip.hidden=true;
   const content=el('div',{class:'opening-content'},title,el('p',{class:'opening-saved'},text('✓ المكافآت محفوظة بالفعل في حسابك','✓ Rewards already saved to your account')),viewport,status,rewards,el('div',{class:'opening-actions'},count,next,skip));
   const cleanup=()=>{if(dead)return;dead=true;loadTicket++;controller.dispose();audio.dispose();scene?.dispose();scene=null;observer?.disconnect();document.removeEventListener('visibilitychange',visibility);sub?.unsubscribe();manager.dispose();if(active===token)active=null;resolve();};
   const m=modal(text('فتح المكافأة','Reward opening'),content,{onClose:cleanup});m.root.classList.add('opening-overlay');
@@ -55,7 +55,7 @@ export async function openAcknowledgedReward(input){
   }
   document.addEventListener('visibilitychange',visibility);
   observer=new MutationObserver(()=>{if(!m.root.isConnected)cleanup();});observer.observe(m.root.parentNode,{childList:true});
-  const subscription=client.auth.onAuthStateChange((_event,session)=>{if(session?.user.id!==descriptor.owner)m.close();});sub=subscription.data.subscription;
+  const subscription=client.auth.onAuthStateChange((_event,session)=>{if(session?.user.id!==descriptor.owner)m.close();});sub=subscription.data.subscription;if(dead)sub.unsubscribe();
   const ticket=++loadTicket;
   import('./OpeningScene.js').then(async({OpeningScene})=>{
    if(dead)return;
