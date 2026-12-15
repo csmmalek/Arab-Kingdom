@@ -145,6 +145,12 @@ export function heroCanvas(layer, size = 8) {
     }
     ctx.globalAlpha=1;
   }
+  let redOrb=null;
+  function lightArt(powered){
+    if(!powered||!orbArt.complete||!orbArt.naturalWidth)return orbArt;
+    if(!redOrb){redOrb=document.createElement('canvas');redOrb.width=redOrb.height=128;const g=redOrb.getContext('2d');g.drawImage(orbArt,0,0,128,128);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(205,20,120,.75)';g.fillRect(0,0,128,128);}
+    return redOrb;
+  }
   function zap(job, elapsed) {
     const f = job.fx, targets = job.targets, release = job.release;
     const [x, y] = point(f.from), unit = width / size;
@@ -152,7 +158,7 @@ export function heroCanvas(layer, size = 8) {
     if (elapsed < release) {
       if (orbArt.complete && orbArt.naturalWidth) {
         const scale = 1.04 + Math.sin(elapsed / 140) * .045;
-        ctx.drawImage(orbArt, x-unit*scale*.6, y-unit*scale*.6, unit*scale*1.2, unit*scale*1.2);
+        ctx.drawImage(lightArt(f.powered), x-unit*scale*.6, y-unit*scale*.6, unit*scale*1.2, unit*scale*1.2);
       }
       const pulse=zapPulse(f,elapsed);
       if(pulse){

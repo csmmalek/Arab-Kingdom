@@ -6,7 +6,7 @@ import { makeRng } from './rng.js';
 export function checkpoint(game, owner, started) {
   return JSON.parse(JSON.stringify({ version: 1, owner, started, at: Date.now(), level: game.level,
     pending:game._pending?{...game._pending,ctx:{...game._pending.ctx,hit:[...game._pending.ctx.hit],keep:[...game._pending.ctx.keep]}}:null,
-    state: { cells: game.cells, goals: game.goals, moves: game.moves, turn: game.turn,
+    state: { lightPower:game.lightPower===2?2:1,cells: game.cells, goals: game.goals, moves: game.moves, turn: game.turn,
       nextId: game.nextId, keysLeft: game.keysLeft, status: game.status, glazeBroken: !!game.glazeBroken }, rng: game.rng.state() }));
 }
 export function restoreCheckpoint(data, owner) {
@@ -19,7 +19,7 @@ export function restoreCheckpoint(data, owner) {
       !Number.isInteger(data.level?.id) || data.level.id < 1 || data.level.id > TOTAL_LEVELS) return null;
     if (s.goals.some(g => !g || typeof g.type !== 'string' || !Number.isInteger(g.left) || g.left < 0 || !Number.isInteger(g.count) || g.count < 1)) return null;
     const game = new Game(data.level, 1);
-    const state = JSON.parse(JSON.stringify(s));
+    const state = JSON.parse(JSON.stringify(s));if(state.lightPower!==undefined&&![1,2].includes(state.lightPower))return null;state.lightPower=state.lightPower===2?2:1;
     // الصخرة 2×2 تشترك في كائن واحد؛ JSON يفك هذا الربط، لذا نعيده.
     const shared = new Map();
     for (const [i, cell] of state.cells.entries()) {

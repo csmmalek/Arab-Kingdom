@@ -53,7 +53,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
   const seed=onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
-  const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed));
+  const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
   if (startPieces.length) game.addSpecials(startPieces);
   const p = onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
   const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
@@ -90,6 +90,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
     el('footer', { class: 'game-foot' }, btn('', pause, 'icon pausebtn', { 'aria-label': t('paused') }), boosters));
 
+  if(game.lightPower===2)root.classList.add('double-light-active');
   if(localRound){
     const loadout=localExpedition(sessionOwner);
     if(loadout.relic){root.classList.add('relic-equipped');root.style.setProperty('--relic-accent',loadout.relic.color);}

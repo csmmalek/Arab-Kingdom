@@ -24,7 +24,7 @@ try{
   else if(url.pathname.endsWith('/ak_collection')){
    if(!p.p_op||p.p_op==='state')result=s;
    else {if(p.p_op==='pack'){s.cards['1']=(s.cards['1']||0)+1;s.wallet.gems-=20;}result={uid,requestId:p.p_request_id,operation:p.p_op,duplicate:false,cards:p.p_op==='pack'?[1]:undefined};}
-  }else if(url.pathname.endsWith('/ak_begin_round')){profile.lives=4;result={uid,id:'dddddddd-dddd-4ddd-dddd-dddddddddddd',level:1,seed:123,inventory:profile.inventory};}
+  }else if(url.pathname.endsWith('/ak_begin_power_round')){profile.lives=4;result={uid,id:'dddddddd-dddd-4ddd-dddd-dddddddddddd',level:1,seed:123,lightPower:1,inventory:profile.inventory};}
   else if(url.pathname.endsWith('/ak_community')){const d=p.p_data||{};
    switch(p.p_op){
     case 'state':result={uid,isAdmin:true,clanId:clan?.id||null,config:{whatsappPhone:'',chatEnabled:true,clansEnabled:true}};break;
@@ -58,7 +58,7 @@ try{
  await page.getByRole('button',{name:'الأصدقاء',exact:true}).click();await page.getByRole('button',{name:/إضافة صديق ·/}).click();await page.getByRole('button',{name:'إضافة صديق',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('تمت الإضافة'));
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).waitFor();
  for(const [width,height] of [[390,844],[320,568]]){await page.setViewportSize({width,height});const fit=await page.locator('.dialog-body').last().evaluate(n=>{const r=n.getBoundingClientRect();n.scrollTop=10000;return r.bottom<=innerHeight&&r.top>=0&&n.scrollWidth<=n.clientWidth&&!n.textContent.includes('null');});assert.ok(fit,'admin mobile scroll bounds');}
- await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/screens.js')).play(1);});await page.waitForSelector('.screen.game');assert.match(await page.locator('.level-tag').innerText(),/سحابية/);assert.equal(calls.filter(c=>c.path.endsWith('/ak_begin_round')).length,1);
+ await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/screens.js')).play(1);});await page.waitForSelector('.screen.game');assert.match(await page.locator('.level-tag').innerText(),/سحابية/);assert.equal(calls.filter(c=>c.path.endsWith('/ak_begin_power_round')).length,1);
  // Transport contract only: an acknowledged settlement remains successful even
  // when its follow-up profile fetch fails. This is not a live verifier test.
  failProfile=true;

@@ -9,7 +9,8 @@ const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
 const isRocket = (s) => s === 'rocketH' || s === 'rocketV';
 
 export class Game {
-  constructor(level, seed) {
+  constructor(level, seed, lightPower = 1) {
+    this.lightPower=lightPower===2?2:1;
     this.level = level;
     this.rng = makeRng(seed ?? level.seed);
     this.nextId = 1;
@@ -221,6 +222,14 @@ export class Game {
     }
     return best;
   }
+  lightTargets(color){
+    const colors=[color];
+    if(this.lightPower===2){
+      const counts=new Map();for(const cell of this.cells)if(cell.piece&&!cell.piece.special&&cell.piece.color!==color)counts.set(cell.piece.color,(counts.get(cell.piece.color)||0)+1);
+      const second=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];if(second)colors.push(second);
+    }
+    return this.cells.filter(cell=>cell.piece&&!cell.piece.special&&colors.includes(cell.piece.color)).map(cell=>cell.i);
+  }
   fire(item, ctx) {
     const r = Math.floor(item.i / N), c = item.i % N;
     const blast = (list) => list.forEach((i) => this.hitCell(i, 'blast', ctx));
@@ -232,8 +241,8 @@ export class Game {
       case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
       case 'light': {
         const color = this.commonColor();
-        const list = this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === color).map((x) => x.i);
-        ctx.fx.push({ type: 'zap', from: item.i, to: list });
+        const list = this.lightTargets(color);
+        ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: item.i, to: list });
         blast(list);
         break;
       }
@@ -299,9 +308,9 @@ export class Game {
       if (special === 'light') {
         this.consume(at, ctx);
         const list = targetColor
-          ? this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === targetColor).map((x) => x.i)
+          ? this.lightTargets(targetColor)
           : [];
-        ctx.fx.push({ type: 'zap', from: at, to: list, color: targetColor });
+        ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: at, to: list, color: targetColor });
         blast(list);
       } else {
         this.consume(at, ctx);
@@ -318,8 +327,8 @@ export class Game {
     } else if (has('light')) {
       const other = sa === 'light' ? sb : sa;
       const color = this.commonColor();
-      const list = this.cells.filter((x) => this.movable(x) && !x.piece.special && x.piece.color === color).map((x) => x.i);
-      ctx.fx.push({ type: 'zap', from: b, to: list, color });
+      const list = this.lightTargets(color).filter(i=>this.movable(this.cells[i]));
+      ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: b, to: list, color });
       for (const i of list) {
         const special = isRocket(other) ? (this.rng() < 0.5 ? 'rocketH' : 'rocketV') : other;
         this.cells[i].piece.special = special;

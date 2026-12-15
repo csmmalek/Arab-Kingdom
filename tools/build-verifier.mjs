@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 fs.mkdirSync('.arena',{recursive:true});
 execFileSync('npx',['--yes','esbuild@0.25.12','supabase/functions/verify-round/verify.js','--bundle','--minify','--format=iife','--global-name=AKVerifier','--outfile=.arena/verifier.js'],{stdio:'inherit'});
 const source=fs.readFileSync('.arena/verifier.js'),packed=gzipSync(source,{mtime:0}).toString('base64'),hash=createHash('sha256').update(source).digest('hex');
+fs.writeFileSync('supabase/functions/verify-round/bundle.mjs',source.toString()+'\nexport const verifyRound=AKVerifier.verifyRound;\n');
 const template=fs.readFileSync('supabase/functions/verify-round/index.template.ts','utf8');
 fs.writeFileSync('supabase/functions/verify-round/index.ts',template.replace('__VERIFIER_GZIP_BASE64__',packed).replace('__VERIFIER_SHA256__',hash));
 console.log('Verifier source SHA256:',hash);

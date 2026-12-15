@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Game} from '../js/core/engine.js';
+import {generateLevel} from '../js/core/levels.js';
+import {checkpoint,restoreCheckpoint} from '../js/core/checkpoint.js';
+import {recordReplay,replayPlayer} from '../js/core/replay.js';
+import {verifyRound} from '../supabase/functions/verify-round/verify.js';
+function fixture(power){const g=new Game(generateLevel(1),123,power);for(const c of g.cells){c.void=false;c.over=c.block=null;c.piece={id:g.nextId++,color:g.level.colors[c.i%g.level.colors.length],special:null};}return g;}
+test('double light targets two colors; regular light targets only selected color',()=>{for(const power of [1,2]){const g=fixture(power),color=g.cells[1].piece.color,targets=g.lightTargets(color),colors=new Set(targets.map(i=>g.cells[i].piece.color));assert.equal(colors.size,power);assert.ok(colors.has(color));}});
+test('double light plus propeller converts both target colors without changing legacy combo behavior',()=>{for(const power of [1,2]){const g=fixture(power);g.cells[26].piece.special='light';g.cells[27].piece.special='propeller';g.frames=[];assert.equal(g.beginAction(26,27),true);g.takeFrames();g.stepCascade();const frame=g.takeFrames().find(f=>f.kind==='transform');assert.ok(frame);const zap=frame.fx.find(f=>f.type==='zap');assert.equal(new Set(zap.to.map(i=>frame.cells[i].piece.color)).size,power);assert.ok(zap.to.every(i=>frame.cells[i].piece.special==='propeller'));}});
+test('powered local checkpoint preserves power and old saves retain power one',()=>{const g=new Game(generateLevel(1),123,2),data=checkpoint(g,'owner',true);assert.equal(restoreCheckpoint(data,'owner').game.lightPower,2);delete data.state.lightPower;assert.equal(restoreCheckpoint(data,'owner').game.lightPower,1);});
+test('powered replay is deterministic and requires server-issued power; old replay stays compatible',()=>{for(const power of [1,2]){const g=new Game(generateLevel(1),123,power),rec=recordReplay(g,{level:1,seed:123});let limit=100;while(g.status==='playing'&&limit--){const move=g.possibleMoves()[0];assert.ok(move);g.swap(...move);g.frames=[];}const replay=rec.export();assert.ok(replay);const player=replayPlayer(replay);while(player.next()){}assert.ok(player.verified());assert.equal(verifyRound(replay,{level:1,seed:123,light_power:power}).won,g.status==='won');assert.throws(()=>verifyRound(replay,{level:1,seed:123,light_power:power===1?2:1}),/UNAUTHORIZED_LIGHT_POWER/);}});

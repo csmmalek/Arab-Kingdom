@@ -1,3 +1,4 @@
+import {powerLightEntry} from './power-light.js';
 import {dailyJourney,journeySummary} from '../core/journal.js';
 import {loadLocalRound} from './local-round.js';
 import {openSupabaseShop} from './supabase-shop.js';
@@ -271,7 +272,7 @@ function home() {
       featureEntry({label:db.settings.lang==='en'?'Cards':'البطاقات',art:'ui_icons/gift',onOpen:openCollection,className:'cards-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/crown_s',onOpen:openCloudSeason,className:'season-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry',badge:`${daily.tasks.filter(t=>t.done).length}/3`})),
-    btn([el('span',{},db.settings.lang==='en'?`Win streak · ${summary.currentStreak}`:`سلسلة الانتصارات · ${summary.currentStreak}`),el('small',{},db.settings.lang==='en'?`Best ${summary.bestStreak} · Daily ${daily.tasks.filter(t=>t.done).length}/3`:`أفضل سلسلة ${summary.bestStreak} · اليومية ${daily.tasks.filter(t=>t.done).length}/3`)],openDailyJourney,'home-journey-status',{'aria-label':db.settings.lang==='en'?'Journey streak and daily goals':'سلسلة الانتصارات والمهام اليومية'}),
+    powerLightEntry(signed&&navigator.onLine!==false?fb.profile?.winStreak||0:summary.currentStreak),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
     el('div', { class: 'castle' }, livingKing(t('greetKing')),
       null),
