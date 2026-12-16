@@ -13,7 +13,7 @@ try {
   await page.evaluate(async tab=>(await import('/js/ui/screens.js')).go(tab),tab);
   await page.screenshot({path:'.arena/sunny-'+tab+'.png'});
   assert.equal(await page.locator('video[src*="snowstorm"]').count(),0);
-  assert.equal(await page.locator('.sunny-scenery img').getAttribute('src'),'assets/gameplay/garden-castle.webp');
+  assert.equal(await page.locator('.sunny-scenery>.scene-video').getAttribute('src'),'assets/gameplay/garden-castle.webp');
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--royal-panel').trim()),'#754217');
  }
  await page.evaluate(async()=>(await import('/js/ui/screens.js')).go('home'));

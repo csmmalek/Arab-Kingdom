@@ -92,3 +92,36 @@ input[type=range],input[type=checkbox],progress{accent-color:#a2c64e}
 .admin-section{display:flex;flex-direction:column;gap:9px;min-width:0}
 .admin-section:has([role=alert]){padding:12px;border:1px solid #efca7d;border-radius:13px;background:#533819}
 .player-public-id{color:#ffe9a7;direction:ltr;letter-spacing:.08em}
+/* Living garden: a few independently moving foreground/background layers. */
+.garden-life{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;isolation:isolate}
+.garden-life *{pointer-events:none}
+.garden-flight{position:absolute;inset:0;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+.butterfly-route{animation-name:garden-butterfly-trip;animation-duration:24s;animation-delay:-8s}
+.butterfly-route.second{animation-duration:31s;animation-delay:-21s}
+.garden-butterfly{position:absolute;display:block;width:28px;height:24px;animation:garden-hover 2.3s ease-in-out infinite alternate}
+.butterfly-wing{position:absolute;top:1px;width:13px;height:21px;box-shadow:inset 0 0 0 1px #91592777;background:radial-gradient(ellipse at 30% 28%,#fff4b6 5%,#ffd05b 35%,#e99338 72%);border-radius:80% 25% 65% 35%;animation:garden-wing .32s ease-in-out infinite alternate}
+.butterfly-wing.left{left:1px;transform-origin:right center}
+.butterfly-wing.right{right:1px;transform-origin:left center;border-radius:25% 80% 35% 65%;animation-delay:-.16s}
+.rose .butterfly-wing{background:radial-gradient(ellipse at 30% 28%,#ffe2f3 5%,#f38fc1 35%,#b960b3 72%)}
+.butterfly-body{position:absolute;left:13px;top:5px;width:3px;height:18px;background:#79552d;border-radius:70%}
+.bird-route{animation:garden-bird-trip 36s linear -12s infinite}
+.garden-bird{position:absolute;width:45px;height:34px;object-fit:contain;animation:garden-hover 1.2s ease-in-out infinite alternate}
+.garden-sprig{position:absolute;bottom:7%;width:76px;height:110px;object-fit:contain;transform-origin:50% 100%;animation:garden-sway 6s ease-in-out infinite alternate}
+.sprig-left{left:-20px}.sprig-right{right:-20px;animation-delay:-3s;scale:-1 1}
+.garden-river-glint{position:absolute;left:32%;bottom:15%;width:32%;height:14px;border-radius:50%;background:linear-gradient(90deg,transparent,#fff4bd66,transparent);animation:garden-glint 5s ease-in-out infinite}
+@keyframes garden-butterfly-trip{0%{transform:translate(16%,49%)}20%{transform:translate(45%,39%)}43%{transform:translate(73%,50%)}65%{transform:translate(55%,58%)}83%{transform:translate(26%,60%)}100%{transform:translate(16%,49%)}}
+@keyframes garden-bird-trip{0%,100%{transform:translate(-15%,25%);opacity:0}8%{opacity:1}32%{transform:translate(42%,30%);opacity:1}55%{transform:translate(104%,23%);opacity:0}56%,99%{transform:translate(-15%,25%);opacity:0}}
+@keyframes garden-wing{from{transform:scaleX(.25) rotate(-8deg)}to{transform:scaleX(1) rotate(8deg)}}
+@keyframes garden-hover{from{transform:translateY(-3px) rotate(-4deg)}to{transform:translateY(3px) rotate(4deg)}}
+@keyframes garden-sway{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+@keyframes garden-glint{0%,100%{transform:translateX(-8%) scaleX(.7);opacity:.1}50%{transform:translateX(8%) scaleX(1.15);opacity:.6}}
+.ambient-paused,.ambient-paused *{animation-play-state:paused!important}
+html[data-anim=off] .garden-life,html[data-power=on] .garden-life{display:none}
+html[data-anim=reduced] .garden-flight,html[data-anim=reduced] .garden-river-glint,html[data-quality=low] .garden-flight.second{display:none}
+html[data-anim=reduced] .garden-sprig{animation:none}
+@media(prefers-reduced-motion:reduce){.garden-life{display:none}}
+/* Stop hidden home work behind a modal as well as on app suspension. */
+#app:has(#modals>.overlay) .garden-life,#app:has(#modals>.overlay) .garden-life *{animation-play-state:paused!important}
+.home .living-king[role=button]{cursor:pointer;touch-action:manipulation}
+/* Explicit physical origin: RTL static-position must not start creatures offscreen. */
+.garden-butterfly,.garden-bird{left:0;top:0}
