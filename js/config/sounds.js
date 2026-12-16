@@ -3,7 +3,7 @@ const AUDIO = 'assets/audio/ion-sound/';
 export const SOUNDS = {
   chestCreak:'assets/sounds/chest/wood-creak.ogg',chestShake:'assets/sounds/chest/wood-shake.ogg',chestLatch:'assets/sounds/chest/metal-latch.ogg',chestLock:'assets/sounds/chest/lock-click.ogg',chestHinge:'assets/sounds/chest/hinge-open.ogg',
   packHandle:'assets/sounds/cards/wrapper-open.ogg',packTear:'assets/sounds/cards/wrapper-tear.ogg',packSlide:'assets/sounds/cards/pack-slide.ogg',cardSlide:'assets/sounds/cards/card-slide.ogg',cardFlip:'assets/sounds/cards/card-flip.ogg',cardCollect:'assets/sounds/ui/card-collect.ogg',
-  click: AUDIO + 'button_tiny.mp3',
+  click: AUDIO + 'tap.mp3',
   swap: AUDIO + 'tap.mp3',
   invalid: AUDIO + 'button_push.mp3',
   match: 'assets/audio/celebration/match.ogg',

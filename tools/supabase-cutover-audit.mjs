@@ -52,6 +52,14 @@ try{
  });
  await page.route('https://raw.githubusercontent.com/csmmalek/Arab-Kingdom/**',async route=>{const match=CARD_FILES.find(f=>route.request().url().endsWith('/'+f.path));assert.ok(match);await route.fulfill({status:200,contentType:'image/webp',body:fs.readFileSync(match.path),headers:{'Access-Control-Allow-Origin':'*'}});});
  await page.goto('http://localhost:8080/index.html');await page.waitForFunction(()=>document.querySelector('.home-profile strong')?.textContent==='لاعب التجربة');
+ // Wallet snapshot must update behind an open dialog without losing UI/input identity.
+ await page.evaluate(async()=>{const {el,modal}=await import('/js/ui/dom.js');window.__walletLobby=document.querySelector('.screen.lobby');window.__walletDialog=modal('wallet regression',el('input',{id:'wallet-draft',value:'keep my draft'}));});
+ profile.gems=1150;await page.evaluate(async()=>{await(await import('/js/cloud/client.js')).refreshProfile();});
+ assert.equal(await page.locator('.topbar #gems').textContent(),'1,150');
+ assert.equal(await page.locator('#wallet-draft').inputValue(),'keep my draft');
+ assert.ok(await page.evaluate(()=>window.__walletLobby===document.querySelector('.screen.lobby')&&window.__walletDialog.root.isConnected));
+ await page.evaluate(()=>window.__walletDialog.close());profile.gems=150;await page.evaluate(async()=>{await(await import('/js/cloud/client.js')).refreshProfile();});
+
  await page.evaluate(async()=>{(await import('/js/ui/resources.js')).openResources();});
  await page.getByRole('button',{name:'تنزيل / استكمال',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.dialog progress')?.value===72);
  await page.locator('.overlay .close').click();

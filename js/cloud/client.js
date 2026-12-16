@@ -1,3 +1,4 @@
+import {createWalletLive} from './wallet-live.js';
 // Compatibility names are kept for UI modules; the only transport is Supabase.
 import {getSupabase,initializeSupabaseProfile} from '../supabase/client.js';
 import {createOwnedRpc} from './owned-rpc.js';
@@ -17,6 +18,7 @@ const session=createSessionState({emit,
 });
 export const getCloudState=session.getState;
 export const refreshProfile=()=>session.refresh();
+const walletLive=createWalletLive({getClient:getSupabase,refresh:()=>refreshProfile(),onStatus:status=>emit('wallet-status',{status}),onError:()=>emit('wallet-status',{status:'UNAVAILABLE'})});
 export function initCloud(){
  if(started)return started;
  started=(async()=>{
@@ -25,6 +27,9 @@ export function initCloud(){
    session.acceptSession(value);setTimeout(()=>refreshProfile().catch(()=>{}),0);
   });}
   if(!mounted){mounted=true;
+   const syncWallet=()=>walletLive.sync(getCloudState().user?.uid);
+   document.addEventListener('supabase:auth',syncWallet);document.addEventListener('supabase:profile',syncWallet);
+   window.addEventListener('online',syncWallet);window.addEventListener('offline',syncWallet);document.addEventListener('visibilitychange',syncWallet);
    const retry=()=>{clearTimeout(retryTimer);if(document.hidden||navigator.onLine===false)return;refreshProfile().catch(()=>{});};
    window.addEventListener('online',retry);document.addEventListener('visibilitychange',()=>{if(!document.hidden)retry();});
    document.addEventListener('supabase:connection',()=>{clearTimeout(retryTimer);const s=getCloudState();if(s.connectionError&&s.user&&!document.hidden&&navigator.onLine!==false)retryTimer=setTimeout(retry,30000);});

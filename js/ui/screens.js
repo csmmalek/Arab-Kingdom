@@ -26,7 +26,7 @@ import {openGarden,loadLocalGarden} from './garden.js';
 import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../cloud/clans.js';
 import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
 import {transferClanLeadership} from '../cloud/clans.js';
-import { scenery, livingKing } from './scenery.js';
+import { scenery } from './scenery.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, refreshLives, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
@@ -134,6 +134,14 @@ function topbar() {
     resource('bar_gem', num(tab==='home'&&!signed?localWallet.gems:p.gems), 'gems', () => {if(tab==='home')return signed?openSupabaseShop(p.uid):openLocalShop(()=>go('shop'));shopTab = 'gems'; go('shop'); }),
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
+}
+// Profile updates patch resource text only: preserve open dialogs, chat and input.
+export function updateLobbyResources(){
+ const bar=document.querySelector('.screen.lobby .topbar');if(!bar||!isCloudSignedIn())return;
+ const p=me(),timer=refreshLives(p),values={coins:num(p.coins),gems:num(p.gems),lives:p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)};
+ for(const [id,value] of Object.entries(values)){const node=bar.querySelector(`#${id}`);if(node&&node.textContent!==value)node.textContent=value;}
+ const name=bar.querySelector('.home-profile-copy strong');if(name)name.textContent=p.name||'Player';
+ const stars=bar.querySelector('.home-profile-copy small');if(stars)stars.textContent=`★ ${num(p.stars)} · ${db.settings.lang==='en'?'Cloud':'سحابي'}`;
 }
 function navIcon(k) { return k === 'chat' ? 'nav_icons/chat.svg' : `nav_icons/${k}`; }
 function navbar() {
@@ -286,8 +294,6 @@ function home() {
       featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry',badge:`${daily.tasks.filter(t=>t.done).length}/3`})),
     powerLightEntry(signed&&navigator.onLine!==false?fb.profile?.winStreak||0:summary.currentStreak),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
-    el('div', { class: 'castle' }, livingKing(t('greetKing')),
-      null),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => {
         if(signed){const status=el('p',{class:'note',role:'status'});modal(t('gift'),[el('p',{},db.settings.lang==='en'?'Daily cloud chest · 100 coins, once per UTC day.':'صندوق سحابي يومي · 100 عملة مرة واحدة لكل يوم UTC.'),btn(t('claim'),async e=>{e.currentTarget.disabled=true;try{const r=await community('daily');await refreshProfile().catch(()=>{});status.textContent=r.duplicate?t('claimed'):'+100 🪙';}catch(error){status.textContent=cloudError(error,db.settings.lang);e.currentTarget.disabled=false;}},'gold'),status]);return;}
@@ -820,11 +826,7 @@ export function openSettings() {
   let m = null;
 
   const sections = () => [
-    btn(s.lang==='en'?'3D treasure studio':'استوديو الكنوز ثلاثي الأبعاد',async()=>{(await import('../../src/chest/OpeningReview.js')).openOpeningReview();},'gold'),
-    btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'),
-    btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'),
     el('h3', {}, `🔊 ${t('audio')}`),
-    volumeSlider('masterVolume',s.lang==='en'?'Master volume':'مستوى الصوت العام'),
     volumeSlider('musicVolume',s.lang==='en'?'Music volume':'مستوى الموسيقى'),
     volumeSlider('sfxVolume',s.lang==='en'?'Effects volume':'مستوى المؤثرات'),
     line(t('music'), toggle('music')),
@@ -834,19 +836,16 @@ export function openSettings() {
     el('h3', {}, `🎛 ${t('display')}`),
     line(t('quality'), seg('quality')),
     line(t('animations'), seg('anim')),
-    line(t('fps'), seg('fps')),
-    line(t('theme'), seg('theme')),
     line(t('contrast'), toggle('contrast')),
-    line(t('powerSave'), toggle('power')),
     el('h3', {}, `🔔 ${t('notifications')}`),
     line(t('notifications'), toggle('notifications')),
-    el('small', { class: 'note' }, t('prefsNote')),
     el('h3', {}, `☁️ ${t('cloudTitleShort')}`),
     (() => {
       const c = cloudState();
       return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small');
     })(),
-    adminSlot,btn(s.lang==='en'?'Cloud developer administration':'إدارة المطور السحابية',async()=>{if(!requireCloudSignIn())return;const {openAdmin}=await import('./admin.js');openAdmin();},'blue small'),
+    adminSlot,
+    !cloudState().isAdmin&&isCloudSignedIn()?btn(s.lang==='en'?'Developer access':'وصول المطور',async()=>{const {openAdmin}=await import('./admin.js');openAdmin();},'blue small'):null,
     btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
     btn(t('support'), () => {
       if (!requireCloudSignIn()) return;
@@ -879,6 +878,9 @@ export function openSettings() {
   m = modal(t('settings'), body);
   isCloudAdmin().then((ok) => {
     if (!ok || adminSlot.childElementCount) return;
+    adminSlot.append(btn(s.lang==='en'?'3D treasure studio':'استوديو الكنوز ثلاثي الأبعاد',async()=>{(await import('../../src/chest/OpeningReview.js')).openOpeningReview();},'gold'));
+    adminSlot.append(btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'));
+    adminSlot.append(btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'));
     adminSlot.append(btn('🛠 Admin · ☁️', async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'));
   }).catch(() => {});
   return m;

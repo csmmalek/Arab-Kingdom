@@ -6,7 +6,7 @@ import { sound } from './ui/sound.js';
 import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
 import { applyPrefs } from './ui/prefs.js';
-import { go } from './ui/screens.js';
+import { go, updateLobbyResources } from './ui/screens.js';
 import { initBackendUi } from './ui/account.js';
 
 mountViewport();
@@ -57,6 +57,6 @@ mountOutbox();
 mountAuthCallback();
 document.addEventListener('supabase:recovery',async()=>{const {openAccount}=await import('./ui/account.js');openAccount();});
 initBackendUi();
-document.addEventListener('supabase:profile', refreshLobbyIfVisible);
+document.addEventListener('supabase:profile',()=>{const b=activeBan();if(b)renderBanned(b);else updateLobbyResources();});
 document.addEventListener('supabase:auth', refreshLobbyIfVisible);
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });
