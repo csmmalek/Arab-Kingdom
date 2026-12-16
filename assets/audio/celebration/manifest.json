@@ -5,11 +5,11 @@
   "files": [
     {
       "event": "win",
-      "file": "win.ogg",
-      "bytes": 22460,
-      "sha256": "206b5cb18870c1faa393047cb857eda28441b9682380c9eb5910119ea04c2ece",
-      "gitBlob": "e12d2cfa2f2a90c038d148a652aaf40e61fe2185",
-      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Jingle sounds (85 sounds)/jingles_STEEL/jingles_STEEL07.ogg"
+      "file": "victory-bright.ogg",
+      "bytes": 16981,
+      "sha256": "88da900ec74a79fb845f2dcf2068383998833a9ee1b87a23f074924781af5700",
+      "gitBlob": "f01f42f49bf3b074bb42ac65060dc8c472b49856",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Jingle sounds (85 sounds)/jingles_PIZZA/jingles_PIZZA03.ogg"
     },
     {
       "event": "match",

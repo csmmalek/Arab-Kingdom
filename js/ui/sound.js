@@ -1,3 +1,4 @@
+import {MusicCrossfade} from '../core/music-crossfade.js';
 import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
 import {createMusicPlaylist} from '../core/music-playlist.js';
 // Decoded WebAudio buffers: no HTMLAudio cloning/decoding on every impact.
@@ -7,8 +8,14 @@ import { db, log, save } from './store.js';
 const volume=(key)=>{const n=Number(db.settings[key]??1);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):1;};
 class SoundManager {
   musicScene='lobby';musicUrl='';gameplayPlaylist=createMusicPlaylist(GAMEPLAY_MUSIC.map(t=>t.url));failedMusic=new Set();
-  background=false; cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; music=null; active=new Set(); loops=new Map();
+  background=false; cache=new Map(); last={}; generation=0; masterVolume=.82; ctx=null; master=null; active=new Set(); loops=new Map();
+  get music(){return this.musicMixer.current;}
   constructor(){
+    this.musicMixer=new MusicCrossfade({onNext:()=>{if(this.background||document.hidden||!db.settings.music)return;if(this.musicScene==='gameplay')this.nextGameplayMusic();else this.musicMixer.play(SOUNDS.music,{force:true});},onError:url=>{
+      if(this.musicScene!=='gameplay'||this.background||!db.settings.music)return;
+      this.failedMusic.add(url);log('gameplay music unavailable');const available=GAMEPLAY_MUSIC.map(t=>t.url).filter(u=>!this.failedMusic.has(u));
+      if(available.length){this.musicUrl=available[0];this.syncMusic();}
+    }});
     document.addEventListener('pointerdown',()=>this.unlock(),{passive:true,capture:true});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.suspend();else this.foreground();});
     window.addEventListener('pagehide',()=>this.suspend());
@@ -19,7 +26,7 @@ class SoundManager {
     document.addEventListener('pause',()=>this.suspend());
     document.addEventListener('resume',()=>{if(!document.hidden)this.foreground();});
   }
-  suspend(){this.background=true;this.music?.pause();this.stopAll();if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});}
+  suspend(){this.background=true;this.musicMixer.pause();this.stopAll();if(this.ctx?.state==='running')this.ctx.suspend().catch(()=>{});}
   foreground(){this.background=false;this.syncMusic();}
   context(){
     if(this.ctx)return this.ctx;
@@ -69,7 +76,7 @@ class SoundManager {
   stopLoop(key){const record=this.loops.get(key);if(!record)return;record.cancelled=true;record.handle?.stop();this.loops.delete(key);}
   stopAll(){this.generation++;for(const key of [...this.loops.keys()])this.stopLoop(key);for(const handle of [...this.active])handle.stop();}
   // Fixed background level: effects no longer lower and raise music.
-  duck(){if(this.music)this.music.volume=.3*volume('masterVolume')*volume('musicVolume');}
+  duck(){this.musicMixer.setLevel((this.musicScene==='gameplay'?.4:.3)*volume('masterVolume')*volume('musicVolume'),{immediate:this.music?.getAttribute('src')===(this.musicUrl||SOUNDS.music)});}
   syncVolumes(){if(this.master)this.master.gain.setTargetAtTime(this.masterVolume*volume('masterVolume')*volume('sfxVolume'),this.ctx.currentTime,.015);this.duck();if(!db.settings.sfx)for(const h of [...this.active])h.stop();}
   setMusicScene(scene,{newRound=false}={}){
     scene=scene==='gameplay'?'gameplay':'lobby';
@@ -86,21 +93,9 @@ class SoundManager {
     this.syncVolumes();
     if(!document.hidden)this.unlock();
     if(this.background||document.hidden||!db.settings.sfx)this.stopAll();
-    if(this.background||document.hidden||!db.settings.music||!SOUNDS.music){this.music?.pause();return;}
+    if(this.background||document.hidden||!db.settings.music||!SOUNDS.music){this.musicMixer.pause();return;}
     const url=this.musicUrl||SOUNDS.music;
-    if(!this.music){
-      this.music=new Audio();this.music.volume=.3;
-      this.music.addEventListener('ended',()=>{if(this.musicScene==='gameplay'&&!this.background&&!document.hidden&&db.settings.music)this.nextGameplayMusic();});
-      this.music.addEventListener('error',()=>{
-        if(this.musicScene!=='gameplay'||this.background||!db.settings.music)return;
-        this.failedMusic.add(this.musicUrl);log('gameplay music unavailable');
-        const available=GAMEPLAY_MUSIC.map(t=>t.url).filter(u=>!this.failedMusic.has(u));
-        if(available.length){this.musicUrl=available[0];this.syncMusic();}
-      });
-    }
-    if(this.music.getAttribute('src')!==url){this.music.pause();this.music.src=url;this.music.load();}
-    this.music.loop=this.musicScene!=='gameplay';
-    this.duck();this.music.play().catch(()=>{});
+    this.musicMixer.play(url);
   }
   toggleMusic(){db.settings.music=!db.settings.music;save();this.syncMusic();return db.settings.music;}
   setVolume(value){db.settings.masterVolume=Math.max(0,Math.min(1,Number(value)||0));this.syncVolumes();}

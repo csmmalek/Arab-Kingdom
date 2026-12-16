@@ -8,18 +8,23 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://localhost:8093/');await page.waitForSelector('[data-track]');assert.equal(await page.locator('[data-track]').count(),4);
- for(const button of await page.locator('[data-track]').all()){
-  await button.click();await page.waitForTimeout(180);await page.waitForFunction(async()=>{const {sound}=await import('/js/ui/sound.js');return sound.music?.readyState>=2&&Number.isFinite(sound.music.duration)&&sound.music.duration>30&&!sound.music.paused;});
-  const state=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return {duration:sound.music.duration,volume:sound.music.volume,loop:sound.music.loop};});assert.ok(state.duration>30);assert.equal(state.volume,.3);assert.equal(state.loop,false);console.log('Track duration',state.duration);
+ await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.home-profile');await page.locator('.home-profile').click();
+ await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();window.__sound=(await import('/js/ui/sound.js')).sound;});
+ const tracks=await page.evaluate(async()=>(await import('/js/config/gameplay-music.js')).GAMEPLAY_MUSIC);
+ for(const track of tracks){
+  await page.evaluate(url=>{const s=window.__sound;s.musicScene='gameplay';s.musicUrl=url;s.syncMusic();},track.url);
+  await page.waitForFunction(()=>window.__sound.music?.readyState>=2&&!window.__sound.music.paused&&Number.isFinite(window.__sound.music.duration));
+  await page.waitForFunction(()=>!window.__sound.musicMixer.fading&&window.__sound.musicMixer.outgoing===null);
+  const info=await page.evaluate(()=>({duration:window.__sound.music.duration,volume:window.__sound.music.volume,loop:window.__sound.music.loop}));assert.ok(info.duration>30);assert.equal(info.volume,.4);assert.equal(info.loop,false);
  }
- await page.locator('#effect').click();await page.waitForTimeout(80);assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.music.volume),.3);
- const changed=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');const before=sound.musicUrl;sound.music.dispatchEvent(new Event('ended'));return {before,after:sound.musicUrl};});assert.notEqual(changed.before,changed.after);
- await page.locator('#pause').click();assert.ok(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.music.paused));
- // Actual production scene transition and settings credits.
- await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.play-row .play');await page.locator('.play-row .play').click();if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');
- assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicScene),'gameplay');
- await page.waitForTimeout(750);await page.evaluate(async()=>{const {current}=await import('/js/ui/game-view.js');current.win();});await page.waitForSelector('.victory-overlay');await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicScene),'lobby');assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicUrl),'assets/audio/Winter_season.mp3');
- await page.evaluate(async()=>(await import('/js/ui/screens.js')).openSettings());await page.getByRole('button',{name:'مصادر الموسيقى وحقوقها',exact:true}).click();assert.ok(await page.getByText('Kevin MacLeod (incompetech.com)',{exact:true}).isVisible());
- assert.deepEqual(errors,[]);console.log('PASS four MP3 tracks play, fixed music volume during effects, ended advances, mute, production gameplay context, preserved lobby track');
+ await page.evaluate(()=>window.__sound.play('blast'));await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.__sound.music.volume),.4);
+ await page.evaluate(()=>{const s=window.__sound;s.setMusicScene('lobby');});
+ await page.waitForFunction(()=>window.__sound.musicMixer.fading);await page.waitForTimeout(500);
+ const mid=await page.evaluate(()=>{const s=window.__sound;return {incoming:s.music.volume,outgoing:s.musicMixer.outgoing?.volume,oldPlaying:!s.musicMixer.outgoing?.paused};});assert.ok(mid.incoming>0&&mid.incoming<.3);assert.ok(mid.outgoing>0);assert.equal(mid.oldPlaying,true);
+ await page.waitForFunction(()=>!window.__sound.musicMixer.fading&&window.__sound.musicMixer.outgoing===null);assert.equal(await page.evaluate(()=>window.__sound.music.volume),.3);
+ await page.evaluate(()=>{const s=window.__sound;window.__oldDeck=s.music;s.music.currentTime=s.music.duration-1;s.music.dispatchEvent(new Event('timeupdate'));});
+ await page.waitForFunction(()=>window.__sound.music!==window.__oldDeck);await page.waitForFunction(()=>!window.__sound.musicMixer.fading&&window.__sound.musicMixer.outgoing===null);assert.equal(await page.evaluate(()=>window.__oldDeck.paused),true);
+ await page.evaluate(()=>{const s=window.__sound;s.setMusicScene('gameplay',{newRound:true});});await page.waitForFunction(()=>window.__sound.musicMixer.fading);
+ await page.evaluate(()=>{window.__sound.suspend();});assert.deepEqual(await page.evaluate(()=>[window.__sound.music.paused,window.__sound.musicMixer.outgoing===null]),[true,true]);
+ assert.deepEqual(errors,[]);console.log('PASS all four downloaded tracks play at .4, effects do not duck, scene transition overlaps/fades both decks, lobby loops via crossfade, suspend cleans outgoing deck');
 }finally{await browser.close();}

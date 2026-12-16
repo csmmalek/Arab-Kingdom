@@ -14,7 +14,7 @@ export const SOUNDS = {
   blast: 'assets/audio/action/blast.wav',
   crack: AUDIO + 'glass.mp3',
   shatter: AUDIO + 'light_bulb_breaking.mp3',
-  win: 'assets/audio/celebration/win.ogg',
+  win: 'assets/audio/celebration/victory-bright.ogg',
   lose: AUDIO + 'computer_error.mp3',
   hammer: AUDIO + 'staple_gun.mp3',
   zap: 'assets/audio/refined/light-charge.wav',
