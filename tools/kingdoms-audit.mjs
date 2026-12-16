@@ -31,7 +31,7 @@ try {
   await page.waitForTimeout(3500);
   // Existing admin fixture exercises result persistence, not a claimed naturally won board.
   await page.evaluate(async()=>{(await import('/js/ui/game-view.js')).current.win();});
-  await page.waitForSelector('.stars');
+  await page.waitForSelector('.victory-overlay .victory-stars');
   const result=await page.evaluate(async()=>{
     const {loadJournal}=await import('/js/ui/journal.js');const {loadLocalGarden}=await import('/js/ui/garden.js');
     return {journal:loadJournal(),garden:loadLocalGarden()};
@@ -53,7 +53,7 @@ try {
   await page.locator('.atlas-entry').click();
   assert.equal(await page.getByRole('button',{name:'Journey journal',exact:true}).count(),1);
   await page.getByRole('button',{name:'Journey journal',exact:true}).click();
-  assert.equal(await page.locator('.journal-achievement').count(),4);
+  assert.equal(await page.locator('.journal-achievement').count(),await page.evaluate(async()=>(await import('/js/core/journal.js')).ACHIEVEMENTS.length));
   assert.deepEqual(errors,[]);
   console.log('PASS atlas: five regions, contiguous level locks, real board move, result fixture persistence/reload, achievement, account isolation and mobile bounds (not cloud sync)');
 } finally {await browser.close();}

@@ -1,0 +1,11 @@
+import {COLORS} from './defs.js';
+// Authored optional modes. No paid inventory, campaign stars, hearts or cloud rewards.
+export const KINGDOM_TRIALS=Object.freeze([
+ {id:'sun-harvest',ar:'حصاد الشمس',en:'Sun harvest',descAr:'اجمع الشمس والزمرد ضمن الحركات المتاحة.',descEn:'Collect suns and emeralds within the move limit.',moves:18,seed:74123,goals:[{type:'lion',count:24},{type:'hexagon',count:24}],blockers:[],keys:0,specials:[]},
+ {id:'key-rescue',ar:'إنقاذ المفاتيح',en:'Key rescue',descAr:'اجمع المفتاحين من القطع؛ لا يكفي تكسير الصناديق.',descEn:'Collect both keys carried by pieces; clearing crates alone is not enough.',moves:20,seed:84031,goals:[{type:'key',count:2}],keys:2,blockers:[{type:'woodcrate',r:3,c:2},{type:'woodcrate',r:3,c:5}],specials:[{type:'propeller',r:5,c:4}]},
+ {id:'garden-repair',ar:'ترميم الممر',en:'Path restoration',descAr:'اكسر الصناديق وافتح سلاسل القفل باستخدام الدمج.',descEn:'Break the crates and unlock the chains with combinations.',moves:20,seed:95021,goals:[{type:'woodcrate',count:4},{type:'royalchain',count:4}],keys:0,blockers:[...[1,3,5,6].map(c=>({type:'woodcrate',r:4,c})),...[1,3,5,6].map(c=>({type:'royalchain',r:2,c}))],specials:[{type:'rocketH',r:5,c:3},{type:'tnt',r:5,c:4}]},
+]);
+export const trialForId=id=>KINGDOM_TRIALS.find(t=>t.id===id)||null;
+export function trialLevel(trial){trial=trialForId(trial?.id);if(!trial)throw Error('UNKNOWN_TRIAL');return structuredClone({id:1,seed:trial.seed,moves:trial.moves,colors:COLORS.slice(0,4),voids:[],blockers:trial.blockers,keys:trial.keys,goals:trial.goals,specials:trial.specials});}
+export function readTrialRecord(raw){const results={};if(raw?.version===1&&raw.results&&typeof raw.results==='object')for(const trial of KINGDOM_TRIALS){const r=raw.results[trial.id];if(r&&Number.isInteger(r.bestMoves)&&r.bestMoves>=0&&r.bestMoves<=trial.moves)results[trial.id]={bestMoves:r.bestMoves};}return {version:1,results};}
+export function completeTrial(raw,id,moves){const state=readTrialRecord(raw),trial=trialForId(id);if(!trial||!Number.isInteger(moves)||moves<0||moves>trial.moves)return state;const best=state.results[id]?.bestMoves??-1;return {version:1,results:{...state.results,[id]:{bestMoves:Math.max(best,moves)}}};}

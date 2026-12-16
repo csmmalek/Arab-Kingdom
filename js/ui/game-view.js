@@ -1,3 +1,5 @@
+import {trialForId,trialLevel} from '../core/kingdom-trials.js';
+import {saveTrialVictory} from './kingdom-trials.js';
 import {loadLocalGarden,openGarden} from './garden.js';
 import {createTimelineBatch} from '../core/timeline-batch.js';
 import {recordLocalLoss} from './local-lives.js';
@@ -48,16 +50,17 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null, sandboxGame = null, onMeasure = null }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null, sandboxGame = null, onMeasure = null, trialId = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
+  const trial=test&&free&&!gardenPractice&&!onlineSession?trialForId(trialId):null;
   sound.setMusicScene('gameplay',{newRound:true});
-  const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
+  const level = trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
-  const seed=onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
-  const game = (test&&free&&!gardenPractice&&!onlineSession&&sandboxGame instanceof Game?sandboxGame:null)||restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
-  if (startPieces.length) game.addSpecials(startPieces);
+  const seed=trial?trial.seed:onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
+  const game = (test&&free&&!gardenPractice&&!onlineSession&&!trial&&sandboxGame instanceof Game?sandboxGame:null)||restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,trial?1:onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
+  if (startPieces.length&&!trial) game.addSpecials(startPieces);
   const measure=(label,fn)=>{if(!onMeasure)return fn();const began=performance.now();try{return fn();}finally{onMeasure(label,performance.now()-began);}};
   const p = test&&free&&!gardenPractice&&!onlineSession?{...me(),boosters:{hammer:99,arrow:99,cannon:99,shuffle:99}}:onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
   const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
@@ -88,7 +91,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const guardian=boss?guardianHud(boss):null;
   const root = el('section', { class: `screen game${boss?' boss-game':''}` }, el('div',{class:'scenery reference-gameplay-scenery','aria-hidden':'true'},el('img',{src:'assets/gameplay/garden-castle.webp',alt:'',decoding:'async'})),
     el('header', { class: 'game-head' },
-      el('div', { class: 'level-tag' }, el('b',{},`${t('level')} ${n}`),el('small',{},onlineSession?(db.settings.lang==='en'?'Cloud round':'جولة سحابية'):boss?(db.settings.lang==='en'?'Guardian':'الحارس'):gardenPractice?(db.settings.lang==='en'?'Kingdom journey':'رحلة المملكة'):(db.settings.lang==='en'?'Adventure':'المغامرة'))),
+      el('div', { class: 'level-tag' }, el('b',{},trial?(db.settings.lang==='en'?trial.en:trial.ar):`${t('level')} ${n}`),el('small',{},trial?(db.settings.lang==='en'?'Local trial · no hearts':'تحدٍ محلي · بلا قلوب'):onlineSession?(db.settings.lang==='en'?'Cloud round':'جولة سحابية'):boss?(db.settings.lang==='en'?'Guardian':'الحارس'):gardenPractice?(db.settings.lang==='en'?'Kingdom journey':'رحلة المملكة'):(db.settings.lang==='en'?'Adventure':'المغامرة'))),
       el('div', { class: 'goals' }, el('small', {}, t('goals')), goalBox),
       el('div', { class: 'moves' }, el('small', {}, t('moves')), movesNum),btn('',pause,'reference-pause pausebtn',{'aria-label':t('paused')})),
     guardian?.root, el('div', { class: 'board-wrap' }, board), hint,
@@ -462,7 +465,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   }
 
   function drawBoosters() {
-    if(boss){boosters.replaceChildren(el('small',{},db.settings.lang==='en'?'Local challenge · use board combinations · no paid tools':'تحدٍ محلي · استخدم دمج القطع · دون أدوات مدفوعة'));return;}
+    if(boss||trial){boosters.replaceChildren(el('small',{},db.settings.lang==='en'?'Local challenge · use board combinations · no paid tools':'تحدٍ محلي · استخدم دمج القطع · دون أدوات مدفوعة'));return;}
     boosters.replaceChildren(...['hammer', 'arrow', 'cannon', 'shuffle'].map((name) => {
       const have = p.boosters[name] || 0;
       return el('button', { class: `booster ${tool === name ? 'active' : ''} ${have ? '' : 'empty'}`, type: 'button', onclick: () => {
@@ -519,6 +522,12 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
+    if(trial){
+      finished=true;const won=game.status==='won',en=db.settings.lang==='en';
+      const saved=won?saveTrialVictory(sessionOwner,trial.id,game.moves):true;
+      const result=modal(won?t('victory'):t('outMoves'),[won?victoryArt(game.moves>=trial.moves*.3?3:game.moves>=trial.moves*.1?2:1):null,el('p',{},won?(saved?(en?'Trial completed · local badge saved, no currency reward':'اكتمل التحدي · حُفظ الإنجاز المحلي دون مكافأة عملة'):(en?'Trial completed but saving failed':'اكتمل التحدي لكن تعذر حفظ الإنجاز')):(en?'Try a different combination. Hearts and balances are unchanged.':'جرّب دمجًا مختلفًا. القلوب والأرصدة لم تتغير.')),btn(t('retry'),()=>exit(n),'gold'),btn(en?'Back to trials':'عودة إلى التحديات',()=>exit(),'blue')],{closable:false});
+      if(won)celebrateVictory(result.root);else sound.play('lose');return;
+    }
     if (game.status === 'won') {
       finished = true;
       const coinsBeforeWin=loadJournal(sessionOwner).wallet.coins;

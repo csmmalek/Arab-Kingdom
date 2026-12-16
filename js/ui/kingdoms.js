@@ -1,3 +1,4 @@
+import {openKingdomTrials} from './kingdom-trials.js';
 import {openExpedition} from './expedition.js';
 import {openReplays} from './replays.js';
 import {BOSSES} from '../core/bosses.js';
@@ -9,20 +10,20 @@ import {loadLocalGarden} from './garden.js';
 import {loadJournal,journeyOwner} from './journal.js';
 import {db} from './store.js';
 import {el,btn,modal,toast} from './dom.js';
-export function openKingdoms(onPlay,onBoss){
+export function openKingdoms(onPlay,onBoss,onTrial){
  const owner=journeyOwner(),en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar;
  const body=el('div',{class:'kingdom-atlas'});
  const m=modal(txt('أطلس الممالك','Kingdom atlas'),body);
  m.root.querySelector('.dialog').classList.add('atlas-dialog');
  const valid=()=>{if(journeyOwner()===owner)return true;m.close();return false;};
  const wins=()=>loadLocalGarden(`arab-kingdom-garden-v1:${owner}`).wonLevels;
- const notice=()=>el('p',{class:'atlas-notice'},txt('رحلة محلية على هذا الجهاز • بلا إنفاق أو مكافآت سحابية. الخريطة تقسّم المراحل الحالية؛ عوائق وموسيقى المناطق الخاصة لم تُضف بعد.','Device-only journey • no spending or cloud rewards. This map organizes the existing levels; region-specific obstacles and music are not yet included.'));
+ const notice=()=>el('p',{class:'atlas-notice'},txt('الخريطة تعرض تقدم الرحلة على هذا الجهاز. نوع الجولة يظهر قبل البدء؛ المكافآت السحابية تحتاج توثيقًا. تحديات المملكة اختيارية ومحلية بلا عملات.','Map progress is stored on this device. Round type is shown before starting; cloud rewards require verification. Kingdom trials are optional and local, with no currency rewards.'));
  function launch(n){
   if(!valid())return;
   if(n>campaignFrontier(wins()))return toast(txt('أكمل المرحلة السابقة أولًا','Complete the previous level first'));
   m.close();onPlay(n);
  }
- function header(){return el('div',{class:'atlas-tabs'},btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'),btn(txt('المرافقون','Companions'),()=>{if(valid()){m.close();openExpedition('companions');}},'blue small'),btn(txt('التحف','Relics'),()=>{if(valid()){m.close();openExpedition('relics');}},'blue small'));}
+ function header(){return el('div',{class:'atlas-tabs'},onTrial?btn(txt('التحديات','Trials'),()=>{if(valid()){m.close();openKingdomTrials(onTrial);}},'gold small',{'data-open-trials':'true'}):null,btn(txt('الممالك','Kingdoms'),draw,'blue small'),btn(txt('سجل الرحلة','Journey journal'),journal,'blue small'),btn(txt('المرافقون','Companions'),()=>{if(valid()){m.close();openExpedition('companions');}},'blue small'),btn(txt('التحف','Relics'),()=>{if(valid()){m.close();openExpedition('relics');}},'blue small'));}
  function guardianCard(k,frontier){
   const boss=BOSSES.find(b=>b.region===k.id),unlocked=frontier>boss.level,done=loadBossRecord(owner).defeated.includes(boss.id);
   const art=el('div',{class:'guardian-card-art'});art.innerHTML=guardianArt(boss);

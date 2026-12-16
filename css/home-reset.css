@@ -58,3 +58,5 @@
 .vault-chest-art{width:112px;height:112px;border-radius:16px;border:1px solid var(--vault-color)}
 @media(max-height:650px){.vault-chest-art{width:88px;height:88px}}
 .vault-keys{display:flex;align-items:center;gap:8px}.vault-key-icon{width:30px;height:36px;object-fit:contain}
+.kingdom-trial{padding:16px;border:2px solid #dfb56d;background:linear-gradient(145deg,#175f52,#123c42);border-radius:18px;margin:12px 0;color:#fff0c4;display:flex;flex-direction:column;gap:8px}
+.kingdom-trial h3,.kingdom-trial p{margin:0}.trial-record{color:#b8efb2}.atlas-tabs{flex-wrap:wrap}

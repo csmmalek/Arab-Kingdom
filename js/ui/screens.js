@@ -1,3 +1,5 @@
+import {trialForId} from '../core/kingdom-trials.js';
+import {openKingdomTrials} from './kingdom-trials.js';
 import {roundBrief} from './round-brief.js';
 import {homeRegionProgress} from './home-region-progress.js';
 import {powerLightEntry} from './power-light.js';
@@ -249,6 +251,11 @@ async function playGardenLocal(level,{offline=false,prepared=false}={}){
  closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onlineSession,onExit:target=>target?playGardenLocal(target,{offline}):go('home')}));
 }
 
+function playTrial(id){
+ const trial=trialForId(id);if(!trial)return;
+ closeAll();stage().replaceChildren(startLevel(1,{test:true,free:true,trialId:id,onExit:target=>target?playTrial(id):(go('home'),openKingdomTrials(playTrial))}));
+}
+
 function playGuardian(id){
  const boss=bossForId(id);if(!boss)return;
  if(localLives().count<=0){toast(db.settings.lang==='en'?'No hearts':'نفدت القلوب');return;}
@@ -267,7 +274,7 @@ function home() {
     el('h1', { class: 'brand' }, CONFIG.name),
     homeRegionProgress(()=>playGardenLocal()),
     el('div',{class:'home-shortcuts home-rail-left','aria-label':db.settings.lang==='en'?'Kingdom activities':'أنشطة المملكة'},
-      featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian,playTrial),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'ui_icons/garden-tree.svg',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Relics':'التحف',art:'ui_icons/crown_s',onOpen:()=>openExpedition('relics'),className:'relics-entry'})),

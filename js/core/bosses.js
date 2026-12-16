@@ -3,8 +3,8 @@ import {Game} from './engine.js';
 import {COLORS} from './defs.js';
 import {KINGDOMS} from './kingdoms.js';
 export const BOSSES=KINGDOMS.map((k,i)=>({id:`guardian-${k.id}`,region:k.id,level:k.from+9,
- ar:['حارس البلور','سلطان الرمال','حارس الجذور','عملاق الجمر','فارس الكسوف'][i],
- en:['Crystal Warden','Sand Sultan','Root Keeper','Ember Colossus','Eclipse Knight'][i],
+ ar:['حارس الشمس','سلطان الرمال','حارس الجذور','عملاق الجمر','فارس الكسوف'][i],
+ en:['Sun Warden','Sand Sultan','Root Keeper','Ember Colossus','Eclipse Knight'][i],
  health:[8,10,8,12,12][i],armor:[2,2,3,2,3][i],pulseEvery:[3,4,4,4,3][i],
  pulse:['ice1','chain','ice1','ice2','chain'][i],moves:[32,34,34,36,36][i],accent:k.accent}));
 export function bossForId(id){return BOSSES.find(b=>b.id===id)||null;}

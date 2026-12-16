@@ -1,0 +1,205 @@
+{
+  "initial": {
+    "ruleset": 2,
+    "levels": 500,
+    "seeds": 3,
+    "structuralLayouts": 1000,
+    "zeroSampleWins": [
+      230,
+      236,
+      252,
+      310,
+      423,
+      466,
+      472,
+      490,
+      497
+    ],
+    "stuck": 0,
+    "sampleWins": 1295,
+    "note": "Deterministic heuristic bot samples; NOT human win probability or proof of impossibility. No campaign rules changed."
+  },
+  "focused": {
+    "ruleset": 2,
+    "levels": 9,
+    "seeds": 30,
+    "structuralLayouts": 1000,
+    "zeroSampleWins": [],
+    "stuck": 0,
+    "sampleWins": 90,
+    "note": "Deterministic heuristic bot samples; NOT human win probability or proof of impossibility. No campaign rules changed."
+  },
+  "focusedRows": [
+    {
+      "level": 230,
+      "moves": 15,
+      "seeds": 30,
+      "wins": 7,
+      "stuck": 0,
+      "movesLeft": [
+        2,
+        0,
+        4,
+        0,
+        6,
+        3,
+        0
+      ]
+    },
+    {
+      "level": 236,
+      "moves": 15,
+      "seeds": 30,
+      "wins": 21,
+      "stuck": 0,
+      "movesLeft": [
+        4,
+        0,
+        0,
+        0,
+        4,
+        3,
+        0,
+        2,
+        0,
+        4,
+        3,
+        4,
+        4,
+        1,
+        1,
+        2,
+        4,
+        1,
+        7,
+        7,
+        0
+      ]
+    },
+    {
+      "level": 252,
+      "moves": 15,
+      "seeds": 30,
+      "wins": 11,
+      "stuck": 0,
+      "movesLeft": [
+        7,
+        3,
+        4,
+        0,
+        4,
+        5,
+        4,
+        5,
+        2,
+        5,
+        0
+      ]
+    },
+    {
+      "level": 310,
+      "moves": 22,
+      "seeds": 30,
+      "wins": 17,
+      "stuck": 0,
+      "movesLeft": [
+        4,
+        8,
+        0,
+        6,
+        1,
+        4,
+        1,
+        11,
+        5,
+        3,
+        3,
+        7,
+        10,
+        2,
+        1,
+        9,
+        5
+      ]
+    },
+    {
+      "level": 423,
+      "moves": 22,
+      "seeds": 30,
+      "wins": 7,
+      "stuck": 0,
+      "movesLeft": [
+        8,
+        0,
+        6,
+        6,
+        6,
+        5,
+        0
+      ]
+    },
+    {
+      "level": 466,
+      "moves": 22,
+      "seeds": 30,
+      "wins": 14,
+      "stuck": 0,
+      "movesLeft": [
+        8,
+        4,
+        13,
+        5,
+        4,
+        6,
+        0,
+        3,
+        3,
+        3,
+        4,
+        6,
+        9,
+        7
+      ]
+    },
+    {
+      "level": 472,
+      "moves": 15,
+      "seeds": 30,
+      "wins": 3,
+      "stuck": 0,
+      "movesLeft": [
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "level": 490,
+      "moves": 17,
+      "seeds": 30,
+      "wins": 4,
+      "stuck": 0,
+      "movesLeft": [
+        2,
+        6,
+        0,
+        5
+      ]
+    },
+    {
+      "level": 497,
+      "moves": 15,
+      "seeds": 30,
+      "wins": 6,
+      "stuck": 0,
+      "movesLeft": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        1
+      ]
+    }
+  ]
+}
