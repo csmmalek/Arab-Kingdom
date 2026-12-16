@@ -1,0 +1,40 @@
+// Optional PostgreSQL/WASM integration audit: npm install --prefix .arena/sql @electric-sql/pglite
+import {PGlite} from '../.arena/sql/node_modules/@electric-sql/pglite/dist/index.js';
+import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+const db=new PGlite(),owner=crypto.randomUUID(),other=crypto.randomUUID();
+await db.exec(`create role anon;create role authenticated;create schema auth;
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table public.ak_profiles(uid uuid primary key,banned boolean default false);
+create table public.ak_wallets(uid uuid primary key,coins bigint default 0,gems bigint default 0,updated_at timestamptz);
+create table public.ak_inventory(uid uuid primary key,hammer integer default 0,arrow integer default 0,cannon integer default 0,shuffle integer default 0);
+create table public.ak_level_results(uid uuid,level int,primary key(uid,level));
+create function public.ak_require_active() returns void language plpgsql as $$begin if auth.uid() is null or exists(select 1 from public.ak_profiles where uid=auth.uid() and banned) then raise exception 'Account unavailable' using errcode='42501';end if;end$$;
+create function public.ak_shop_state() returns jsonb language plpgsql as $$begin return '{}';end$$;
+grant usage on schema public,auth to authenticated;
+insert into public.ak_profiles values('${owner}',false),('${other}',false);
+insert into public.ak_wallets(uid) values('${owner}'),('${other}');insert into public.ak_inventory(uid) values('${owner}'),('${other}');
+insert into public.ak_level_results select '${owner}',generate_series(1,75);`);
+await db.exec(readFileSync('supabase/migrations/019_earned_chest_vault.sql','utf8'));
+const identity=uid=>db.exec(`select set_config('request.jwt.claim.sub','${uid}',false)`);
+const state=async()=> (await db.query('select public.ak_vault_state() as s')).rows[0].s;
+const action=async(tier,action,id=crypto.randomUUID())=>(await db.query('select public.ak_vault_action($1,$2,$3) as s',[id,tier,action])).rows[0].s;
+try{
+ await identity(owner);await db.exec('set role authenticated');
+ let s=await state();assert.equal(s.chests.length,5);assert.equal(s.keys,7);assert.equal(s.verifiedWins,75);
+ await assert.rejects(db.exec('update public.ak_vault_accounts set keys_spent=0'),/permission denied/);
+ const startId=crypto.randomUUID();await action(1,'start',startId);const first=(await state()).chests[0].unlockAt;
+ assert.equal((await action(1,'start',startId)).duplicate,true);assert.equal((await state()).chests[0].unlockAt,first);
+ await assert.rejects(action(1,'claim'),/not ready/);await assert.rejects(action(2,'start'),/Another chest/);
+ await assert.rejects(action(2,'key',startId),/conflict/);
+ const claimId=crypto.randomUUID(),receipt=await action(1,'key',claimId);assert.equal(receipt.rewards.coins,150);
+ assert.equal((await action(1,'key',claimId)).duplicate,true);assert.equal((await state()).keys,6);
+ await assert.rejects(action(1,'key'),/already opened/);
+ await action(2,'start');await db.exec('reset role');await db.query("update public.ak_vault_chests set unlock_at=now()-interval '1 second' where uid=$1 and tier=2",[owner]);await db.exec('set role authenticated');
+ const timed=crypto.randomUUID();await action(2,'claim',timed);assert.equal((await action(2,'claim',timed)).duplicate,true);
+ await identity(other);assert.equal((await state()).chests.filter(c=>c.earned).length,0);assert.equal((await state()).keys,0);
+ assert.equal((await db.query('select * from public.ak_vault_receipts')).rows.length,0);await assert.rejects(action(1,'key'),/locked/);
+ await identity('');await assert.rejects(state(),/Account unavailable/);
+ await db.exec('reset role');await db.query('update public.ak_profiles set banned=true where uid=$1',[owner]);await identity(owner);await assert.rejects(state(),/Account unavailable/);
+ const wallet=(await db.query('select * from public.ak_wallets where uid=$1',[owner])).rows[0];assert.equal(Number(wallet.coins),550);assert.equal((await db.query('select hammer from public.ak_inventory where uid=$1',[owner])).rows[0].hammer,1);
+ console.log('PASS actual PostgreSQL: five tiers, verified-only unlocks, timer eligibility, key spend, durable duplicate receipts, conflict rollback, RLS isolation/write denial, anonymous/banned rejection, exact once-only wallet rewards');
+}finally{await db.close();}

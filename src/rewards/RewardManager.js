@@ -10,6 +10,9 @@ export function presentationFromReceipt({owner,requestId,source,itemId,receipt})
  if(source==='chest'){
   if(!['chest:snow','chest:royal','chest:treasure'].includes(itemId)||receipt.itemId!==itemId||!receipt.rewards||typeof receipt.rewards!=='object'||Array.isArray(receipt.rewards))throw Error('INVALID_CHEST_RECEIPT');
   rewards=Object.entries(receipt.rewards).map(([kind,amount])=>{if(!allowed.has(kind)||!quantity(amount))throw Error('INVALID_REWARD_AMOUNT');return Object.freeze({kind,amount});});
+ }else if(source==='vault'){
+  if(receipt.uid!==owner||!Number.isInteger(receipt.tier)||receipt.tier<1||receipt.tier>5||!['key','claim'].includes(receipt.action)||!receipt.rewards||typeof receipt.rewards!=='object'||Array.isArray(receipt.rewards))throw Error('INVALID_VAULT_RECEIPT');
+  rewards=Object.entries(receipt.rewards).map(([kind,amount])=>{if(!allowed.has(kind)||!quantity(amount))throw Error('INVALID_REWARD_AMOUNT');return Object.freeze({kind,amount});});
  }else if(source==='cards'){
   if(receipt.uid!==owner||receipt.operation!=='pack'||!Array.isArray(receipt.cards)||![1,5].includes(receipt.cards.length))throw Error('INVALID_CARD_RECEIPT');
   rewards=receipt.cards.map(card=>{if(!Number.isInteger(card)||card<1||card>72)throw Error('INVALID_CARD_ID');return Object.freeze({kind:'card',card,rarity:CARD_RARITY[(card-1)%6],amount:1});});

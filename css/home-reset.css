@@ -49,3 +49,12 @@
 .round-brief-moves{display:block;text-align:center;background:#fff0c1;border:2px solid #d5ad61;border-radius:20px;padding:8px;font-size:22px}
 .round-brief-goals{flex-wrap:wrap}.round-brief-goals .prep-goal{min-width:76px;flex-direction:column;gap:3px;font-size:12px}
 .round-brief-goals .prep-goal b{font-size:20px}
+/* Earned cloud chest inventory: server state, separate from card rarity. */
+.vault-summary{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#13584e;border:2px solid #dfbd6b;border-radius:18px;gap:10px;color:#fff2c9}
+.vault-summary b{font-size:26px}.vault-chest{border:2px solid var(--vault-color);border-radius:20px;background:linear-gradient(145deg,#144f48,#122b37);color:#fff1cd;padding:12px;margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.vault-chest h3,.vault-chest p{margin:2px}.vault-chest>.note{color:#f0dfb5}.vault-chest-art{width:94px;height:80px;object-fit:contain}.vault-chest>b{color:var(--vault-color)}
+.vault-clock{font-variant-numeric:tabular-nums;font-size:18px;color:#f6da88}.vault-chest button{width:100%;min-height:44px}
+@media(max-height:650px){.vault-chest-art{width:72px;height:62px}}
+.vault-chest-art{width:112px;height:112px;border-radius:16px;border:1px solid var(--vault-color)}
+@media(max-height:650px){.vault-chest-art{width:88px;height:88px}}
+.vault-keys{display:flex;align-items:center;gap:8px}.vault-key-icon{width:30px;height:36px;object-fit:contain}

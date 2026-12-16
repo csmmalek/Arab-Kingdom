@@ -1,3 +1,4 @@
+import {VAULT_TIERS} from '../../js/core/chest-vault.js';
 import {el,btn,modal} from '../../js/ui/dom.js';
 import {db} from '../../js/ui/store.js';
 import {getSupabase} from '../../js/supabase/client.js';
@@ -61,7 +62,7 @@ export async function openAcknowledgedReward(input){
    if(dead)return;
    const rarity=input.source==='cards'?descriptor.rewards.reduce((best,r)=>Object.keys(RARITIES).indexOf(r.rarity)>Object.keys(RARITIES).indexOf(best)?r.rarity:best,'COMMON'):undefined;
    try{
-    scene=new OpeningScene(viewport,{controller,profile:productProfile(input.itemId),rarity,low,reduced,isPack:input.source==='cards',onFailure:fallback});await scene.load();
+    scene=new OpeningScene(viewport,{controller,profile:input.source==='vault'?VAULT_TIERS[input.receipt.tier-1].profile:productProfile(input.itemId),rarity,low,reduced,isPack:input.source==='cards',onFailure:fallback});await scene.load();
     if(dead||ticket!==loadTicket)return;
     const r=descriptor.rewards[0];if(r.kind==='card')await scene.setCard(cardPath(r.card),r.rarity);else scene.setReward(r.kind);
     if(dead)return;ready=true;next.disabled=false;status.textContent=text('اضغط لفتح كنزك','Tap to open your treasure');skip.hidden=false;
