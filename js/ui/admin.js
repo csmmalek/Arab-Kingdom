@@ -5,6 +5,12 @@ import {supabaseMessage} from '../supabase/client.js';
 export function openAdmin(){
  const en=db.settings.lang==='en',t=(ar,english)=>en?english:ar,body=el('div',{class:'settings'}),m=modal(t('إدارة المملكة السحابية','Cloud kingdom administration'),body);let busy=false;
  const run=async(op,data)=>{if(busy)return;busy=true;try{await community(op,data);await draw();return true;}catch(e){body.prepend(el('p',{role:'alert'},supabaseMessage(e,en)));return false;}finally{busy=false;}};
+ async function section(title,load){
+  const box=el('section',{class:'admin-section','aria-label':title});body.append(box);let loading=false;
+  const retry=async()=>{if(loading||!box.isConnected)return;loading=true;replaceContent(box,el('p',{role:'status'},t('جارٍ التحميل…','Loading…')));
+   try{await load(box);}catch(error){if(box.isConnected)replaceContent(box,el('h3',{},title),el('p',{role:'alert'},supabaseMessage(error,en)),btn(t('إعادة تحميل هذا القسم','Retry this section'),retry,'blue small'));}finally{loading=false;}
+  };await retry();
+ }
  const field=(label,node)=>el('label',{class:'gui-control'},el('span',{},label),node);
  async function draw(){try{
   const state=await community('adminState');if(!m.root.isConnected)return;
@@ -13,11 +19,15 @@ export function openAdmin(){
    ...state.reports.map(r=>el('article',{class:'community-card'},el('p',{},r.reason),el('small',{},r.status),el('div',{class:'social-actions'},btn(t('تم الحل','Resolve'),()=>run('adminReport',{id:r.id,status:'resolved'}),'gold small'),btn(t('تجاهل البلاغ','Dismiss'),()=>run('adminReport',{id:r.id,status:'dismissed'}),'blue small')))));
   body.append(el('h3',{},t('إدارة اللاعبين','Player management')));
   const search=el('input',{class:'field',placeholder:t('اسم اللاعب أو رقمه','Player name or ID'),'aria-label':t('البحث عن لاعب','Player search')}),list=el('div');body.append(search,btn(t('بحث','Search'),async()=>{try{const players=await community('adminPlayers',{search:search.value.trim()});replaceContent(list,...players.map(p=>el('article',{class:'community-card'},el('b',{},`${p.name} · ${p.playerId}`),el('p',{},`💎 ${p.gems} · 🪙 ${p.coins} · ★ ${p.stars}`),btn(t('تعديل الرصيد','Adjust balance'),()=>adjust(p),'gold small'),btn(p.banned?t('إلغاء الحظر','Unban'):t('حظر اللاعب','Ban player'),()=>{const confirm=modal(t('تأكيد تغيير حالة اللاعب؟','Confirm player status change?'),[btn(t('تأكيد','Confirm'),()=>{confirm.close();run('adminBan',{targetUid:p.uid,banned:!p.banned});},'gold')]);},'blue small'))));}catch(e){list.textContent=supabaseMessage(e,en);}},'blue'),list);
-  const catalog=await community('adminCatalog');if(!m.root.isConnected)return;
-  const catalogBox=el('details',{class:'gui-section'},el('summary',{},t('أسعار متجر الحساب وتفعيل المنتجات','Account shop pricing and products')));body.append(catalogBox);
+  await section(t('أسعار متجر الحساب','Account shop pricing'),async sectionBox=>{
+  const catalog=await community('adminCatalog');if(!sectionBox.isConnected)return;sectionBox.replaceChildren();
+  const catalogBox=el('details',{class:'gui-section'},el('summary',{},t('أسعار متجر الحساب وتفعيل المنتجات','Account shop pricing and products')));sectionBox.append(catalogBox);
   for(const product of catalog){const cost=el('input',{type:'number',class:'field',min:0,max:1000000,value:product.cost,'aria-label':t('السعر','Price')}),active=el('input',{type:'checkbox',checked:product.active,'aria-label':t('مفعّل','Enabled')});catalogBox.append(el('article',{class:'community-card'},el('b',{},productName(product)),field(t('السعر','Price'),cost),field(t('مفعّل','Enabled'),active),btn(t('حفظ','Save'),()=>run('adminCatalogSave',{id:product.id,cost:Math.round(Number(cost.value)),active:active.checked}),'blue small')));}
-  const orders=await community('adminOrders');if(!m.root.isConnected)return;
-  body.append(el('h3',{},t('طلبات شحن الجواهر','Gem top-up orders')),...orders.map(o=>el('article',{class:'community-card'},el('b',{},`${o.name} · ${o.gems} 💎 · $${(o.cents/100).toFixed(2)}`),el('p',{dir:'ltr'},o.phone),el('small',{},o.status),o.status==='pending'?el('div',{class:'social-actions'},btn(t('اعتماد بعد التحقق من الدفع','Approve after verifying payment'),()=>{const c=modal(t('هل تحققت فعليًا من وصول الدفع؟','Have you verified actual payment receipt?'),[btn(t('نعم، اعتماد وإضافة الرصيد','Yes, approve and credit'),()=>{c.close();run('reviewOrder',{id:o.id,decision:'approved'});},'gold')]);},'gold small'),btn(t('رفض','Reject'),()=>run('reviewOrder',{id:o.id,decision:'rejected'}),'blue small')):null)));
+  });
+  await section(t('طلبات شحن الجواهر','Gem top-up orders'),async sectionBox=>{
+  const orders=await community('adminOrders');if(!sectionBox.isConnected)return;sectionBox.replaceChildren();
+  sectionBox.append(el('h3',{},t('طلبات شحن الجواهر','Gem top-up orders')),...orders.map(o=>el('article',{class:'community-card'},el('b',{},`${o.name} · ${o.gems} 💎 · $${(o.cents/100).toFixed(2)}`),el('p',{dir:'ltr'},o.phone),el('small',{},o.status),o.status==='pending'?el('div',{class:'social-actions'},btn(t('اعتماد بعد التحقق من الدفع','Approve after verifying payment'),()=>{const c=modal(t('هل تحققت فعليًا من وصول الدفع؟','Have you verified actual payment receipt?'),[btn(t('نعم، اعتماد وإضافة الرصيد','Yes, approve and credit'),()=>{c.close();run('reviewOrder',{id:o.id,decision:'approved'});},'gold')]);},'gold small'),btn(t('رفض','Reject'),()=>run('reviewOrder',{id:o.id,decision:'rejected'}),'blue small')):null)));
+  });
  }catch(e){
   const denied=e?.code==='42501'&&/admin required/i.test(e?.message||'');
   replaceContent(body,el('p',{role:'alert'},denied?t('هذا الحساب غير معتمد كمطوّر بعد. الاعتماد يُحفظ على السيرفر ويفتح الإدارة تلقائيًا بعد الموافقة.','This account is not an approved developer yet. Approval is stored on the server and unlocks administration automatically.'):supabaseMessage(e,en)),btn(t('إعادة المحاولة','Retry'),draw,'blue'));

@@ -84,3 +84,11 @@ input[type=range],input[type=checkbox],progress{accent-color:#a2c64e}
 .victory-overlay .dialog-body>.btn:last-child{background:none!important;border:0!important;box-shadow:none;color:#745128;text-shadow:none;font-size:16px;min-height:36px}
 @media(max-height:650px){.victory-overlay .dialog-title{padding-top:9px;font-size:25px}.victory-art{height:200px}.victory-medal{width:135px;height:135px}.victory-stars .victory-star{width:54px;height:54px}.victory-stars .victory-star:nth-child(2){width:66px;height:66px}.victory-overlay .dialog-body{padding-bottom:12px;gap:7px}.victory-overlay .dialog-body>p{font-size:14px;padding:6px}.victory-overlay .dialog-body>.btn{min-height:44px}}
 .victory-overlay .dialog>.close{top:8px;inset-inline-end:8px;width:32px;height:32px;z-index:3}
+/* Small segmented controls must not inherit legacy image-slice dimensions. */
+.settings .seg{align-items:center;gap:5px}
+.settings .seg-btn{flex:0 0 auto;min-height:36px;line-height:1.4;padding:4px 9px;border-width:2px 2px 3px;border-radius:11px}
+.settings .seg-btn.on{background:linear-gradient(#9fc452,#60852e);color:#fff6ce;opacity:1;filter:none}
+.settings>.btn{flex-shrink:0;line-height:1.45}
+.admin-section{display:flex;flex-direction:column;gap:9px;min-width:0}
+.admin-section:has([role=alert]){padding:12px;border:1px solid #efca7d;border-radius:13px;background:#533819}
+.player-public-id{color:#ffe9a7;direction:ltr;letter-spacing:.08em}
