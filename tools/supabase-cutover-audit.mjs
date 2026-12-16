@@ -33,7 +33,9 @@ try{
     case 'profile':profile.avatar=d.avatar;profile.bio=d.bio;result=profile;break;
     case 'clans':result=clan?[clan]:[];break;
     case 'friends':result=friends;break;
-    case 'blocks':case 'helpRequests':case 'joinRequests':case 'orders':case 'adminOrders':case 'adminCatalog':result=[];break;
+    case 'helpRequests':result=[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',uid:bob,name:'صديق يحتاج قلب',avatar:1,helpers:[],recipientFull:false,createdAt:new Date().toISOString()}];break;
+    case 'sendHelp':result={id:p.p_data.helpId,duplicate:false};break;
+    case 'blocks':case 'joinRequests':case 'orders':case 'adminOrders':case 'adminCatalog':case 'adminTransactions':result=[];break;
     case 'players':case 'adminPlayers':result=[{uid:bob,playerId:1000002,name:'صديق جديد',avatar:1,stars:0,coins:2000,gems:50}];break;
     case 'createClan':clan={id:clanId,...d,leader:uid,members:1,score:0};profile.clanId=clanId;profile.clanRole='leader';result={clanId};break;
     case 'members':result=[{uid,name:profile.name,role:'leader',stars:0}];break;
@@ -69,7 +71,11 @@ try{
  await page.evaluate(async uid=>{(await import('/js/ui/dom.js')).closeAll();(await import('/src/rewards/PurchaseHistory.js')).openPurchaseHistory(uid);},uid);
  await page.getByRole('button',{name:'إعادة عرض المكافأة',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.opening-primary')?.disabled);await page.getByRole('button',{name:'تخطي الحركة',exact:true}).click();await page.locator('.opening-rewards:visible').waitFor();assert.match(await page.locator('.opening-rewards').innerText(),/3,?000/);assert.equal(calls.filter(c=>c.path.endsWith('/ak_purchase')||c.path.endsWith('/ak_collection')).length,mutationsBeforeReplay,'history replay must not call a purchase/grant RPC');
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('clans');});await page.getByRole('button',{name:'إنشاء تحالف',exact:true}).waitFor();await page.getByRole('button',{name:'إنشاء تحالف',exact:true}).click();await page.getByLabel('اسم التحالف').fill('تحالف التجربة');await page.getByRole('button',{name:'حفظ',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('تحالف التجربة'));
- await page.getByRole('button',{name:'الأصدقاء',exact:true}).click();await page.getByRole('button',{name:/إضافة صديق ·/}).click();await page.getByRole('button',{name:'إضافة صديق',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('تمت الإضافة'));
+ await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('chat');});await page.locator('.heart-request').waitFor();
+ await page.locator('.chat-input').fill('مسودة لا تختفي');await page.getByRole('button',{name:'إرسال قلب',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('.heart-request button')?.disabled);assert.equal(await page.locator('.chat-input').inputValue(),'مسودة لا تختفي');assert.equal(calls.filter(c=>c.data.p_op==='sendHelp').length,1);
+ await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('clans');});
+ await page.getByRole('button',{name:'الأصدقاء',exact:true}).click();await page.getByRole('button',{name:/إضافة صديق ·/}).click();await page.getByRole('button',{name:'إضافة صديق',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('بانتظار القبول'));
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).waitFor();
  for(const [width,height] of [[390,844],[320,568]]){await page.setViewportSize({width,height});const fit=await page.locator('.dialog-body').last().evaluate(n=>{const r=n.getBoundingClientRect();n.scrollTop=10000;return r.bottom<=innerHeight&&r.top>=0&&n.scrollWidth<=n.clientWidth&&!n.textContent.includes('null');});assert.ok(fit,'admin mobile scroll bounds');}
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/screens.js')).play(1);});await page.locator('[data-start-round]').click();await page.waitForSelector('.screen.game');assert.match(await page.locator('.level-tag').textContent(),/سحابية/);assert.equal(calls.filter(c=>c.path.endsWith('/ak_begin_royal_round')).length,1);

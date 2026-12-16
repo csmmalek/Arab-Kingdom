@@ -1,3 +1,5 @@
+import {watchSocial} from '../cloud/social-live.js';
+import {community,refreshProfile} from '../cloud/client.js';
 // الدردشة الحقيقية: العامة + فريقي (الكلان) + خاص (الأصدقاء) عبر Supabase فقط
 import { db, me } from './store.js';
 import { sound } from './sound.js';
@@ -49,6 +51,7 @@ export function chatBody(nav = () => {}) {
   const fb = getCloudState();
   const p = me();
   const box = el('div', { class: 'chat-msgs' });
+  const helps=el('div',{class:'chat-help-feed','aria-live':'polite'});
   const friendBar = el('div', { class: 'row wrap' });
   const input = el('input', { class: 'chat-input', placeholder: t('messagePh'), maxlength: 240, 'aria-label': t('message') });
   const stickers = el('div', { class: 'stickers' });
@@ -75,7 +78,14 @@ export function chatBody(nav = () => {}) {
 
   let blockedSet = new Set();
   let currentMessages = [];
-  let sending = false;
+  let sending = false,helpBusy=false,streamEpoch=0;
+  const loadHelp=async()=>{
+    if(channel!=='clan'||!fb.profile?.clanId)return;
+    try{const rows=await community('helpRequests',{clanId:fb.profile.clanId});if(!helps.isConnected||getCloudState().user?.uid!==fb.user.uid)return;
+     helps.replaceChildren(...rows.map(h=>el('article',{class:'community-card heart-request','data-help-id':h.id},el('strong',{},`${h.name} · ${h.helpers.length}/5`),el('p',{},db.settings.lang==='en'?'Requests hearts':'يطلب قلوبًا'),btn(h.helpers.includes(fb.user.uid)?(db.settings.lang==='en'?'Heart sent':'تم إرسال القلب'):(db.settings.lang==='en'?'Send heart':'إرسال قلب'),async e=>{if(helpBusy)return;helpBusy=true;e.currentTarget.disabled=true;try{await community('sendHelp',{helpId:h.id});await loadHelp();await refreshProfile();}catch(error){toast(cloudError(error,db.settings.lang));e.currentTarget.disabled=false;}finally{helpBusy=false;}},'gold small',{disabled:h.uid===fb.user.uid||h.recipientFull||h.helpers.includes(fb.user.uid)||h.helpers.length>=5}))));
+    }catch(error){if(helps.isConnected)helps.replaceChildren(el('p',{role:'alert'},cloudError(error,db.settings.lang)),btn(db.settings.lang==='en'?'Retry':'إعادة المحاولة',loadHelp,'blue small'));}
+  };
+  const requestHelp=btn(db.settings.lang==='en'?'Request hearts':'طلب قلوب',async e=>{if(helpBusy)return;helpBusy=true;e.currentTarget.disabled=true;try{await community('requestHelp');await loadHelp();}catch(error){toast(cloudError(error,db.settings.lang));}finally{helpBusy=false;e.currentTarget.disabled=false;}},'blue small');
 
   const paintMessages = () => {
     const visible = currentMessages.filter((m) => !blockedSet.has(m.uid));
@@ -136,6 +146,7 @@ export function chatBody(nav = () => {}) {
   }
 
   const startStream = async () => {
+    const streamTicket=++streamEpoch;
     if (unsubChat) { unsubChat(); unsubChat = null; }
     try {
       const blocks = await listBlockedUsers();
@@ -167,16 +178,20 @@ export function chatBody(nav = () => {}) {
     }
 
     box.replaceChildren(el('p', { class: 'note' }, t('loading')));
-    unsubChat = await subscribeChat(
+    const streamOwner=fb.user.uid;
+    const stop = await subscribeChat(
       { channel, targetId },
       (rows) => {
+        if(streamTicket!==streamEpoch||!root.isConnected)return;
         currentMessages = rows;
         paintMessages();
       },
       (err) => {
         box.replaceChildren(el('p', { class: 'note err' }, cloudError(err, db.settings.lang)));
       },
+      root,
     );
+    if(streamTicket!==streamEpoch||!root.isConnected||getCloudState().user?.uid!==streamOwner)stop();else unsubChat=stop;
   };
 
   const send = async (extra = {}) => {
@@ -190,7 +205,7 @@ export function chatBody(nav = () => {}) {
     sending = true;
     try {
       await sendChatMessage({ channel, targetId, text, sticker: extra.sticker || '', heart: !!extra.heart });
-      input.value = '';
+      input.value = '';document.dispatchEvent(new Event('social:refresh'));
       sound.play(extra.heart ? 'create' : 'click');
     } catch (e) {
       toast(cloudError(e, db.settings.lang));
@@ -217,10 +232,12 @@ export function chatBody(nav = () => {}) {
     input,
     el('button', { class: 'chat-tool send', type: 'button', 'aria-label': t('send'), onclick: () => send() }, '➤'));
 
+  const root=el('div', { class: 'chat-body' }, tabsRow, friendBar,channel==='clan'&&fb.profile?.clanId?requestHelp:null,helps,box,stickers,composer);
+  watchSocial(root,loadHelp,{tables:['ak_help_requests','ak_wallets']});
   startStream();
-  return el('div', { class: 'chat-body' }, tabsRow, friendBar, box, stickers, composer);
+  return root;
 }
 
 export function postClanSystem() {
-  // نظام الرسائل التلقائية المحلية معطّل؛ رسائل الكلان حقيقية من Firestore فقط
+  // نظام الرسائل التلقائية المحلية معطّل؛ رسائل التحالف تأتي من Supabase فقط
 }
