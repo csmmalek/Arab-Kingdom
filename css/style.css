@@ -4,7 +4,7 @@ html,body{height:100%;background:var(--deep);color:var(--snow);font-family:'Balo
 #app{position:relative;width:min(100vw,56.25dvh + 40px,480px);height:100dvh;margin:auto;overflow:hidden;background:linear-gradient(var(--deep),var(--sapphire) 35%,var(--sky) 75%,var(--frost));user-select:none}
 #stage,.screen{position:absolute;inset:0}
 .screen{display:flex;flex-direction:column}
-.screen::before{content:'';position:absolute;inset:auto 0 0 0;height:38%;background:url(../assets/hud_elements/balustrade.webp) left bottom 22%/34% no-repeat,url(../assets/hud_elements/tree.webp) right bottom 24%/24% no-repeat;opacity:.55;pointer-events:none}
+.screen::before{content:none}
 .screen>*{position:relative}
 img{max-width:100%;-webkit-user-drag:none}
 button,input,select,textarea{font:inherit;color:inherit}
