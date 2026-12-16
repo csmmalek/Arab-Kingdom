@@ -1,0 +1,23 @@
+import {PGlite}from'../.arena/sql/node_modules/@electric-sql/pglite/dist/index.js';import{readFileSync}from'node:fs';import assert from'node:assert/strict';
+const db=new PGlite(),[owner,economy,support,auditor,player]=Array.from({length:5},()=>crypto.randomUUID());
+try{await db.exec(`create role anon;create role authenticated;create schema auth;grant usage on schema public,auth to authenticated;
+create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table ak_profiles(uid uuid primary key,name text default 'Player',player_id int,banned boolean default false,created_at timestamptz default now());
+create table ak_wallets(uid uuid primary key,lives int default 2,level int default 1,stars int default 0,life_at timestamptz default now(),updated_at timestamptz default now());
+create table ak_admins(uid uuid primary key);create table ak_admin_audit(id uuid primary key,actor uuid,target uuid,operation text,data jsonb,created_at timestamptz);
+alter table ak_wallets enable row level security;alter table ak_admin_audit enable row level security;revoke all on ak_wallets,ak_admin_audit,ak_admins from public,anon,authenticated;
+create function ak_require_active()returns void language plpgsql security definer as $$begin if auth.uid() is null or not exists(select 1 from public.ak_profiles where uid=auth.uid() and not banned)then raise exception 'Account unavailable';end if;end$$;
+insert into ak_profiles(uid)values('${owner}'),('${economy}'),('${support}'),('${auditor}'),('${player}');insert into ak_wallets(uid)select uid from ak_profiles;insert into ak_admins values('${owner}');`);
+await db.exec(readFileSync('supabase/migrations/022_staff_console.sql','utf8'));
+const as=async uid=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);await db.exec('set role authenticated');};
+const call=async(op,data={})=>(await db.query('select ak_admin_console($1,$2) as r',[op,data])).rows[0].r;
+const setRole=async(uid,role)=>call('setRole',{id:crypto.randomUUID(),targetUid:uid,role,reason:'Test assignment'});
+await as(player);await assert.rejects(call('capabilities'),/Admin required/);await assert.rejects(db.exec(`insert into ak_staff_roles values('${player}','economy','${player}',now())`),/permission denied/);
+await as(owner);assert.equal((await call('capabilities')).owner,true);await setRole(economy,'economy');await setRole(support,'support');await setRole(auditor,'auditor');await assert.rejects(setRole(owner,'none'),/protected/);
+await as(support);assert.equal((await call('players')).length,5);await assert.rejects(setRole(player,'economy'),/Owner required/);await assert.rejects(call('logs'),/Capability required/);await assert.rejects(call('adjustLives',{}),/Capability required/);
+await as(economy);const payload={id:crypto.randomUUID(),targetUid:player,delta:2,reason:'Verified compensation'};assert.equal((await call('adjustLives',payload)).duplicate,false);assert.equal((await call('adjustLives',payload)).duplicate,true);await assert.rejects(call('adjustLives',{...payload,delta:1}),/Request conflict/);await assert.rejects(call('adjustLives',{...payload,id:crypto.randomUUID(),delta:2}),/out of range/);await assert.rejects(call('roles'),/Owner required/);await assert.rejects(db.exec('update ak_wallets set lives=5'),/permission denied/);
+await as(auditor);assert.equal((await call('logs')).length,4);assert.equal((await call('health')).database,'reachable');await assert.rejects(call('players'),/Capability required/);
+await as(owner);await setRole(economy,'none');await as(economy);await assert.rejects(call('adjustLives',payload),/Admin required/);
+await db.exec('reset role');assert.equal((await db.query('select lives from ak_wallets where uid=$1',[player])).rows[0].lives,4);assert.equal((await db.query("select count(*)::int as n from ak_admin_audit where operation='console:adjustLives'")).rows[0].n,1);await db.query('update ak_profiles set banned=true where uid=$1',[support]);await as(support);await assert.rejects(call('capabilities'),/unavailable/);await as('');await assert.rejects(call('health'),/unavailable/);
+console.log('PASS PostgreSQL staff roles: no self-escalation, owner protection, support/economy/auditor boundaries, audited idempotent heart change, conflict/range rollback, revoke and banned/anonymous denial; no client table writes. Synthetic accounts, no live player mutations.');
+}finally{await db.close();}
