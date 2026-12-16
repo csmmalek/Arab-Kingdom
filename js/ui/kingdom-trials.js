@@ -1,8 +1,9 @@
+import {readLinkedItem,writeLinkedItem} from '../core/guest-link.js';
 import {KINGDOM_TRIALS,readTrialRecord,completeTrial} from '../core/kingdom-trials.js';
 import {journeyOwner} from './journal.js';import {db} from './store.js';import {el,btn,modal} from './dom.js';
 const key=owner=>`arab-kingdom-trials-v1:${owner}`;
-export function loadTrialRecord(owner=journeyOwner()){try{return readTrialRecord(JSON.parse(localStorage.getItem(key(owner))));}catch{return readTrialRecord(null);}}
-export function saveTrialVictory(owner,id,moves){if(journeyOwner()!==owner)return false;try{localStorage.setItem(key(owner),JSON.stringify(completeTrial(loadTrialRecord(owner),id,moves)));return true;}catch{return false;}}
+export function loadTrialRecord(owner=journeyOwner()){try{return readTrialRecord(JSON.parse(readLinkedItem(localStorage,key(owner))));}catch{return readTrialRecord(null);}}
+export function saveTrialVictory(owner,id,moves){if(journeyOwner()!==owner)return false;try{writeLinkedItem(localStorage,key(owner),JSON.stringify(completeTrial(loadTrialRecord(owner),id,moves)));return true;}catch{return false;}}
 export function openKingdomTrials(onPlay){
  const owner=journeyOwner(),en=db.settings.lang==='en',txt=(ar,b)=>en?b:ar,record=loadTrialRecord(owner);
  const m=modal(txt('تحديات المملكة','Kingdom trials'),[

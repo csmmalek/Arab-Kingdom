@@ -62,6 +62,11 @@ try{
  assert.ok(await page.evaluate(()=>window.__walletLobby===document.querySelector('.screen.lobby')&&window.__walletDialog.root.isConnected));
  await page.evaluate(()=>window.__walletDialog.close());profile.gems=150;await page.evaluate(async()=>{await(await import('/js/cloud/client.js')).refreshProfile();});
 
+ // Guest linkage is local-only and must retain source, survive reload, and not credit paid gems.
+ await page.evaluate(async()=>{const {me}=await import('/js/ui/store.js'),{recordJourney,freshJournal}=await import('/js/core/journal.js'),{freshGarden,gardenWin}=await import('/js/core/garden.js');const owner=me().id;window.__guestSource=owner;localStorage.setItem(`arab-kingdom-journal-v1:${owner}`,JSON.stringify(recordJourney(freshJournal(),{id:'guest_browser_win',level:3,won:true,stars:3,movesLeft:4,local:true})));localStorage.setItem(`arab-kingdom-garden-v1:${owner}`,JSON.stringify(gardenWin(freshGarden(),3)));});
+ await page.locator('.home-profile').click();await page.locator('[data-link-guest]').click();await page.getByRole('button',{name:'تأكيد الربط',exact:true}).click();await page.getByText('رحلة الضيف مرتبطة على هذا الجهاز.',{exact:false}).waitFor();
+ const linked=await page.evaluate(async()=>{const {me}=await import('/js/ui/store.js'),{loadJournal}=await import('/js/ui/journal.js'),{loadLocalGarden}=await import('/js/ui/garden.js');return {wins:loadJournal().levels[3].wins,garden:loadLocalGarden().wonLevels,paid:me().gems,guest:!!localStorage.getItem(`arab-kingdom-journal-v1:${me().id}`)};});assert.equal(linked.wins,1);assert.deepEqual(linked.garden,[3]);assert.equal(linked.paid,150);assert.equal(linked.guest,true);
+ await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();});await page.reload();await page.waitForFunction(()=>document.querySelector('.home-profile strong')?.textContent==='لاعب التجربة');assert.equal(await page.evaluate(async()=>(await import('/js/ui/journal.js')).loadJournal().levels[3].wins),1);
  await page.evaluate(async()=>{(await import('/js/ui/resources.js')).openResources();});
  await page.getByRole('button',{name:'تنزيل / استكمال',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.dialog progress')?.value===72);
  await page.locator('.overlay .close').click();

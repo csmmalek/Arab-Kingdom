@@ -1,9 +1,10 @@
+import {readLinkedItem,writeLinkedItem} from '../core/guest-link.js';
 import {bossVitals,readBossRecord,markBossVictory} from '../core/bosses.js';
 import {el} from './dom.js';
 import {db} from './store.js';
 const key=owner=>`arab-kingdom-guardians-v1:${owner}`;
-export function loadBossRecord(owner){try{return readBossRecord(JSON.parse(localStorage.getItem(key(owner))));}catch{return readBossRecord(null);}}
-export function saveBossVictory(owner,id){try{localStorage.setItem(key(owner),JSON.stringify(markBossVictory(loadBossRecord(owner),id)));return true;}catch{return false;}}
+export function loadBossRecord(owner){try{return readBossRecord(JSON.parse(readLinkedItem(localStorage,key(owner))));}catch{return readBossRecord(null);}}
+export function saveBossVictory(owner,id){try{writeLinkedItem(localStorage,key(owner),JSON.stringify(markBossVictory(loadBossRecord(owner),id)));return true;}catch{return false;}}
 export function guardianArt(b){
  const horns=b.region==='forest'?'M19 31 10 9l16 11M61 31 70 9 54 20':b.region==='desert'?'M19 31 12 21l15 5M61 31 68 21l-15 5':'M20 28 17 8l14 15M60 28 63 8 49 23';
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 90" aria-hidden="true"><path d="${horns}" fill="none" stroke="${b.accent}" stroke-width="5" stroke-linejoin="round"/><path d="M14 88 19 57l21-8 21 8 5 31" fill="#294559" stroke="${b.accent}" stroke-width="2"/><path d="M19 31 40 18l21 13-4 24-17 13-17-13Z" fill="#183344" stroke="${b.accent}" stroke-width="3"/><path d="m27 38 10 4m6 0 10-4" stroke="${b.accent}" stroke-width="4"/><path d="M34 54h12M40 22v10m0 36v19" stroke="#b5c9c8" stroke-width="2"/></svg>`;

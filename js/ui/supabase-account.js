@@ -1,3 +1,5 @@
+import {guestLinkStatus,linkGuestProgress} from '../core/guest-link.js';
+import {getCloudState} from '../cloud/client.js';
 import {AUTH_REDIRECT} from './auth-callback.js';
 import {community,refreshProfile} from '../cloud/client.js';
 import {openCloudBackup} from './cloud-backup.js';
@@ -7,7 +9,7 @@ import {commerceMessage} from '../supabase/commerce.js';
 import {openSupabaseShop} from './supabase-shop.js';
 import {getSupabase,initializeSupabaseProfile,supabaseMessage} from '../supabase/client.js';
 import {el,img,btn,modal} from './dom.js';
-import {db} from './store.js';
+import {db,me} from './store.js';
 export function openSupabaseAccount(){
  const en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar,body=el('div',{class:'supabase-account'});
  const m=modal(txt('الملف الشخصي','Player profile'),body);let busy=false,closed=false,epoch=0;
@@ -33,7 +35,7 @@ export function openSupabaseAccount(){
     if(data.session){await refreshProfile();await draw();}else status.textContent=txt('تحقق من بريدك لإكمال التسجيل، ثم سجّل الدخول.','Check your email to complete signup, then sign in.');
    },status);
   };
-  body.replaceChildren(notice(),name,email,password,btn(txt('تسجيل الدخول','Sign in'),()=>submit(false),'gold'),btn(txt('إنشاء حساب جديد','Create account'),()=>submit(true),'blue'),btn(txt('نسيت كلمة المرور','Forgot password'),()=>action(async()=>{if(!email.reportValidity())return;const c=await getSupabase();const {error}=await c.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:AUTH_REDIRECT});if(error)throw error;status.textContent=txt('أُرسل رابط الاستعادة إلى بريدك إن كان مسجلاً؛ افتحه على الهاتف الذي ثبّت عليه اللعبة.','A recovery link has been sent if registered; open it on the phone where the game is installed.');},status),'blue small'),status);
+  body.replaceChildren(notice(),el('p',{},txt('يمكنك إغلاق هذه النافذة ومواصلة اللعب كضيف. إنشاء الحساب اختياري لحفظ رحلتك ومزامنتها.','You can close this window and keep playing as a guest. An account is optional for journey backup and synchronization.')),name,email,password,btn(txt('تسجيل الدخول','Sign in'),()=>submit(false),'gold'),btn(txt('إنشاء حساب جديد','Create account'),()=>submit(true),'blue'),btn(txt('نسيت كلمة المرور','Forgot password'),()=>action(async()=>{if(!email.reportValidity())return;const c=await getSupabase();const {error}=await c.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:AUTH_REDIRECT});if(error)throw error;status.textContent=txt('أُرسل رابط الاستعادة إلى بريدك إن كان مسجلاً؛ افتحه على الهاتف الذي ثبّت عليه اللعبة.','A recovery link has been sent if registered; open it on the phone where the game is installed.');},status),'blue small'),status);
  }
  async function draw(){
   const ticket=++epoch;
@@ -69,8 +71,17 @@ export function openSupabaseAccount(){
   const bio=el('textarea',{class:'field',rows:2,maxlength:160,'aria-label':txt('نبذة عني','About me')},profile.bio||'');
   let chosenAvatar=profile.avatar%5;
   const choices=el('div',{class:'profile-avatar-choices'},...Array.from({length:5},(_,i)=>btn(img(`hud_elements/avatar${i}`,'profile-choice',''),e=>{chosenAvatar=i;choices.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',Number(b.dataset.avatar)===i));},i===chosenAvatar?'selected':'',{'data-avatar':i,'aria-label':`${txt('الصورة','Avatar')} ${i+1}`})));
+  let guestLink=null;
+  try{const source=me().id,link=guestLinkStatus(localStorage,source,profile.uid);
+   if(link.available)guestLink=btn(txt('ربط تقدم الضيف بهذا الحساب','Link guest journey to this account'),()=>{
+    const confirm=modal(txt('الاحتفاظ برحلة الضيف','Keep your guest journey'),[
+     el('p',{},txt('سيُدمج تقدم المراحل والبناء والتحديات على هذا الجهاز دون حذف نسخة الضيف. رصيد الحساب المحلي الحالي له الأولوية ولا تُجمع الأرصدة. لا يتغير رصيدك المدفوع أو ترتيبك السحابي.','Merge local level, building and trial progress without deleting the guest copy. Existing account-local balances take priority; balances are not added. Paid balances and verified rankings do not change.')),
+     btn(txt('تأكيد الربط','Confirm link'),()=>action(async()=>{try{linkGuestProgress({storage:localStorage,source,owner:profile.uid,getOwner:()=>getCloudState().user?.uid});confirm.close();guestLink.replaceWith(el('p',{role:'status'},txt('رحلة الضيف مرتبطة على هذا الجهاز. استخدم حفظ الرحلة لرفع نسخة إلى حسابك.','Guest journey linked on this device. Use journey backup to save a copy to your account.')));document.dispatchEvent(new Event('cloud:changed'));}catch(error){status.textContent=error.code==='ACCOUNT_CHANGED'?txt('تغير الحساب؛ أعد فتح الملف.','Account changed; reopen the profile.'):txt('تعذر حفظ الربط. نسخة الضيف وتقدم الحساب السابق محفوظان؛ أعد المحاولة.','Could not save the link. Guest and prior account progress are retained; retry.');confirm.close();}},status),'gold')]);
+   },'gold',{'data-link-guest':'true'});
+   else if(link.linked)guestLink=el('p',{role:'status'},txt('رحلة الضيف مرتبطة على هذا الجهاز. استخدم حفظ الرحلة لرفع نسخة إلى حسابك.','Guest journey linked on this device. Use journey backup to save a copy to your account.'));
+  }catch{guestLink=el('p',{role:'alert'},txt('تعذرت قراءة تقدم الضيف؛ لم يتم تغييره.','Could not read guest progress; it has not been changed.'));}
   const password=field(txt('كلمة المرور الجديدة · 8 أحرف على الأقل','New password · at least 8 characters'),'password');password.minLength=8;
-  body.replaceChildren(notice(),el('div',{class:'player-profile-heading'},avatar,el('h3',{},profile.name),el('b',{dir:'ltr',class:'player-public-id'},`ID · ${profile.playerId}`)),
+  body.replaceChildren(notice(),guestLink,el('div',{class:'player-profile-heading'},avatar,el('h3',{},profile.name),el('b',{dir:'ltr',class:'player-public-id'},`ID · ${profile.playerId}`)),
    el('p',{dir:'ltr',class:'note'},data.session.user.email||''),choices,bio,btn(txt('حفظ الصورة والنبذة','Save avatar and bio'),()=>action(async()=>{await community('profile',{avatar:chosenAvatar,bio:bio.value.trim()});await refreshProfile();await draw();},status),'blue'),
    el('div',{class:'journal-stats'},stat(txt('المستوى السحابي','Cloud level'),profile.level),stat(txt('نجوم','Stars'),profile.stars),stat(txt('حياة','Lives'),profile.lives),stat(txt('عملات','Coins'),profile.coins),stat(txt('جواهر','Gems'),profile.gems),stat(txt('بطاقات الاسم','Rename cards'),profile.renameCards)),
    el('p',{class:'note'},txt(`المخزون: 🔨 ${profile.inventory.hammer} · ➶ ${profile.inventory.arrow} · ◉ ${profile.inventory.cannon} · ⇄ ${profile.inventory.shuffle}`,`Inventory: 🔨 ${profile.inventory.hammer} · ➶ ${profile.inventory.arrow} · ◉ ${profile.inventory.cannon} · ⇄ ${profile.inventory.shuffle}`)),

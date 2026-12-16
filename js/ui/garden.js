@@ -1,3 +1,4 @@
+import {readLinkedItem,writeLinkedItem} from '../core/guest-link.js';
 import {regionProgress} from '../core/restoration-regions.js';
 import {regionScene} from './region-scene.js';
 import {GARDEN_TASKS,readGarden,gardenWin,buildGarden} from '../core/garden.js';
@@ -6,11 +7,11 @@ import {el,btn,modal,toast} from './dom.js';
 import {db,me,save} from './store.js';
 import {sound} from './sound.js';
 const key=()=>`arab-kingdom-garden-v1:${me().uid||me().id}`;
-export function loadLocalGarden(storageKey=key()) {try{return readGarden(JSON.parse(localStorage.getItem(storageKey)));}catch{return readGarden(null);}}
+export function loadLocalGarden(storageKey=key()) {try{return readGarden(JSON.parse(readLinkedItem(localStorage,storageKey)));}catch{return readGarden(null);}}
 export function awardGardenWin(level,owner=me().uid||me().id){
  save();
  const storageKey=`arab-kingdom-garden-v1:${owner}`,state=gardenWin(loadLocalGarden(storageKey),level);
- try{localStorage.setItem(storageKey,JSON.stringify(state));return true;}catch{return false;}
+ try{writeLinkedItem(localStorage,storageKey,JSON.stringify(state));return true;}catch{return false;}
 }
 export function openGarden(onPlay,{onClose}={}){
  save();
@@ -32,7 +33,7 @@ export function openGarden(onPlay,{onClose}={}){
    if((me().uid||me().id)!==storageKey.split(':').at(-1))return m.close();
    const result=buildGarden(loadLocalGarden(storageKey),task.id);
    if(result.status!=='ok')return toast(txt('أكمل مراحل جديدة لتحصل على نجوم البناء','Win new levels to earn building stars'));
-   try{localStorage.setItem(storageKey,JSON.stringify(result.state));}catch{return toast(txt('تعذر الحفظ؛ لم يتم البناء','Could not save; not built'));}
+   try{writeLinkedItem(localStorage,storageKey,JSON.stringify(result.state));}catch{return toast(txt('تعذر الحفظ؛ لم يتم البناء','Could not save; not built'));}
    busy=true;draw();sound.play('reward');
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)scene.animate([{opacity:.5,transform:'scale(.98)'},{opacity:1,transform:'scale(1)'}],{duration:650,easing:'ease-out'}).finished.catch(()=>{});
    busy=false;
