@@ -86,3 +86,11 @@ This is a source-level audit of the repository and release baseline. The APK has
 - All interactive controls have real actions and touch feedback.
 - Existing engine/security/economy tests pass; new tests cover offline progression, account linking, sync recovery, and duplicate requests.
 - A release build is produced and smoke-tested; no claim of device-level validation without an actual device run.
+
+
+## First isolated UI changes already applied on this branch
+
+- Removed the king image from the initial loading screen in `index.html`.
+- Removed the global pseudo-element that placed the tree and balustrade artwork across every screen in `css/style.css`.
+- These are intentionally narrow visual corrections, not a complete redesign. The original `main` branch and APK-68 release remain unchanged.
+- Runtime verification is still pending.
