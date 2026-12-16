@@ -10,7 +10,8 @@ import {sound} from './sound.js';
 export function openSupabaseShop(uid){
  const en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar,body=el('div',{class:'supabase-shop'}),m=modal(txt('متجر الحساب','Account shop'),body);
  let busy=false,closed=false,epoch=0,category='coin',stopAuth=()=>{};
- const observer=new MutationObserver(()=>{if(!m.root.isConnected){closed=true;epoch++;stopAuth();observer.disconnect();}});observer.observe(m.root.parentNode,{childList:true});
+ const connection=()=>{if(!closed)draw();};window.addEventListener('offline',connection);window.addEventListener('online',connection);
+ const observer=new MutationObserver(()=>{if(!m.root.isConnected){closed=true;epoch++;stopAuth();window.removeEventListener('offline',connection);window.removeEventListener('online',connection);observer.disconnect();}});observer.observe(m.root.parentNode,{childList:true});
  const current=async()=>{const c=await getSupabase(),{data}=await c.auth.getSession();return !closed&&m.root.isConnected&&data.session?.user.id===uid;};
  async function buy(itemId,status){
   if(busy)return;if(!await current()||busy)return;busy=true;body.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -35,6 +36,7 @@ export function openSupabaseShop(uid){
  }
  async function draw(){
   const ticket=++epoch;
+  if(navigator.onLine===false){replaceContent(body,el('p',{role:'status'},txt('متجر الحساب والصناديق يحتاجان اتصالًا للتحقق من الأسعار والمخزون. لا شراء ولا خصم أثناء انقطاع الاتصال.','Account shop and chests need a connection to verify prices and inventory. No purchase or charge is made while offline.')),btn(txt('إعادة المحاولة','Retry'),draw,'blue'));return;}
   if(!await current()){if(!closed)replaceContent(body,el('p',{role:'alert'},txt('سجّل الدخول للحساب الجديد ثم افتح المتجر.','Sign in to your account, then open the shop.')));return;}
   try{
    const [state,catalog]=await Promise.all([shopState(uid),shopCatalog()]);if(closed||ticket!==epoch||!await current())return;

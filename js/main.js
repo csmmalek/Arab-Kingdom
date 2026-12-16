@@ -7,7 +7,6 @@ import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
 import { applyPrefs } from './ui/prefs.js';
 import { go } from './ui/screens.js';
-import { mountWeather } from './ui/weather.js';
 import { initBackendUi } from './ui/account.js';
 
 mountViewport();
@@ -61,8 +60,3 @@ initBackendUi();
 document.addEventListener('supabase:profile', refreshLobbyIfVisible);
 document.addEventListener('supabase:auth', refreshLobbyIfVisible);
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });
-
-// Explicit opt-in preview; normal launch and saved progression are unchanged.
-if(new URLSearchParams(location.search).get('preview')==='effects'){
-  const {openEffectsPreview}=await import('./ui/effects-preview.js');openEffectsPreview();
-}

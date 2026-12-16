@@ -15,3 +15,9 @@ test('pulse fades before changing target; combo reveal timings are ordered',()=>
  assert.ok(zapPulse(fx,FX_TIME.charge+95).opacity<.3);
  assert.ok(zapArrival(0)<zapArrival(1));assert.ok(zapArrival(2)<zapRelease(fx));
 });
+test('large light-helper chains retain individual ordered arrivals within bounded targeting time',()=>{
+ const f={from:0,to:Array.from({length:64},(_,i)=>i)},before=structuredClone(f);
+ assert.ok(zapRelease(f)<=1860);let previous=0;
+ for(let i=0;i<63;i++){const at=zapArrival(i,f);assert.ok(at>previous);assert.ok(at<=zapRelease(f));previous=at;}
+ assert.deepEqual(f,before);
+});

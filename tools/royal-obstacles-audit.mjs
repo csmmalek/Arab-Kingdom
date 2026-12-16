@@ -19,7 +19,7 @@ try {
   return count;
  });assert.equal(report,72);
  await page.evaluate(async()=>{const {startLevel}=await import('/js/ui/game-view.js');const {go}=await import('/js/ui/screens.js');document.querySelector('#stage').replaceChildren(startLevel(148,{onExit:()=>go('home'),test:true}));});
- await page.waitForSelector('.board .b-beehive');await page.waitForTimeout(300);
+ if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .b-beehive');await page.waitForTimeout(300);
  const result=await page.evaluate(async()=>{const {current}=await import('/js/ui/game-view.js');return {ruleset:current.game.level.ruleset,types:[...new Set(current.game.level.blockers.map(b=>b.type))],broken:[...document.querySelectorAll('.blocker img')].filter(i=>!i.complete||!i.naturalWidth).length};});
  assert.equal(result.ruleset,2);assert.equal(result.broken,0);assert.ok(result.types.includes('beehive'));
  await page.screenshot({path:'.arena/royal-obstacles-board.png'});

@@ -14,7 +14,7 @@ try {
  await page.locator('.tasks-entry').click();assert.equal(await page.locator('.daily-journey .journal-achievement').count(),3);await page.locator('.overlay .close').click();
  await page.locator('.companions-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.overlay .close').click();
  await page.locator('.relics-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.overlay .close').click();
- await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();await page.waitForSelector('.board .piece');await page.waitForTimeout(500);
+ await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');await page.waitForTimeout(500);
  const result=await page.evaluate(async()=>{
  const {boosterFX}=await import('/js/ui/booster-fx.js');const board=document.querySelector('.board'),root=document.querySelector('.game'),layer=document.querySelector('.layer.fx'),fx=boosterFX(layer,board,8);fx.effect({type:'blast',cell:27,radius:2});await new Promise(r=>setTimeout(r,220));const shaking=root.getAnimations().some(a=>a.playState==='running');fx.dispose();const stopped=root.getAnimations().length===0;return {shaking,stopped};});assert.equal(result.shaking,true);assert.equal(result.stopped,true);assert.deepEqual(errors,[]);console.log('PASS bomb shakes full game at release; dispose cancels shake');
 }finally{await browser.close();}

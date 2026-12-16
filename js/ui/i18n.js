@@ -34,7 +34,7 @@ const D = {
   start: ['ابدأ', 'START'], play: ['العب', 'PLAY'], level: ['المرحلة', 'LEVEL'], shop: ['المتجر', 'Shop'], home: ['الرئيسية', 'Home'], leaders: ['المتصدرون', 'Leaders'], clans: ['التحالفات', 'Clans'],
   settings: ['الإعدادات', 'Settings'], music: ['الموسيقى', 'Music'], sfx: ['المؤثرات', 'Sound FX'], vibration: ['الاهتزاز', 'Vibration'], notifications: ['الإشعارات', 'Notifications'],
   language: ['اللغة', 'Language'], support: ['الدعم والبلاغات', 'Support'], saveProgress: ['حفظ التقدم', 'Save progress'], account: ['تسجيل الدخول', 'Sign in'], logout: ['تسجيل الخروج', 'Sign out'],
-  goals: ['الأهداف', 'GOALS'], moves: ['الحركات', 'MOVES'], hammer: ['مطرقة الجليد', 'Ice Hammer'], arrow: ['القوس الجليدي', 'Frost Arrow'], cannon: ['مدفع العاصفة', 'Blizzard Cannon'], shuffle: ['التبديل البلوري', 'Crystal Shuffle'],
+  goals: ['الأهداف', 'GOALS'], moves: ['الحركات', 'MOVES'], hammer: ['المطرقة الملكية', 'Royal Hammer'], arrow: ['سهم المملكة', 'Kingdom Arrow'], cannon: ['المدفع الملكي', 'Royal Cannon'], shuffle: ['خلط القطع', 'Shuffle'],
   paused: ['إيقاف مؤقت', 'Paused'], resume: ['متابعة', 'Resume'], quit: ['خروج مع حفظ التقدم', 'Exit and save progress'], victory: ['انتصار!', 'Victory!'], outMoves: ['نفدت الحركات', 'Out of moves'],
   next: ['المرحلة التالية', 'Next level'], lobby: ['الرئيسية', 'Lobby'], giveUp: ['إنهاء', 'Give up'], more: ['+5 حركات', '+5 moves'], retry: ['إعادة', 'Retry'],
   myTeam: ['فريقي', 'My Team'], friends: ['الأصدقاء', 'Friends'], search: ['بحث', 'Search'], members: ['الأعضاء', 'Members'], score: ['النقاط', 'Score'], sendLife: ['أرسل قلباً', 'Send life'], sent: ['تم الإرسال', 'Sent'], helped: ['ساعد', 'Helped'],

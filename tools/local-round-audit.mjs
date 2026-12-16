@@ -9,7 +9,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.atlas-entry');
- const enter=async()=>{await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();await page.waitForSelector('.board .piece');};
+ const enter=async()=>{await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');};
  await enter();await page.waitForTimeout(700);
  const before=await page.evaluate(async()=>{
   const {current}=await import('/js/ui/game-view.js');const [a,b]=current.game.possibleMoves()[0],r=document.querySelector('.board').getBoundingClientRect();

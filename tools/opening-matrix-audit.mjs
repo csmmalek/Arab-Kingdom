@@ -8,7 +8,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://localhost:8080/opening-studio.html');
+ await page.goto('http://localhost:8080/index.html');
  const report=await page.evaluate(async()=>{
   const {OpeningScene}=await import('/src/chest/OpeningScene.js');const {ChestAnimationController}=await import('/src/chest/ChestAnimationController.js');const {CHEST_PROFILES,RARITIES}=await import('/src/chest/profiles.js');
   const host=document.createElement('div');host.style.cssText='width:320px;height:320px';document.body.append(host);const results=[];

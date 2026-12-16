@@ -19,7 +19,7 @@ try {
   assert.equal(await page.locator('.atlas-level').count(),100);
   assert.equal(await page.locator('.atlas-level:not(:disabled)').count(),1);
   await page.locator('.atlas-level').first().click();
-  await page.waitForSelector('.board .piece');await page.waitForTimeout(800);
+  if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');await page.waitForTimeout(800);
   const move=await page.evaluate(async()=>{
     const {current}=await import('/js/ui/game-view.js');
     const [a,b]=current.game.possibleMoves()[0],r=document.querySelector('.board').getBoundingClientRect();

@@ -17,7 +17,7 @@ try {
  const changed=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');const before=sound.musicUrl;sound.music.dispatchEvent(new Event('ended'));return {before,after:sound.musicUrl};});assert.notEqual(changed.before,changed.after);
  await page.locator('#pause').click();assert.ok(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.music.paused));
  // Actual production scene transition and settings credits.
- await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.play-row .play');await page.locator('.play-row .play').click();await page.waitForSelector('.board .piece');
+ await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.play-row .play');await page.locator('.play-row .play').click();if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');
  assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicScene),'gameplay');
  await page.waitForTimeout(750);await page.evaluate(async()=>{const {current}=await import('/js/ui/game-view.js');current.win();});await page.waitForSelector('.victory-overlay');await page.getByRole('button',{name:'الرئيسية',exact:true}).click();assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicScene),'lobby');assert.equal(await page.evaluate(async()=>(await import('/js/ui/sound.js')).sound.musicUrl),'assets/audio/Winter_season.mp3');
  await page.evaluate(async()=>(await import('/js/ui/screens.js')).openSettings());await page.getByRole('button',{name:'مصادر الموسيقى وحقوقها',exact:true}).click();assert.ok(await page.getByText('Kevin MacLeod (incompetech.com)',{exact:true}).isVisible());

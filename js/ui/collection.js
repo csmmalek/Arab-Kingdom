@@ -10,15 +10,20 @@ export const openCloudSeason=()=>open('season');
 function open(initial){
  const body=el('div',{class:'collection-panel'}),m=modal(t('البطاقات والموسم','Cards and season'),body);let uid='',tab=initial,busy=false,epoch=0;
  const valid=()=>m.root.isConnected;
+ const connection=()=>{if(valid())draw();};
+ window.addEventListener('offline',connection);window.addEventListener('online',connection);
+ const observer=new MutationObserver(()=>{if(!valid()){epoch++;observer.disconnect();window.removeEventListener('offline',connection);window.removeEventListener('online',connection);}});observer.observe(m.root.parentNode,{childList:true});
  const status=el('p',{class:'note',role:'status'});
  const cardArt=n=>el('img',{src:cardPath(n),alt:`${t('بطاقة','Card')} ${n}`,class:'album-art',loading:'lazy'});
  async function request(op,data){if(busy||!valid())return;busy=true;body.querySelectorAll('button').forEach(b=>b.disabled=true);try{const requestOwner=uid;const r=await collection.run(requestOwner,op,data);if(!valid())return;sound.play('reward');await draw();if(!valid()||uid!==requestOwner)return;if(r.cards){try{await (await import('../../src/chest/ChestManager.js')).openAcknowledgedReward({owner:requestOwner,requestId:r.requestId,source:'cards',receipt:r});}catch{if(valid()&&uid===requestOwner)status.textContent=t('البطاقات محفوظة؛ يمكنك عرضها من الألبوم.','Cards saved; view them in your album.');}}else status.textContent=t('تم حفظ المكافأة على السيرفر','Reward saved on the server');}catch(e){if(valid()){await draw();status.textContent=commerceMessage(e,db.settings.lang==='en');}}finally{busy=false;if(valid())body.querySelectorAll('button').forEach(b=>{if(!b.hasAttribute('data-locked'))b.disabled=false;});}}
  const locked=(label,fn,yes)=>btn(label,fn,'gold small',yes?{disabled:true,'data-locked':true}:{});
  const confirm=(title,op,data)=>{const c=modal(title,[el('p',{class:'note'},t('سيُخصم السعر المعروض من رصيد حسابك السحابي.','The displayed cost is deducted from your cloud account.')),btn(t('تأكيد','Confirm'),()=>{c.close();request(op,data);},'gold'),btn(t('إلغاء','Cancel'),()=>c.close(),'blue')]);};
  async function draw(){
-  const ticket=++epoch;replaceContent(body,el('p',{},t('جارٍ تحميل جميع البطاقات والتحقق من الحساب…','Loading all card art and checking account…')));
+  const ticket=++epoch;
+  if(navigator.onLine===false){replaceContent(body,el('p',{role:'status'},t('البطاقات والموسم يحتاجان اتصالًا لتأكيد ملكية الحساب والمكافآت. يمكنك متابعة رحلة المملكة محليًا.','Cards and season need a connection to verify ownership and rewards. Your local kingdom journey is still available.')),btn(t('إعادة المحاولة','Retry'),draw,'blue'));return;}
+  replaceContent(body,el('p',{},t('جارٍ تحميل جميع البطاقات والتحقق من الحساب…','Loading all card art and checking account…')));
   try{
-   const c=await getSupabase(),auth=await c.auth.getSession();if(auth.error)throw auth.error;
+   const c=await getSupabase(),auth=await c.auth.getSession();if(!valid()||ticket!==epoch)return;if(auth.error)throw auth.error;
    uid=auth.data.session?.user.id||'';if(!uid){replaceContent(body,el('p',{},t('سجّل الدخول لحفظ البطاقات والمكافآت في حسابك.','Sign in to save cards and rewards to your account.')),btn(t('تسجيل الدخول','Sign in'),async()=>{m.close();(await import('./account.js')).openAccount();},'gold'));return;}
    await loadCardArt();const s=await collection.state(uid);if(!valid()||ticket!==epoch)return;
    const pending=collection.pending(uid);

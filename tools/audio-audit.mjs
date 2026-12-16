@@ -10,20 +10,18 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://localhost:8080/index.html');
-  await page.waitForSelector('.living-king');
-  await page.goto('http://localhost:8080/complete-preview.html');
-  await page.waitForSelector('#audio-tests button');
-  assert.equal(await page.locator('#audio-tests button').count(),12);
+  await page.waitForSelector('.home-profile');
+  await page.locator('.home-profile').click();
   const decoded = await page.evaluate(async()=>{
     const {sound}=await import('/js/ui/sound.js'); window.__testSound=sound; const buffers=await sound.preload();
     const {SOUNDS}=await import('/js/config/sounds.js');return {count:buffers.length,ready:buffers.filter(Boolean).length,expected:Object.keys(SOUNDS).filter(n=>n!=='music').length};
   });
   assert.equal(decoded.count,decoded.expected);assert.equal(decoded.ready,decoded.expected);
-  await page.getByRole('button',{name:'الفوز',exact:true}).click();
+  await page.evaluate(async()=>{(await import('/js/ui/sound.js')).sound.play('win');});
   await page.waitForTimeout(120);
   const victory=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return {state:sound.ctx.state,voices:sound.active.size};});
   assert.equal(victory.state,'running');assert.ok(victory.voices>0);
-  const spinning=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');[...document.querySelectorAll('#audio-tests button')].find(b=>b.textContent==='المروحة').click();return sound.loops.size;});
+  const spinning=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');sound.startLoop('propeller-flight');return sound.loops.size;});
   assert.equal(spinning,1); // The shipped downloaded rotor loop is intentionally enabled.
   await page.evaluate(()=>window.__testSound.stopAll());
   await page.waitForFunction(()=>window.__testSound.loops.size===0,null,{timeout:6000});

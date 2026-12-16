@@ -24,7 +24,7 @@ try {
     const {startLevel}=await import('/js/ui/game-view.js');
     document.querySelector('#stage').replaceChildren(startLevel(1,{test:true,onExit:()=>{}}));
   });
-  await page.waitForSelector('.board .piece');
+  if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');
   await page.waitForTimeout(600);
   assert.ok(await page.locator('.board .piece').count()>20);
   assert.deepEqual(errors,[]);

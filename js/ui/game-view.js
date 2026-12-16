@@ -1,3 +1,5 @@
+import {loadLocalGarden,openGarden} from './garden.js';
+import {createTimelineBatch} from '../core/timeline-batch.js';
 import {recordLocalLoss} from './local-lives.js';
 import {matchCue,PIECE_TINT} from './match-cue.js';
 import {deferredSave} from './deferred-save.js';
@@ -46,7 +48,7 @@ export const goalArt = (type) => type === 'key' ? 'blockers/key' : type === 'tra
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export let current = null; // لاختبار المراحل من لوحة المشرف
 
-export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null }) {
+export function startLevel(n, { onExit, test = false, startPieces = [], free = false, gardenPractice = false, bossId = null, onlineSession = null, sandboxGame = null, onMeasure = null }) {
   const boss=test&&gardenPractice?bossForId(bossId):null;
   sound.setMusicScene('gameplay',{newRound:true});
   const level = boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
@@ -54,9 +56,10 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
   const seed=onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
-  const game = restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
+  const game = (test&&free&&!gardenPractice&&!onlineSession&&sandboxGame instanceof Game?sandboxGame:null)||restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
   if (startPieces.length) game.addSpecials(startPieces);
-  const p = onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
+  const measure=(label,fn)=>{if(!onMeasure)return fn();const began=performance.now();try{return fn();}finally{onMeasure(label,performance.now()-began);}};
+  const p = test&&free&&!gardenPractice&&!onlineSession?{...me(),boosters:{hammer:99,arrow:99,cannon:99,shuffle:99}}:onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
   const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
   let replaySaved=false;
   let journalSaved=false,cloudRoundPromise=null,advancing=false;
@@ -108,7 +111,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   if(boss)root.style.setProperty('--guardian-accent',boss.accent);
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
-  const pieceNodes = new Map(), blockNodes = new Map();
+  const pieceNodes = new Map(), blockNodes = new Map(), visualTimelines=new Set();
+  const disposeTimelines=()=>{for(const timeline of visualTimelines)timeline.dispose();visualTimelines.clear();};
   let goalsSignature='';
 
   function renderGoals(goals) {
@@ -117,7 +121,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     goalsSignature = signature;
     goalBox.replaceChildren(...goals.map((g) => el('div', { class: `goal${g.left<=0?' complete':''}` }, img(goalArt(g.type), '', g.type), el('span', {}, g.left > 0 ? String(g.left) : '✓'))));
   }
-  function render(frame) {
+  function render(frame){return measure('render',()=>renderFrame(frame));}
+  function renderFrame(frame) {
     renderedCells=frame.cells;
     const movement=new Map((frame.meta?.moves||[]).map(m=>[m.id,m]));
     movesNum.textContent = frame.moves;
@@ -224,10 +229,10 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   async function present(frame) {
     if(frame.kind==='fall'||frame.kind==='swap'){render(frame);return root.isConnected;}
     specialFX.beginFrame();
-    const plan = planEffects(frame.fx, N);
+    const plan = measure('effect-plan',()=>planEffects(frame.fx, N));
     const heroClear = frame.fx.some(f => ['blast', 'zap'].includes(f.type));
-    const timers = [];
-    const later = (fn, delay) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, delay));
+    const timeline=createTimelineBatch();visualTimelines.add(timeline);
+    const later=(fn,delay)=>timeline.schedule(()=>{if(root.isConnected)fn();},delay);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed = reduced ? .12 : 1;
     if(heroClear&&!reduced&&animOn()&&db.settings.quality!=='low'){
@@ -249,7 +254,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         node.dataset.look=`${piece.color}|${piece.special}|${piece.key}`;
         node.replaceChildren(img(SPECIAL_ART[piece.special],`gem ${piece.special}`,t(piece.special)),...(piece.key?[img('blockers/key','keymark','key')]:[]));
         if(!reduced&&animOn())node.firstChild.animate([{transform:'scale(.6)',opacity:.6},{transform:'scale(1.14)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
-      },(job.start+zapArrival(index))*speed));
+      },(job.start+zapArrival(index,job.fx))*speed));
     }
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
     let last = plan.duration;
@@ -302,11 +307,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     }
     if (plan.scheduled.length || frame.kind === 'clear') {
       await wait((last + 160) * speed);
-      if (!root.isConnected) { timers.forEach(clearTimeout); return false; }
+      if (!root.isConnected) { timeline.dispose();visualTimelines.delete(timeline); return false; }
     }
     render(frame);
     await wait(((PIECE_TIME[frame.kind] ?? 20) + (frame.kind === 'fall' ? 90 : 0)) * speed);
-    return root.isConnected;
+    timeline.dispose();visualTimelines.delete(timeline);return root.isConnected;
   }
   function frameDuration(frame){
     if(frame.kind==='fall'){const moves=frame.meta?.moves;return moves?.length?Math.max(...moves.map(m=>Math.round(100+Math.sqrt(m.dist)*95))):20;}
@@ -318,7 +323,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     busy=true;const phase=game._pending.phase==='clear'&&!game._pending.ctx.transformQueue?.length&&!game._pending.published?'resolveSwap':game._pending.phase;const due=clock.due(phase,performance.now());
     pumpTimer=setTimeout(async()=>{
       if(!root.isConnected||paused||finished)return;
-      game.stepCascade();await displayFrames();schedulePump();
+      measure('engine-step',()=>game.stepCascade());await displayFrames();schedulePump();
     },Math.max(0,due-performance.now()));
   }
   async function displayFrames(){
@@ -501,7 +506,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   board.addEventListener('pointercancel',()=>{down=null;});
   let localLossSettled=false;
-  function exit(next) { if(!onlineSession&&(!test||gardenPractice)&&game.status==='lost'&&!localLossSettled){localLossSettled=recordLocalLoss(journalId);if(!localLossSettled)toast(db.settings.lang==='en'?'Could not save heart loss':'تعذر حفظ خسارة القلب');}clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
+  function exit(next) { disposeTimelines();if(!onlineSession&&(!test||gardenPractice)&&game.status==='lost'&&!localLossSettled){localLossSettled=recordLocalLoss(journalId);if(!localLossSettled)toast(db.settings.lang==='en'?'Could not save heart loss':'تعذر حفظ خسارة القلب');}clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
     if(presenting)return;paused=true;clearTimeout(pumpTimer);
@@ -521,7 +526,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       const localCoinsEarned=Math.max(0,loadJournal(sessionOwner).wallet.coins-coinsBeforeWin);
       if(boss&&!saveBossVictory(sessionOwner,boss.id))toast(db.settings.lang==='en'?'Guardian result could not be saved':'تعذر حفظ انتصار الحارس');
       const localGardenWin=gardenPractice&&test&&!boss;
+      const gardenBefore=loadLocalGarden(`arab-kingdom-garden-v1:${sessionOwner}`).stars;
       if(localGardenWin&&!awardGardenWin(n,sessionOwner))toast(db.settings.lang==='en'?'Could not save garden star':'تعذر حفظ نجمة البناء');
+      const gardenStarEarned=Math.max(0,loadLocalGarden(`arab-kingdom-garden-v1:${sessionOwner}`).stars-gardenBefore);
       const stars = game.moves >= level.moves * .3 ? 3 : game.moves >= level.moves * .1 ? 2 : 1;
       const coins = CONFIG.winCoins + game.moves * 5;
       let eventPts = 0;
@@ -543,9 +550,10 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         eventPts = awardEventPoints({ stars, moves: game.moves, ice: iceCleared() });
       }
       log(`win level ${n} stars ${stars}`);
-      const victoryModal=modal(t('victory'), [victoryArt(stars),boss?guardianVictory(boss):null, el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?`★ Garden star on first win · 🪙 +${localCoinsEarned} local coins`:`★ نجمة حديقة لأول فوز · 🪙 +${localCoinsEarned} عملة محلية`):`🪙 +${coins}`),
+      const victoryModal=modal(t('victory'), [victoryArt(stars),boss?guardianVictory(boss):null, el('p', {}, boss?(db.settings.lang==='en'?'Guardian defeated · local badge saved, no currency reward':'هُزم الحارس · وسام محلي بلا مكافآت عملة'):localGardenWin?(db.settings.lang==='en'?`★ +${gardenStarEarned} building star · 🪙 +${localCoinsEarned} local coins`:`★ +${gardenStarEarned} نجمة بناء · 🪙 +${localCoinsEarned} عملة محلية`):`🪙 +${coins}`),
         eventPts ? el('p', { class: 'note' }, `⚡ +${eventPts} ${t('evPoints')}`) : null,
         boss?btn(t('retry'),()=>exit(n),'gold'):n < TOTAL_LEVELS ? btn(t('next'), async () => {if(advancing)return;advancing=true;try{if(onlineSession&&(!cloudRoundPromise||!await cloudRoundPromise)){toast(db.settings.lang==='en'?'Cloud confirmation pending; return home or retry synchronization':'تأكيد الجولة معلّق؛ ارجع للرئيسية أو أعد المزامنة');return;}exit(n+1);}finally{advancing=false;}}, 'gold') : el('b', { class: 'soon-note' }, t('comingSoon')),
+        localGardenWin?btn(db.settings.lang==='en'?'Build your kingdom':'ابنِ مملكتك',()=>{exit();openGarden(()=>onExit(n<TOTAL_LEVELS?n+1:n));},'blue',{'data-build-after-win':'true'}):null,
         btn(t('lobby'), () => exit(), 'blue')], { closable: false });
       celebrateVictory(victoryModal.root);
     } else {
@@ -599,7 +607,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
       persistLocalRound();
       if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
-      const observer=new MutationObserver(()=>{if(!root.isConnected){persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
+      const observer=new MutationObserver(()=>{if(!root.isConnected){disposeTimelines();persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
       observer.observe(root.parentNode,{childList:true});
     });
   }

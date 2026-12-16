@@ -14,7 +14,7 @@ try {
  await page.locator('.tasks-entry').click();assert.equal(await page.locator('.daily-journey .journal-achievement').count(),3);await page.locator('.overlay .close').click();
  await page.locator('.companions-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.overlay .close').click();
  await page.locator('.relics-entry').click();assert.equal(await page.locator('.expedition-card').count(),3);await page.locator('.overlay .close').click();
- await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();await page.waitForSelector('.board .piece');await page.waitForTimeout(500);
+ await page.locator('.atlas-entry').click();await page.locator('.kingdom-card button').first().click();await page.locator('.atlas-level').first().click();if(await page.locator('[data-start-round]').count())await page.locator('[data-start-round]').click();await page.waitForSelector('.board .piece');await page.waitForTimeout(500);
  await page.evaluate(async()=>{
   const {current}=await import('/js/ui/game-view.js'),g=current.game,colors=['lion','hexagon','diamond','pearl','crown'];g.level.colors=colors;g.goals=[{type:'lion',count:999,left:999}];g.moves=20;window.__g=g;
   for(const c of g.cells){c.void=false;c.block=c.over=null;c.piece={id:g.nextId++,color:colors[(c.i%8+2*Math.floor(c.i/8))%5],special:null};}

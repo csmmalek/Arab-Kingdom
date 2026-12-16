@@ -1,13 +1,14 @@
 // توقيت مرئي مستقل عن المحاكاة؛ جميع القيم بالمللي ثانية.
 export const FX_TIME = { charge: 180, rocketStep: 100, flight: 1200, blastStep: 50, zap: 380, zapStep: 100, zapHold: 180, novaCharge: 1050, novaStep: 22 };
 export const zapTargets = f => [...new Set(f.to)].filter(cell => cell !== f.from);
-export const zapRelease = f => FX_TIME.charge + zapTargets(f).length * FX_TIME.zapStep + FX_TIME.zapHold;
+export const zapStepFor=f=>Math.min(FX_TIME.zapStep,1500/Math.max(1,zapTargets(f).length));
+export const zapRelease = f => FX_TIME.charge + zapTargets(f).length * zapStepFor(f) + FX_TIME.zapHold;
 // Each target gets one travelling electrical pulse; no persistent tether.
-export const zapArrival=index=>FX_TIME.charge+(index+1)*FX_TIME.zapStep;
+export const zapArrival=(index,f=null)=>FX_TIME.charge+(index+1)*(f?zapStepFor(f):FX_TIME.zapStep);
 export function zapPulse(f,elapsed){
- const targets=zapTargets(f),age=elapsed-FX_TIME.charge,index=Math.floor(age/FX_TIME.zapStep);
+ const targets=zapTargets(f),age=elapsed-FX_TIME.charge,step=zapStepFor(f),index=Math.floor(age/step);
  if(age<0||index>=targets.length)return null;
- const t=(age%FX_TIME.zapStep)/FX_TIME.zapStep;
+ const t=(age%step)/step;
  return {target:targets[index],index,reach:Math.min(1,t/.75),opacity:t<=.75?1:Math.max(0,(1-t)/.25)};
 }
 const distance = (a, b, n) => Math.hypot(a % n - b % n, Math.floor(a / n) - Math.floor(b / n));

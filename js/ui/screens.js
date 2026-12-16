@@ -1,3 +1,4 @@
+import {roundBrief} from './round-brief.js';
 import {homeRegionProgress} from './home-region-progress.js';
 import {powerLightEntry} from './power-light.js';
 import {dailyJourney,journeySummary} from '../core/journal.js';
@@ -233,11 +234,13 @@ export function play(n, opts = {}) {
 }
 
 let launchingJourney=false;
-async function playGardenLocal(level,{offline=false}={}){
+async function playGardenLocal(level,{offline=false,prepared=false}={}){
  if(launchingJourney)return;
  const progress=loadLocalGarden();
  const next=Array.from({length:500},(_,i)=>i+1).find(n=>!progress.wonLevels.includes(n))||500;
  const n=level||(!offline&&isCloudSignedIn()&&navigator.onLine!==false?me().level:next);
+ const cloud=!offline&&isCloudSignedIn()&&navigator.onLine!==false&&n<=me().level&&!db.overrides.levels?.[n];
+ if(!prepared&&!loadLocalRound(journeyOwner(),n)){roundBrief(generateLevel(n,db.overrides.levels?.[n],2),{cloud,onStart:()=>playGardenLocal(n,{offline,prepared:true})});return;}
  let onlineSession=null;
  if(!offline&&isCloudSignedIn()&&navigator.onLine!==false&&n<=me().level&&!db.overrides.levels?.[n]){
   launchingJourney=true;try{onlineSession=await beginRound(n);}catch(error){modal(db.settings.lang==='en'?'Cloud round unavailable':'تعذرت الجولة السحابية',[el('p',{},db.settings.lang==='en'?'No cloud reward is promised without a verified round. Retry the same level or play a local round.':'لن تُمنح مكافأة سحابية دون توثيق. أعد محاولة نفس المرحلة أو العب محليًا.'),btn(db.settings.lang==='en'?'Retry pending round':'إعادة محاولة الجولة المعلقة',()=>{closeAll();playGardenLocal(error.pendingLevel||n);},'gold'),btn(db.settings.lang==='en'?'Play locally':'لعب محلي',()=>{closeAll();playGardenLocal(n,{offline:true});},'blue')]);return;}finally{launchingJourney=false;}
@@ -811,7 +814,6 @@ export function openSettings() {
 
   const sections = () => [
     btn(s.lang==='en'?'3D treasure studio':'استوديو الكنوز ثلاثي الأبعاد',async()=>{(await import('../../src/chest/OpeningReview.js')).openOpeningReview();},'gold'),
-    btn(s.lang==='en'?'Effects and sound preview':'معاينة المؤثرات والأصوات',async()=>{(await import('./effects-preview.js')).openEffectsPreview();},'gold'),
     btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'),
     btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'),
     el('h3', {}, `🔊 ${t('audio')}`),

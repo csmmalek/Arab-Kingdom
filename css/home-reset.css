@@ -37,3 +37,15 @@
 @media(max-height:700px){.home main{padding:65px 77px 9px!important;gap:6px}.home .home-region-progress{min-height:52px;top:3px}.home main>.home-shortcuts{top:65px;bottom:120px;width:70px;gap:9px}.home .home-shortcuts>.feature-entry{width:64px}.home .home-shortcuts .feature-disc{width:51px;height:51px}.home .home-shortcuts .feature-label{width:64px;font-size:9px;max-width:64px;min-height:19px}.home .castle .living-king{height:90px;width:70px;flex-basis:70px}.home .home-power-light{min-height:40px}.home .power-light-art{width:34px;height:34px;flex-basis:34px}.home .play-row>.btn.big.play{min-height:55px}.home .play-row>.play b{font-size:18px}}
 @media(max-width:350px){.home main{padding-inline:73px!important}.home main>.home-shortcuts{width:64px}.home .home-shortcuts>.feature-entry{width:60px}.home .home-shortcuts .feature-label{width:60px;max-width:60px}.home .play-row{grid-template-columns:28px minmax(0,1fr) 28px;gap:3px}.home .play-row>.round{width:28px;min-width:28px;height:34px}.home .play-row>.play b{font-size:16px}.home-region-label{font-size:10px}}
 @media(min-height:701px){.home main>.home-shortcuts{top:78px;bottom:124px;gap:5px;padding-bottom:4px}}
+
+/* Real restoration region navigation; 3 areas share the existing earned-star wallet. */
+.restoration-region-tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0;flex-shrink:0;scrollbar-width:thin}
+.restoration-region-tabs button{flex:1 0 95px;font-size:12px;min-height:46px;white-space:normal}
+.built-region-scene{overflow:hidden;border-radius:18px;border:3px solid #dbb36b;background:#d9bc88;max-height:390px;aspect-ratio:672/900;margin:auto}
+.built-region-scene canvas{display:block;width:100%;height:100%;object-fit:cover}
+.garden-art.estate-expanded .built-region-scene{max-height:none}
+@media(max-height:650px){.built-region-scene{max-height:240px}.restoration-region-tabs button{min-height:40px}}
+.round-brief-mode{color:#176a59;font-weight:800;text-align:center}
+.round-brief-moves{display:block;text-align:center;background:#fff0c1;border:2px solid #d5ad61;border-radius:20px;padding:8px;font-size:22px}
+.round-brief-goals{flex-wrap:wrap}.round-brief-goals .prep-goal{min-width:76px;flex-direction:column;gap:3px;font-size:12px}
+.round-brief-goals .prep-goal b{font-size:20px}
