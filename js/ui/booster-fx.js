@@ -56,7 +56,7 @@ export function boosterFX(layer, board, size = 8) {
   function kick(strength = 1, screen = false) {
     if (!animOn() || reduced() || performance.now() - lastShake < 180) return;
     lastShake = performance.now();
-    const target=screen?(board.closest('.game')||board):board;
+    const target=board; // Never shake/recomposite the full background + HUD for every bomb.
     const shake=target.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${4 * strength}px,${-3 * strength}px)` },
       { transform: `translate(${-3 * strength}px,${2 * strength}px)` }, { transform: 'translate(0,0)' }], { duration: 200 });
     animations.add(shake);shake.onfinish=shake.oncancel=()=>animations.delete(shake);
@@ -88,11 +88,8 @@ export function boosterFX(layer, board, size = 8) {
       const cue={wood:'hammer',metal:'combo',stone:'hammer',ice:'crack',glass:'crack',honey:'land',slime:'land',leaf:'create',paper:'create',magic:'zapTick'}[material]||'crack';
       sound.play(f.destroyed&&['ice','glass'].includes(material)?'shatter':cue,{pitch,volume:f.destroyed?1:.75});
       if(f.destroyed&&material==='magic')sound.play('create');
-      const sprite=board.querySelector(`.blocker[data-at="${f.cell}"] img`);
-      if(sprite&&animOn()&&!reduced()){
-        const hit=sprite.animate([{transform:'scale(1.15,.85)',filter:'brightness(1.6)'},{transform:'scale(1.05)',filter:'brightness(1)'},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
-        animations.add(hit);hit.onfinish=hit.oncancel=()=>animations.delete(hit);
-      }
+      // GameView already animates the struck obstacle at its impact deadline.
+      // Avoid a second filter animation and selector/style work per damaged cell.
       if(f.destroyed)ring(f.cell);
     }
     fragments(f.cell, material, f.destroyed ? 16 : 4);

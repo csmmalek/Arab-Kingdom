@@ -1,3 +1,5 @@
+import {createVisualNodePool} from '../core/visual-node-pool.js';
+import {createPieceAnimations} from './piece-animations.js';
 import {trialForId,trialLevel} from '../core/kingdom-trials.js';
 import {saveTrialVictory} from './kingdom-trials.js';
 import {loadLocalGarden,openGarden} from './garden.js';
@@ -116,6 +118,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const pos = (node, i) => { node.style.transform = `translate(${(i % N) * 100}%, ${Math.floor(i / N) * 100}%)`; };
   const pieceNodes = new Map(), blockNodes = new Map(), visualTimelines=new Set();
   const disposeTimelines=()=>{for(const timeline of visualTimelines)timeline.dispose();visualTimelines.clear();};
+  // Keep our own handles: getAnimations() flushes pending style/animation work.
+  const visualPool=createVisualNodePool(64);
+  const pieceAnimations=createPieceAnimations(),cancelPieceAnimation=pieceAnimations.cancel,animatePiece=pieceAnimations.animate;
   let goalsSignature='';
 
   function renderGoals(goals) {
@@ -141,7 +146,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       let node = pieceNodes.get(piece.id);
       const look = `${piece.color}|${piece.special}|${piece.key}`;
       if (!node) {
-        node = el('div', { class: 'cell piece','data-piece-id':String(piece.id) });
+        node = visualPool.take(look)||el('div');
+        node.className='cell piece';node.dataset.pieceId=String(piece.id);delete node.dataset.at;
         pos(node, frame.kind === 'fall' ? (i % N) - N : i);
         pieces.append(node);
         pieceNodes.set(piece.id, node);
@@ -157,23 +163,21 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         const fm=movement.get(piece.id),duration=frame.kind==='fall'&&fm?Math.round(100+Math.sqrt(fm.dist)*95):(PIECE_TIME[frame.kind]??PIECE_TIME.swap);
         const until=performance.now()+duration;lock(i,until);pieceUntil.set(piece.id,until);
         node.dataset.at = i;
-        node.getAnimations().forEach((animation) => animation.cancel());
-        node.firstChild?.getAnimations().forEach(animation=>animation.cancel());
+        cancelPieceAnimation(node);
+        if(node.firstChild)cancelPieceAnimation(node.firstChild);
         pos(node, i);
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && (old !== null || frame.kind === 'fall')) {
           const from = fm?fm.fromR*N+fm.fromC:(old ?? i - N * 3);
-          node.animate(travelFrames(from, i, frame.kind, N), {
+          animatePiece(node,travelFrames(from, i, frame.kind, N), {
             duration,
             easing: frame.kind === 'fall' ? 'cubic-bezier(.42,0,.9,.62)' : 'cubic-bezier(.2,.75,.25,1)',
           });
-          if (frame.kind === 'fall') node.firstChild?.animate([
-            { scale: '1 1' }, { scale: '1.14 .85', offset: .45 }, { scale: '1 1' },
-          ], { delay: duration * .9, duration: 130 });
+          // travelFrames already contains the landing rebound; no second animation per gem.
         }
       }
     });
-    for (const [id, node] of pieceNodes) if (!alive.has(id)) { pieceNodes.delete(id);pieceUntil.delete(id); node.classList.add('pop'); setTimeout(() => node.remove(), 180); }
+    for (const [id, node] of pieceNodes) if (!alive.has(id)) { cancelPieceAnimation(node);if(node.firstChild)cancelPieceAnimation(node.firstChild);pieceNodes.delete(id);pieceUntil.delete(id);node.remove();visualPool.put(node.dataset.look,node); }
 
     const activeBlocks = new Set();
     frame.cells.forEach((cell, i) => {
@@ -194,7 +198,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       if (node.dataset.look !== look) {
         node.dataset.look = look;
         const pic = node.firstElementChild;
-        pic.getAnimations().forEach(animation => animation.cancel());
+        cancelPieceAnimation(pic);
         pic.src = A(art(b.type, b.hp, b.max));
       }
       node.dataset.at = i;
@@ -238,9 +242,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     const later=(fn,delay)=>timeline.schedule(()=>{if(root.isConnected)fn();},delay);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const speed = reduced ? .12 : 1;
-    if(heroClear&&!reduced&&animOn()&&db.settings.quality!=='low'){
-      board.animate([{boxShadow:'inset 0 0 0 #ffe7a100'},{boxShadow:'inset 0 0 22px #ffe7a166',offset:.4},{boxShadow:'inset 0 0 0 #ffe7a100'}],{duration:460});
-    }
+    // The canvas blast supplies the light flash; don't animate a repainting board shadow too.
     for (const { fx, start, carry } of plan.scheduled) later(() => effects([carry ? {...fx, carry} : fx]), start * speed);
     // One downloaded match sound per ordinary clear wave, not per tile.
     if(!heroClear&&frame.fx.some(f=>f.type==='pop')){
@@ -256,7 +258,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
         if(!node||!piece.special)return;
         node.dataset.look=`${piece.color}|${piece.special}|${piece.key}`;
         node.replaceChildren(img(SPECIAL_ART[piece.special],`gem ${piece.special}`,t(piece.special)),...(piece.key?[img('blockers/key','keymark','key')]:[]));
-        if(!reduced&&animOn())node.firstChild.animate([{transform:'scale(.6)',opacity:.6},{transform:'scale(1.14)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
+        if(!reduced&&animOn())animatePiece(node.firstChild,[{transform:'scale(.6)',opacity:.6},{transform:'scale(1.14)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1}],{duration:170,easing:'ease-out'});
       },(job.start+zapArrival(index,job.fx))*speed));
     }
     const nextPieces = new Set(frame.cells.flatMap((c) => c.piece ? [c.piece.id] : []));
@@ -269,14 +271,14 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       const gem = node.firstElementChild;
       if (gem) {
         // تشحن القطعة أولاً، ثم تتفتت بالضبط عند مرور الضربة.
-        if (gem.matches('.rocketH,.rocketV,.tnt,.light,.propeller')) gem.animate([
+        if (gem.matches('.rocketH,.rocketV,.tnt,.light,.propeller')) animatePiece(gem,[
           { transform: 'scale(1)', opacity: 1 },
           { transform: 'scale(1.13,.9)', opacity: 1, offset: .45 },
           { transform: 'scale(1)', opacity: 1, offset: .99 },
         ], { duration: Math.max(1, impact * speed), fill: 'forwards' });
         later(() => {
-          gem.getAnimations().forEach((a) => a.cancel());
-          gem.animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : removalFrames(plan.impacts.get(cell), cell, N),
+          cancelPieceAnimation(gem);
+          animatePiece(gem,reduced ? [{ opacity: 1 }, { opacity: 0 }] : removalFrames(plan.impacts.get(cell), cell, N),
             { duration: 150 * speed, fill: 'forwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
         }, impact * speed);
       }
@@ -297,7 +299,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
           node.style.setProperty('--hp-ratio', after.hp / after.max);
           node.classList.toggle('wounded', after.hp < after.max);
         }
-        pic.animate([
+        animatePiece(pic,[
           { transform: 'scale(1)', opacity: 1 },
           { transform: 'scale(1.13)', opacity: 1, offset: .3 },
           { transform: after ? 'scale(1)' : 'scale(1.35) rotate(8deg)', opacity: after ? 1 : 0 },
@@ -509,7 +511,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
 
   board.addEventListener('pointercancel',()=>{down=null;});
   let localLossSettled=false;
-  function exit(next) { disposeTimelines();if(!onlineSession&&(!test||gardenPractice)&&game.status==='lost'&&!localLossSettled){localLossSettled=recordLocalLoss(journalId);if(!localLossSettled)toast(db.settings.lang==='en'?'Could not save heart loss':'تعذر حفظ خسارة القلب');}clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
+  function exit(next) { disposeTimelines();pieceAnimations.dispose();visualPool.clear();if(!onlineSession&&(!test||gardenPractice)&&game.status==='lost'&&!localLossSettled){localLossSettled=recordLocalLoss(journalId);if(!localLossSettled)toast(db.settings.lang==='en'?'Could not save heart loss':'تعذر حفظ خسارة القلب');}clearTimeout(pumpTimer);persistLocalRound(true); recordOutcome(); replayRecorder?.dispose(); specialFX.dispose(); clearTimeout(hintTimer); current = null; closeAll(); sound.setMusicScene('lobby'); onExit(next); }
 
   function pause() {
     if(presenting)return;paused=true;clearTimeout(pumpTimer);
@@ -616,7 +618,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
       persistLocalRound();
       if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
-      const observer=new MutationObserver(()=>{if(!root.isConnected){disposeTimelines();persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
+      const observer=new MutationObserver(()=>{if(!root.isConnected){disposeTimelines();pieceAnimations.dispose();visualPool.clear();persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
       observer.observe(root.parentNode,{childList:true});
     });
   }
