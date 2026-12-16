@@ -12,7 +12,7 @@ export function scenery(home = false, region = null) {
     return el('div',{class:`scenery region-scenery region-${region.id}`,'aria-hidden':'true'},art,el('div',{class:'scene-shade'}));
   }
   return el('div', {class:`scenery sunny-scenery${home?' sunny-home':''}`,'aria-hidden':'true'},
-    el('img',{class:'scene-video',src:'assets/gameplay/garden-castle.webp',alt:'',decoding:'async'}),
+    el('img',{class:'scene-video',src:home?'assets/scenes/palace-home.webp':'assets/gameplay/garden-castle.webp',alt:'',decoding:'async'}),
     el('div',{class:'scene-shade'}),home?gardenLife():null);
 }
 

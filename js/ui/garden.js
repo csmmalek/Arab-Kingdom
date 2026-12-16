@@ -10,7 +10,7 @@ export function awardGardenWin(level,owner=me().uid||me().id){
  const storageKey=`arab-kingdom-garden-v1:${owner}`,state=gardenWin(loadLocalGarden(storageKey),level);
  try{localStorage.setItem(storageKey,JSON.stringify(state));return true;}catch{return false;}
 }
-export function openGarden(onPlay){
+export function openGarden(onPlay,{onClose}={}){
  save();
  const storageKey=key(),en=db.settings.lang==='en',txt=(ar,eng)=>en?eng:ar;
  const scene=el('div',{class:'garden-art'}),info=el('div',{class:'garden-info'}),tasks=el('div',{class:'garden-tasks'});
@@ -33,7 +33,7 @@ export function openGarden(onPlay){
   if(!next)tasks.append(el('p',{class:'garden-finished'},txt('اكتملت حديقة القصر! المناطق التالية ستُضاف لاحقًا.','Palace garden restored! Further areas will be added later.')));
  }
  const m=modal(txt('ترميم حديقة القصر','Restore the palace garden'),[
-  el('p',{class:'note'},txt('تقدم محلي على هذا الجهاز فقط. أول فوز بكل مرحلة يمنح نجمة بناء واحدة، منفصلة عن رصيد Firebase. مسح بيانات التطبيق يحذف هذا التقدم.','Saved on this device only. First win per level grants one building star, separate from Firebase currency. Clearing app data deletes this progress.')),
-  scene,btn(txt('تكبير تفاصيل القصر','Enlarge palace details'),()=>{scene.classList.toggle('estate-expanded');},'blue small',{'data-estate-zoom':'true'}),info,tasks,btn(txt('العب واجمع النجوم','Play and earn stars'),()=>{m.close();onPlay?.();},'blue')]);
+  el('p',{class:'note'},txt('تقدم محلي على هذا الجهاز فقط. أول فوز بكل مرحلة يمنح نجمة بناء واحدة، منفصلة عن الرصيد السحابي. مسح بيانات التطبيق يحذف هذا التقدم.','Saved on this device only. First win per level grants one building star, separate from cloud currency. Clearing app data deletes this progress.')),
+  scene,btn(txt('تكبير تفاصيل القصر','Enlarge palace details'),()=>{scene.classList.toggle('estate-expanded');},'blue small',{'data-estate-zoom':'true'}),info,tasks,btn(txt('العب واجمع النجوم','Play and earn stars'),()=>{m.close();onPlay?.();},'blue')],{onClose});
  m.root.querySelector('.dialog').classList.add('garden-dialog');draw();return m;
 }

@@ -1,3 +1,4 @@
+import {homeRegionProgress} from './home-region-progress.js';
 import {powerLightEntry} from './power-light.js';
 import {dailyJourney,journeySummary} from '../core/journal.js';
 import {loadLocalRound} from './local-round.js';
@@ -261,6 +262,7 @@ function home() {
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
+    homeRegionProgress(()=>playGardenLocal()),
     el('div',{class:'home-shortcuts home-rail-left','aria-label':db.settings.lang==='en'?'Kingdom activities':'أنشطة المملكة'},
       featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian),className:'atlas-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'ui_icons/garden-tree.svg',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
@@ -269,8 +271,8 @@ function home() {
     el('div',{class:'home-shortcuts home-rail-right','aria-label':db.settings.lang==='en'?'Events and goals':'الأحداث والأهداف'},
       featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
       featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Cards':'البطاقات',art:'ui_icons/gift',onOpen:openCollection,className:'cards-entry'}),
-      featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/crown_s',onOpen:openCloudSeason,className:'season-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Cards':'البطاقات',art:'ui_icons/collection-book.svg',onOpen:openCollection,className:'cards-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/season-banner.svg',onOpen:openCloudSeason,className:'season-entry'}),
       featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry',badge:`${daily.tasks.filter(t=>t.done).length}/3`})),
     powerLightEntry(signed&&navigator.onLine!==false?fb.profile?.winStreak||0:summary.currentStreak),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
@@ -291,7 +293,7 @@ function home() {
           btn(db.settings.lang==='en'?'Synchronization status':'حالة المزامنة',openSyncStatus,'blue small'),
         ]);
       }, 'round', { 'aria-label': t('gift') }),
-      btn(el('b', {}, t('start')), () => play(p.level), 'big play'),
+      btn([el('b', {}, `${t('level')} ${p.level}`),el('small',{},t('start'))], () => play(p.level), 'big play'),
       btn(img('ui_icons/trophy', '', t('quests')), openDailyJourney, 'round', { 'aria-label': t('quests') })),
   ];
 }
