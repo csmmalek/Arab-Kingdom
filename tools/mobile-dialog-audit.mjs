@@ -8,7 +8,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
 try{
  const page=await browser.newPage({viewport:{width:320,height:568}});
- await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.living-king');
+ await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.home-profile');
  for(const [module,method] of [['local-shop','openLocalShop'],['expedition','openExpedition'],['developer-tools','openDeveloperTools']]){
   await page.evaluate(async({module,method})=>{(await import('/js/ui/dom.js')).closeAll();const m=await import(`/js/ui/${module}.js`);if(typeof m[method]!=='function')throw new Error('Missing '+method);m[method]();},{module,method});
   const data=await page.locator('.dialog-body').last().evaluate(n=>{n.scrollTop=10000;const r=n.getBoundingClientRect();return {scroll:n.scrollTop,overflow:n.scrollHeight>n.clientHeight,inside:r.bottom<=innerHeight&&r.top>=0,text:n.textContent,horizontal:n.scrollWidth<=n.clientWidth};});

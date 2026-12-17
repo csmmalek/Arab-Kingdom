@@ -20,3 +20,6 @@
 Chromium headless، viewport390×844، محاكاة تباطؤ CPU×4؛ تشغيل واحد لكل مشهد قبل/بعد batching. أكبر render(ms): TNT29.5→20.7، TNT+TNT24.3→25.8، TNT+light35.3→17.0، light+light17.4→16.2. ليست كل القيم أفضل، ولا تعميم من عينة واحدة. بقيت long tasks بعد التعديل53/61/50ms في TNT+light و56ms في doublelight؛ لذا **لا ادعاء إزالة كل التقطيع**. لا getAnimations enumeration أثناء الضغط.
 
 التقارير الخام المحلية `.arena/bomb-profile-{level-config,batched}-cpu4.json` ومصفوفة `.arena/production-combo-results.json` ليست ملفات منتج ولا نتائج جهاز فعلي. اختبار Android متوسط/ضعيف فعلي ورضا اللاعب عن الصوت/الفن لم ينفذا من هذا المتصفح.
+
+## اختبارات عرض إضافية
+تم تحديث اختبارين كانا ينتظران عنصر الملك المحذوف إلى جاهزية الملف الشخصي، لا إعادة الملك. `mobile-dialog-audit` ناجح عند320×568: النوافذ داخل الشاشة وبلا overflow أفقي وقابلة للتمرير. اختبار `hero-fx-audit` أعيد مرتين: pixels/freeze/resume/dispose ناجحة؛ أضيف انتظار ResizeObserver الأول قبل بدء مسبار البكسلات لتجنب قياس canvas أعيد تحجيمه لحظة الإيقاف. هذه محاكاة viewport فقط، لا هاتف فعلي.
