@@ -173,9 +173,15 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('[role=status]')].some(n=>n.textContent.includes('طلبك مسجّل')));
  assert.equal(await page.getByRole('button',{name:'طلب صلاحية المطور لهذا الحساب',exact:true}).isDisabled(),true);
  await page.evaluate(async()=>(await import('/js/ui/dom.js')).closeAll());
- await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/inbox.js')).openInbox();const c=await (await import('/js/supabase/client.js')).getSupabase();await c.auth.signOut({scope:'local'});});
+ adminDenied=false;
+ await page.evaluate(async()=>{(await import('/js/ui/screens.js')).go('home');(await import('/js/ui/inbox.js')).openInbox();(await import('/js/ui/admin.js')).openAdmin();});
+ await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد إعدادات الخدمة',exact:true}).waitFor();
+ await page.evaluate(async()=>{(await import('/js/ui/staff-console.js')).openStaffConsole();});await page.getByLabel('بحث اللاعب',{exact:true}).waitFor();
+ const writesBeforeSignout=calls.filter(c=>['adminConfig','adminAdjust','adminBan','reviewOrder'].includes(c.data.p_op)).length;
+ await page.evaluate(async()=>{const c=await (await import('/js/supabase/client.js')).getSupabase();await c.auth.signOut({scope:'local'});});
  await page.waitForFunction(async()=>!(await import('/js/cloud/client.js')).getCloudState().user);
  assert.equal(await page.evaluate(async()=>(await import('/js/ui/store.js')).me().uid||''),'');
  assert.equal(await page.locator('.inbox-list').count(),0,'account switch must close the old inbox');
+ assert.equal(await page.getByRole('dialog').count(),0,'signout closes all admin roots and nested confirmations');assert.equal(calls.filter(c=>['adminConfig','adminAdjust','adminBan','reviewOrder'].includes(c.data.p_op)).length,writesBeforeSignout);
  assert.deepEqual(legacy,[]);assert.deepEqual(errors,[]);console.log('PASS Supabase-only runtime, complete profile form, 72-art gate, paid pack confirmation, create-alliance, add-friend, admin GUI, partial-section failure/retry and denied/request-failure/retry/pending states, idempotent round-start, settlement-ACK/profile-outage, offline recovery and signout isolation; mocked transport, database security checked separately');
 }finally{await browser.close();}

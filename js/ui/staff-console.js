@@ -1,9 +1,11 @@
 import {adminConsole} from '../cloud/admin-console.js';
 import {getCloudState} from '../cloud/client.js';
-import {el,btn,modal,replaceContent} from './dom.js';
+import {el,btn,modal as openModal,replaceContent} from './dom.js';
+import {createOwnedDialogs} from '../core/owned-dialogs.js';
 import {db} from './store.js';
 export function openStaffConsole(){
- const en=db.settings.lang==='en',t=(ar,e)=>en?e:ar,owner=getCloudState().user?.uid,body=el('div',{class:'settings'}),dialog=modal(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),body);let busy=false,cap;
+ const owner=getCloudState().user?.uid;if(!owner)return;const modal=createOwnedDialogs({owner,open:openModal,getOwner:()=>getCloudState().user?.uid});
+ const en=db.settings.lang==='en',t=(ar,e)=>en?e:ar,body=el('div',{class:'settings'}),dialog=modal(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),body);let busy=false,cap;
  const message=e=>({'Hearts out of range':t('التغيير يتجاوز نطاق القلوب 0–5.','Result must stay between 0 and 5 hearts.'),'Owner account is protected':t('حساب المالك محمي؛ لا يمكن تغيير صلاحياته هنا.','Owner accounts cannot be changed here.'),'Capability required':t('هذه العملية ليست ضمن صلاحياتك.','This operation is outside your role.'),'Owner required':t('إدارة الصلاحيات للمالك فقط.','Only owners manage roles.'),'Admin required':t('هذا الحساب ليس ضمن فريق الإدارة.','This account has no staff access.')})[e?.message]||t('تعذر تأكيد العملية؛ لم يُعلن نجاحها. يمكنك إعادة المحاولة.','Could not confirm; no success is assumed. Retry.');
  const current=()=>dialog.root.isConnected&&owner&&getCloudState().user?.uid===owner;
  const field=(name,node)=>el('label',{class:'gui-control'},el('span',{},name),node);
