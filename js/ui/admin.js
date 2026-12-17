@@ -12,18 +12,38 @@ export function openAdmin(){
    try{await load(box);}catch(error){if(box.isConnected)replaceContent(box,el('h3',{},title),el('p',{role:'alert'},supabaseMessage(error,en)),btn(t('إعادة تحميل هذا القسم','Retry this section'),retry,'blue small'));}finally{loading=false;}
   };await retry();
  }
+ function confirmChange(title,summary,op,data){
+  if(busy||!current())return;
+  // Capture the displayed payload now; later edits must not change what was approved.
+  const snapshot=JSON.parse(JSON.stringify(data)),status=el('p',{'aria-live':'polite'});
+  const panel=modal(title,[el('p',{},summary),btn(t('تأكيد التغيير','Confirm change'),async e=>{
+   if(busy||!current())return;const button=e.currentTarget;button.disabled=true;
+   if(await run(op,snapshot))panel.close();else{status.setAttribute('role','alert');status.textContent=t('لم يتأكد نجاح التغيير. راجع الحالة الحالية قبل إعادة المحاولة.','Change is unconfirmed. Review the current state before retrying.');if(button.isConnected)button.disabled=false;}
+  },'gold'),btn(t('إلغاء دون تغيير','Cancel without changes'),()=>panel.close(),'blue'),status]);
+ }
+ function saveConfig(phone,chat,clans){
+  const number=phone.value.replace(/[\s+()-]/g,'');
+  if(!/^[0-9]{0,18}$/.test(number)){body.prepend(el('p',{role:'alert'},t('رقم الدعم غير صالح؛ استخدم حتى 18 رقمًا فقط.','Invalid support number; use at most 18 digits.')));return;}
+  const on=value=>value?t('مفعّل','Enabled'):t('معطّل','Disabled');
+  confirmChange(t('تأكيد إعدادات الخدمة','Confirm service settings'),`${t('واتساب الدعم','Support WhatsApp')}: ${number||'—'} · ${t('الدردشة','Chat')}: ${on(chat.checked)} · ${t('التحالفات','Alliances')}: ${on(clans.checked)}`,'adminConfig',{whatsappPhone:number,chatEnabled:chat.checked,clansEnabled:clans.checked});
+ }
+ function saveProduct(product,cost,active){
+  const value=cost.value.trim(),price=Number(value);
+  if(!value||!Number.isInteger(price)||price<0||price>1000000){body.prepend(el('p',{role:'alert'},t('السعر يجب أن يكون عددًا صحيحًا من 0 إلى 1000000.','Price must be an integer from 0 to 1000000.')));return;}
+  confirmChange(t('تأكيد تعديل منتج المتجر','Confirm shop product change'),`${productName(product)} · ${t('السعر','Price')}: ${product.cost} → ${price} ${product.currency||''} · ${active.checked?t('مفعّل','Enabled'):t('معطّل','Disabled')}`,'adminCatalogSave',{id:product.id,cost:price,active:active.checked});
+ }
  const field=(label,node)=>el('label',{class:'gui-control'},el('span',{},label),node);
  async function draw(){try{
   const state=await community('adminState');if(!current())return;
   const phone=el('input',{class:'field',type:'tel',value:state.config.whatsappPhone||'','aria-label':t('واتساب الدعم','Support WhatsApp')}),chat=el('input',{type:'checkbox',checked:state.config.chatEnabled}),clans=el('input',{type:'checkbox',checked:state.config.clansEnabled});
-  replaceContent(body,btn(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),async()=>{(await import('./staff-console.js')).openStaffConsole();},'blue'),el('h3',{},t('الإعدادات العامة','Public settings')),field(t('واتساب الدعم','Support WhatsApp'),phone),field(t('الدردشة','Chat enabled'),chat),field(t('التحالفات','Alliances enabled'),clans),btn(t('حفظ إعدادات السيرفر','Save server settings'),()=>run('adminConfig',{whatsappPhone:phone.value.replace(/\D/g,''),chatEnabled:chat.checked,clansEnabled:clans.checked}),'gold'),el('h3',{},t('بلاغات اللاعبين','Player reports')),
+  replaceContent(body,btn(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),async()=>{(await import('./staff-console.js')).openStaffConsole();},'blue'),el('h3',{},t('الإعدادات العامة','Public settings')),field(t('واتساب الدعم','Support WhatsApp'),phone),field(t('الدردشة','Chat enabled'),chat),field(t('التحالفات','Alliances enabled'),clans),btn(t('حفظ إعدادات السيرفر','Save server settings'),()=>saveConfig(phone,chat,clans),'gold'),el('h3',{},t('بلاغات اللاعبين','Player reports')),
    ...state.reports.map(r=>el('article',{class:'community-card'},el('p',{},r.reason),el('small',{},r.status),el('div',{class:'social-actions'},btn(t('تم الحل','Resolve'),()=>run('adminReport',{id:r.id,status:'resolved'}),'gold small'),btn(t('تجاهل البلاغ','Dismiss'),()=>run('adminReport',{id:r.id,status:'dismissed'}),'blue small')))));
   body.append(el('h3',{},t('إدارة اللاعبين','Player management')));
   const search=el('input',{class:'field',placeholder:t('اسم اللاعب أو رقمه','Player name or ID'),'aria-label':t('البحث عن لاعب','Player search')}),list=el('div');body.append(search,btn(t('بحث','Search'),async()=>{try{const players=await community('adminPlayers',{search:search.value.trim()});replaceContent(list,...players.map(p=>el('article',{class:'community-card'},el('b',{},`${p.name} · ${p.playerId}`),el('p',{},`💎 ${p.gems} · 🪙 ${p.coins} · ★ ${p.stars}`),btn(t('تعديل الرصيد','Adjust balance'),()=>adjust(p),'gold small'),btn(p.banned?t('إلغاء الحظر','Unban'):t('حظر اللاعب','Ban player'),()=>{const confirm=modal(t('تأكيد تغيير حالة اللاعب؟','Confirm player status change?'),[btn(t('تأكيد','Confirm'),()=>{confirm.close();run('adminBan',{targetUid:p.uid,banned:!p.banned});},'gold')]);},'blue small'))));}catch(e){list.textContent=supabaseMessage(e,en);}},'blue'),list);
   await section(t('أسعار متجر الحساب','Account shop pricing'),async sectionBox=>{
   const catalog=await community('adminCatalog');if(!sectionBox.isConnected)return;sectionBox.replaceChildren();
   const catalogBox=el('details',{class:'gui-section'},el('summary',{},t('أسعار متجر الحساب وتفعيل المنتجات','Account shop pricing and products')));sectionBox.append(catalogBox);
-  for(const product of catalog){const cost=el('input',{type:'number',class:'field',min:0,max:1000000,value:product.cost,'aria-label':t('السعر','Price')}),active=el('input',{type:'checkbox',checked:product.active,'aria-label':t('مفعّل','Enabled')});catalogBox.append(el('article',{class:'community-card'},el('b',{},productName(product)),field(t('السعر','Price'),cost),field(t('مفعّل','Enabled'),active),btn(t('حفظ','Save'),()=>run('adminCatalogSave',{id:product.id,cost:Math.round(Number(cost.value)),active:active.checked}),'blue small')));}
+  for(const product of catalog){const cost=el('input',{type:'number',class:'field',min:0,max:1000000,value:product.cost,'aria-label':t('السعر','Price')}),active=el('input',{type:'checkbox',checked:product.active,'aria-label':t('مفعّل','Enabled')});catalogBox.append(el('article',{class:'community-card'},el('b',{},productName(product)),field(t('السعر','Price'),cost),field(t('مفعّل','Enabled'),active),btn(t('حفظ','Save'),()=>saveProduct(product,cost,active),'blue small')));}
   });
   await section(t('سجل العمليات الإدارية','Administrative audit log'),async sectionBox=>{
    const rows=await community('adminTransactions');if(!sectionBox.isConnected)return;
@@ -31,7 +51,7 @@ export function openAdmin(){
   });
   await section(t('طلبات شحن الجواهر','Gem top-up orders'),async sectionBox=>{
   const orders=await community('adminOrders');if(!sectionBox.isConnected)return;sectionBox.replaceChildren();
-  sectionBox.append(el('h3',{},t('طلبات شحن الجواهر','Gem top-up orders')),...orders.map(o=>el('article',{class:'community-card'},el('b',{},`${o.name} · ${o.gems} 💎 · $${(o.cents/100).toFixed(2)}`),el('p',{dir:'ltr'},o.phone),el('small',{},o.status),o.status==='pending'?el('div',{class:'social-actions'},btn(t('اعتماد بعد التحقق من الدفع','Approve after verifying payment'),()=>{const c=modal(t('هل تحققت فعليًا من وصول الدفع؟','Have you verified actual payment receipt?'),[btn(t('نعم، اعتماد وإضافة الرصيد','Yes, approve and credit'),()=>{c.close();run('reviewOrder',{id:o.id,decision:'approved'});},'gold')]);},'gold small'),btn(t('رفض','Reject'),()=>run('reviewOrder',{id:o.id,decision:'rejected'}),'blue small')):null)));
+  sectionBox.append(el('h3',{},t('طلبات شحن الجواهر','Gem top-up orders')),...orders.map(o=>el('article',{class:'community-card'},el('b',{},`${o.name} · ${o.gems} 💎 · $${(o.cents/100).toFixed(2)}`),el('p',{dir:'ltr'},o.phone),el('small',{},o.status),o.status==='pending'?el('div',{class:'social-actions'},btn(t('اعتماد بعد التحقق من الدفع','Approve after verifying payment'),()=>{const c=modal(t('هل تحققت فعليًا من وصول الدفع؟','Have you verified actual payment receipt?'),[btn(t('نعم، اعتماد وإضافة الرصيد','Yes, approve and credit'),()=>{c.close();run('reviewOrder',{id:o.id,decision:'approved'});},'gold')]);},'gold small'),btn(t('رفض','Reject'),()=>confirmChange(t('تأكيد رفض طلب الشحن','Confirm top-up rejection'),`${o.name} · ${o.gems} 💎 · ${o.id}`,'reviewOrder',{id:o.id,decision:'rejected'}),'blue small')):null)));
   });
  }catch(e){
   const denied=e?.code==='42501'&&/admin required/i.test(e?.message||'');

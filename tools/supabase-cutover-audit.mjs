@@ -42,7 +42,9 @@ try{
     case 'friends':result=friends;break;
     case 'helpRequests':result=[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',uid:bob,name:'صديق يحتاج قلب',avatar:1,helpers:[],recipientFull:false,createdAt:new Date().toISOString()}];break;
     case 'sendHelp':result={id:p.p_data.helpId,duplicate:false};break;
-    case 'blocks':case 'joinRequests':case 'orders':case 'adminOrders':case 'adminCatalog':case 'adminTransactions':result=[];break;
+    case 'blocks':case 'joinRequests':case 'orders':case 'adminTransactions':result=[];break;
+    case 'adminOrders':result=[{id:'ffffffff-ffff-4fff-8fff-ffffffffffff',name:'طلب تجريبي',gems:100,cents:99,phone:'000',status:'pending'}];break;
+    case 'adminCatalog':result=[{id:'tool:hammer',currency:'coins',cost:300,active:true}];break;
     case 'players':case 'adminPlayers':result=[{uid:bob,playerId:1000002,name:'صديق جديد',avatar:1,stars:0,coins:2000,gems:50}];break;
     case 'createClan':clan={id:clanId,...d,leader:uid,members:1,score:0};profile.clanId=clanId;profile.clanRole='leader';result={clanId};break;
     case 'members':result=[{uid,name:profile.name,role:'leader',stars:0}];break;
@@ -93,6 +95,18 @@ try{
  await page.getByRole('button',{name:'الأصدقاء',exact:true}).click();await page.getByRole('button',{name:/إضافة صديق ·/}).click();await page.getByRole('button',{name:'إضافة صديق',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.community-panel')?.textContent.includes('بانتظار القبول'));
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).waitFor();
  for(const [width,height] of [[390,844],[320,568]]){await page.setViewportSize({width,height});const fit=await page.locator('.dialog-body').last().evaluate(n=>{const r=n.getBoundingClientRect();n.scrollTop=10000;return r.bottom<=innerHeight&&r.top>=0&&n.scrollWidth<=n.clientWidth&&!n.textContent.includes('null');});assert.ok(fit,'admin mobile scroll bounds');}
+ // Sensitive service/catalog changes are inert until explicit confirmation.
+ const configBefore=calls.filter(c=>c.data.p_op==='adminConfig').length;
+ await page.getByLabel('واتساب الدعم',{exact:true}).fill('12abc');await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).click();await page.getByText('رقم الدعم غير صالح؛ استخدم حتى 18 رقمًا فقط.',{exact:true}).waitFor();assert.equal(calls.filter(c=>c.data.p_op==='adminConfig').length,configBefore);
+ await page.getByLabel('واتساب الدعم',{exact:true}).fill('+967 123456789');await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد إعدادات الخدمة',exact:true}).waitFor();assert.equal(calls.filter(c=>c.data.p_op==='adminConfig').length,configBefore);
+ await page.getByRole('button',{name:'إلغاء دون تغيير',exact:true}).click();assert.equal(calls.filter(c=>c.data.p_op==='adminConfig').length,configBefore);
+ await page.getByRole('button',{name:'حفظ إعدادات السيرفر',exact:true}).click();await page.getByRole('button',{name:'تأكيد التغيير',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد إعدادات الخدمة',exact:true}).waitFor({state:'hidden'});assert.equal(calls.filter(c=>c.data.p_op==='adminConfig').length,configBefore+1);assert.equal(calls.filter(c=>c.data.p_op==='adminConfig').at(-1).data.p_data.whatsappPhone,'967123456789');
+ await page.getByText('أسعار متجر الحساب وتفعيل المنتجات',{exact:true}).click();await page.getByLabel('السعر',{exact:true}).fill('3.5');await page.getByRole('button',{name:'حفظ',exact:true}).click();await page.getByText('السعر يجب أن يكون عددًا صحيحًا من 0 إلى 1000000.',{exact:true}).waitFor();assert.equal(calls.filter(c=>c.data.p_op==='adminCatalogSave').length,0);
+ await page.getByLabel('السعر',{exact:true}).fill('450');await page.getByRole('button',{name:'حفظ',exact:true}).click();assert.equal(calls.filter(c=>c.data.p_op==='adminCatalogSave').length,0);assert.match(await page.getByRole('dialog',{name:'تأكيد تعديل منتج المتجر',exact:true}).innerText(),/300 → 450/);await page.getByRole('button',{name:'إلغاء دون تغيير',exact:true}).click();assert.equal(calls.filter(c=>c.data.p_op==='adminCatalogSave').length,0);
+ await page.getByRole('button',{name:'حفظ',exact:true}).click();await page.getByRole('button',{name:'تأكيد التغيير',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد تعديل منتج المتجر',exact:true}).waitFor({state:'hidden'});assert.equal(calls.filter(c=>c.data.p_op==='adminCatalogSave').length,1);assert.equal(calls.filter(c=>c.data.p_op==='adminCatalogSave')[0].data.p_data.cost,450);
+ const reviewsBefore=calls.filter(c=>c.data.p_op==='reviewOrder').length;
+ await page.getByRole('button',{name:'رفض',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد رفض طلب الشحن',exact:true}).waitFor();assert.equal(calls.filter(c=>c.data.p_op==='reviewOrder').length,reviewsBefore);await page.getByRole('button',{name:'إلغاء دون تغيير',exact:true}).click();assert.equal(calls.filter(c=>c.data.p_op==='reviewOrder').length,reviewsBefore);
+ await page.getByRole('button',{name:'رفض',exact:true}).click();await page.getByRole('button',{name:'تأكيد التغيير',exact:true}).click();await page.getByRole('dialog',{name:'تأكيد رفض طلب الشحن',exact:true}).waitFor({state:'hidden'});assert.equal(calls.filter(c=>c.data.p_op==='reviewOrder').length,reviewsBefore+1);assert.equal(calls.filter(c=>c.data.p_op==='reviewOrder').at(-1).data.p_data.decision,'rejected');
  // Financial requests must be validated, owner-bound and immutable across uncertain ACKs.
  await page.locator('.overlay').last().getByRole('button',{name:'بحث',exact:true}).click();await page.getByRole('button',{name:'تعديل الرصيد',exact:true}).click();
  const balanceConfirm=page.getByRole('button',{name:'تأكيد وحفظ في سجل الإدارة',exact:true});
