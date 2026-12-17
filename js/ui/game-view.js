@@ -29,6 +29,7 @@ import { obstacleLook } from './obstacle-art.js';
 import { scenery } from './scenery.js';
 import { Game, N } from '../core/engine.js';
 import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
+import {readConfigSnapshot} from '../core/level-config.js';
 import { BLOCKERS } from '../core/defs.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, log, applyServerProfile } from './store.js';
@@ -56,7 +57,9 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const boss=test&&gardenPractice?bossForId(bossId):null;
   const trial=test&&free&&!gardenPractice&&!onlineSession?trialForId(trialId):null;
   sound.setMusicScene('gameplay',{newRound:true});
-  const level = trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
+  const config=onlineSession?readConfigSnapshot(onlineSession.configRevision,onlineSession.levelConfig):null;
+  const level = trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, onlineSession?config.levelConfig:db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
+  if(config)Object.assign(level,config);
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
@@ -65,7 +68,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   if (startPieces.length&&!trial) game.addSpecials(startPieces);
   const measure=(label,fn)=>{if(!onMeasure)return fn();const began=performance.now();try{return fn();}finally{onMeasure(label,performance.now()-began);}};
   const p = test&&free&&!gardenPractice&&!onlineSession?{...me(),boosters:{hammer:99,arrow:99,cannon:99,shuffle:99}}:onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
-  const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&!db.overrides.levels?.[n]?recordReplay(game,{level:n,seed,initial:startPieces}):null;
+  const replayRecorder=!restored&&!boss&&!(test&&!gardenPractice)&&(onlineSession||!db.overrides.levels?.[n])?recordReplay(game,{level:n,seed,initial:startPieces}):null;
   let replaySaved=false;
   let journalSaved=false,cloudRoundPromise=null,advancing=false;
   function recordOutcome(){

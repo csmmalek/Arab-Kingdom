@@ -2,6 +2,7 @@ import {boundedRequest} from '../supabase/request.js';
 import {getSupabase} from '../supabase/client.js';
 import {getCloudState,refreshProfile} from './client.js';
 import {outbox} from './outbox.js';
+import {readConfigSnapshot} from '../core/level-config.js';
 const beginKey=uid=>`arab-kingdom-round-start-v1:${uid}`;
 export async function beginRound(level){
  const uid=getCloudState().user?.uid;if(!uid)throw Error('AUTH_REQUIRED');
@@ -11,10 +12,11 @@ export async function beginRound(level){
  try{intent=JSON.parse(localStorage.getItem(beginKey(uid)));}catch{throw Error('START_STORAGE_UNREADABLE');}
  if(intent&&(intent.uid!==uid||intent.level!==level))throw Object.assign(Error('START_PENDING'),{pendingLevel:intent.level});
  if(!intent){intent={uid,level,id:crypto.randomUUID()};localStorage.setItem(beginKey(uid),JSON.stringify(intent));}
- const {data,error}=await c.rpc('ak_begin_royal_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
+ const {data,error}=await c.rpc('ak_begin_configured_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
  if(error){if(['P0001','22023','42501'].includes(error.code))localStorage.removeItem(beginKey(uid));throw error;}
  if(data?.uid!==uid||data?.level!==level||!Number.isInteger(data.seed)||getCloudState().user?.uid!==uid)throw Error('ACCOUNT_CHANGED');
- localStorage.removeItem(beginKey(uid));refreshProfile().catch(()=>{});return data;
+ const snapshot=readConfigSnapshot(data.configRevision,data.levelConfig);
+ localStorage.removeItem(beginKey(uid));Object.assign(data,snapshot);refreshProfile().catch(()=>{});return data;
 }
 export async function sendVerifiedRound(item){
  const c=await getSupabase(),{data:auth,error:authError}=await boundedRequest(c.auth.getSession());

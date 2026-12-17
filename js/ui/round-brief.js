@@ -8,7 +8,7 @@ export function roundBrief(level,{cloud=false,onStart}={}){
  let starting=false;
  const m=modal(txt(`المرحلة ${level.id}`,`Level ${level.id}`),[
   el('p',{class:'round-brief-mode'},cloud?txt('جولة موثقة عبر الحساب','Verified account round'):txt('رحلة محلية · تعمل دون إنترنت','Local journey · playable offline')),
-  el('strong',{class:'round-brief-moves'},`${level.moves} ${txt('حركة','moves')}`),
+  el('strong',{class:'round-brief-moves'},cloud?txt('عدد الحركات يُثبت عند بدء الجولة','Move budget is confirmed when the round starts'):`${level.moves} ${txt('حركة','moves')}`),
   el('h3',{},txt('اجمع الأهداف قبل نفاد الحركات','Complete the goals before moves run out')),
   el('div',{class:'prep-goals round-brief-goals'},level.goals.map(g=>{const name=BLOCKERS[g.type]?.[en?'en':'ar']||names[g.type]?.[en?1:0]||g.type;return el('div',{class:'prep-goal'},img(goalArt(g.type),'goal-ico',name),el('b',{},String(g.count)),el('span',{},name));})),
   el('p',{class:'note'},txt('فتح المرحلة أو إلغاؤها لا يخصم قلبًا. يُخصم القلب عند تأكيد الخسارة فقط.','Opening or cancelling costs no heart. A heart is spent only on confirmed loss.')),
