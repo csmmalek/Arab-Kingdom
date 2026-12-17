@@ -1,7 +1,6 @@
 // Device-only deterministic study replays, never proof of a server reward.
 import {Game} from './engine.js';
-import {generateLevel} from './levels.js';
-import {readConfigSnapshot} from './level-config.js';
+import {readConfigSnapshot,configuredLevel} from './level-config.js';
 export const REPLAY_VERSION=1,MAX_REPLAY_ACTIONS=1024;
 const specials=new Set(['rocketH','rocketV','propeller','tnt','light']);
 const cell=n=>Number.isInteger(n)&&n>=0&&n<64;
@@ -47,7 +46,7 @@ export function recordReplay(game,{level,seed,initial=[]}){
 export function replayPlayer(raw,trustedSnapshot){
  const replay=readReplay(raw);if(!replay)throw new Error('INVALID_REPLAY');
  const config=readConfigSnapshot(trustedSnapshot?.configRevision??replay.configRevision,trustedSnapshot?trustedSnapshot.levelConfig:replay.levelConfig);
- const game=new Game(generateLevel(replay.level,config.levelConfig,replay.ruleset),replay.seed,replay.lightPower);if(replay.initial.length)game.addSpecials(replay.initial);game.frames=[];
+ const game=new Game(configuredLevel(replay.level,config.levelConfig,replay.ruleset||1),replay.seed,replay.lightPower);if(replay.initial.length)game.addSpecials(replay.initial);game.frames=[];
  let position=0;
  return {game,replay,get position(){return position;},get done(){return position===replay.actions.length;},
   next(){if(position>=replay.actions.length)return false;

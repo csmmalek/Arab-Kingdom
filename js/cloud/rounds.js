@@ -12,10 +12,11 @@ export async function beginRound(level){
  try{intent=JSON.parse(localStorage.getItem(beginKey(uid)));}catch{throw Error('START_STORAGE_UNREADABLE');}
  if(intent&&(intent.uid!==uid||intent.level!==level))throw Object.assign(Error('START_PENDING'),{pendingLevel:intent.level});
  if(!intent){intent={uid,level,id:crypto.randomUUID()};localStorage.setItem(beginKey(uid),JSON.stringify(intent));}
- const {data,error}=await c.rpc('ak_begin_configured_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
+ const {data,error}=await c.rpc('ak_begin_layout_round',{p_level:level,p_request_id:intent.id}).setHeader('Authorization',`Bearer ${auth.data.session.access_token}`).abortSignal(AbortSignal.timeout(8000));
  if(error){if(['P0001','22023','42501'].includes(error.code))localStorage.removeItem(beginKey(uid));throw error;}
  if(data?.uid!==uid||data?.level!==level||!Number.isInteger(data.seed)||getCloudState().user?.uid!==uid)throw Error('ACCOUNT_CHANGED');
  const snapshot=readConfigSnapshot(data.configRevision,data.levelConfig);
+ if(snapshot.levelConfig?.schema===2&&(snapshot.levelConfig.layout.level!==level||data.ruleset!==2))throw Error('INVALID_LAYOUT_SNAPSHOT');
  localStorage.removeItem(beginKey(uid));Object.assign(data,snapshot);refreshProfile().catch(()=>{});return data;
 }
 export async function sendVerifiedRound(item){

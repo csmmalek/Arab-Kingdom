@@ -29,7 +29,7 @@ import { obstacleLook } from './obstacle-art.js';
 import { scenery } from './scenery.js';
 import { Game, N } from '../core/engine.js';
 import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
-import {readConfigSnapshot} from '../core/level-config.js';
+import {readConfigSnapshot,configuredLevel} from '../core/level-config.js';
 import { BLOCKERS } from '../core/defs.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, log, applyServerProfile } from './store.js';
@@ -59,7 +59,7 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   sound.setMusicScene('gameplay',{newRound:true});
   const sandbox=test&&free&&!gardenPractice&&!onlineSession&&!trial&&sandboxGame instanceof Game?sandboxGame:null;
   const config=onlineSession?readConfigSnapshot(onlineSession.configRevision,onlineSession.levelConfig):null;
-  const level = sandbox?sandbox.level:trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, onlineSession?config.levelConfig:db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
+  const level = sandbox?sandbox.level:trial?trialLevel(trial):boss?bossLevel(boss):onlineSession?configuredLevel(n,config.levelConfig,onlineSession.ruleset||1):generateLevel(n,db.overrides.levels?.[n],2);
   if(config)Object.assign(level,config);
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
@@ -626,7 +626,8 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   });
   function persistLocalRound(flush=false){if(!localRound)return;if(flush)checkpointWriter.flush();else checkpointWriter.schedule();}
   const saveWhenHidden=()=>{if(document.hidden)persistLocalRound(true);};
-  if(localRound||sandbox){
+  {
+    // Every removed view (including cloud logout/navigation) owns its cleanup.
     if(localRound)document.addEventListener('visibilitychange',saveWhenHidden);
     queueMicrotask(()=>{
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
