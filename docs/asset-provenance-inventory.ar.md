@@ -46,7 +46,7 @@
 | assets/fonts | 6 | 126744 | 0 | غير متحقق |
 | assets/frames | 10 | 370668 | 0 | غير متحقق |
 | assets/full_screens | 6 | 2961134 | 0 | غير متحقق |
-| assets/gameplay | 9 | 106866 | 31706 | assets/gameplay/SOURCES.md |
+| assets/gameplay | 9 | 106866 | 90358 | assets/gameplay/SOURCES.md |
 | assets/hud_elements | 27 | 282582 | 32472 | غير متحقق |
 | assets/match3_gems | 10 | 62694 | 0 | غير متحقق |
 | assets/nav_icons | 5 | 28144 | 0 | غير متحقق |
@@ -59,6 +59,7 @@
 | assets/sounds | 11 | 223718 | 0 | assets/sounds/LICENSES.md, assets/sounds/manifest.json |
 | assets/specials | 1 | 3237 | 0 | غير متحقق |
 | assets/ui_icons | 21 | 48703 | 0 | غير متحقق |
+| assets/ui-kenney | 2 | 2121 | 0 | assets/ui-kenney/LICENSE.md, assets/ui-kenney/README.md, assets/ui-kenney/manifest.json |
 
 ## قرارات لا يجوز تجاوزها
 

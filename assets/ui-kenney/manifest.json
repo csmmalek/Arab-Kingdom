@@ -1,0 +1,24 @@
+{
+  "license": "CC0-1.0",
+  "author": "Kenney",
+  "mirrorCommit": "b7729283e47d38f203d85560cfda5b2c1fd6fc7e",
+  "modification": "None; original downloaded PNG bytes. CSS scaling and color overlays only.",
+  "files": [
+    {
+      "file": "wood.png",
+      "path": "Art (5190 files)/Previews (75 assets)/Top-down sports pack (75 assets)/Backgrounds/wood.png",
+      "blob": "de6bc57bde56067959df707288d9352824699de6",
+      "sha256": "fd20187840e428a9c00d4125c2267b792635085e8a54a48cad0c33ae427d1648",
+      "bytes": 429,
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Art%20(5190%20files)/Previews%20(75%20assets)/Top-down%20sports%20pack%20(75%20assets)/Backgrounds/wood.png"
+    },
+    {
+      "file": "moves-shield.png",
+      "path": "Art (5190 files)/Platformer assets (1330 assets)/Request pack (100 assets)/PNG/shieldGold.png",
+      "blob": "a4337a150621b81d2001bc980b28fd3fba20e492",
+      "sha256": "81b507b7c6339ac176a4c643dde3218002c97483017f734e2a36112fd5e8d945",
+      "bytes": 1692,
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Art%20(5190%20files)/Platformer%20assets%20(1330%20assets)/Request%20pack%20(100%20assets)/PNG/shieldGold.png"
+    }
+  ]
+}

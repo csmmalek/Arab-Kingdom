@@ -15,10 +15,10 @@ html,body{background:#243c22}
 .sunny-scenery .scene-shade{background:linear-gradient(#25491322,transparent 30%,#324b1522 65%,#29401877)}
 .screen:not(.game)::before,.dialog::after,.snowfall{display:none}
 .overlay{background:#273719bb}
-.dialog{border:3px solid #e9b655;background:linear-gradient(#89501deb,#5e3415f5),url('../assets/gameplay/wood-grain.webp') center/180px 220px;box-shadow:0 0 0 2px #75431b,0 12px 30px #18271388,inset 0 1px 0 #fff1b966}
-.dialog-title,.level-banner,.ribbon{background:linear-gradient(#a9672b99,#64330fbb),url('../assets/gameplay/wood-grain.webp') center/100% 100%;border:2px solid #e7b150;border-radius:14px;color:#fff1c4;text-shadow:0 2px 1px #542b0e;box-shadow:inset 0 1px 0 #ffe8a255,0 3px 0 #71431488}
+.dialog{border:3px solid #e9b655;background:linear-gradient(#89501deb,#5e3415f5),url('../assets/ui-kenney/wood.png') center/180px 220px;box-shadow:0 0 0 2px #75431b,0 12px 30px #18271388,inset 0 1px 0 #fff1b966}
+.dialog-title,.level-banner,.ribbon{background:linear-gradient(#a9672b99,#64330fbb),url('../assets/ui-kenney/wood.png') center/100% 100%;border:2px solid #e7b150;border-radius:14px;color:#fff1c4;text-shadow:0 2px 1px #542b0e;box-shadow:inset 0 1px 0 #ffe8a255,0 3px 0 #71431488}
 .dialog-title{margin-top:-19px}
-.btn:not(.icon):not(.round):not(.close):not(.reference-pause):not(.feature-entry):not(.home-profile){border-image:none;border:2px solid #e7b356;border-bottom:4px solid #784016;border-radius:13px;background:linear-gradient(#c1853e44,#85471988),url('../assets/gameplay/wood-grain.webp') center/100% 100%;color:#fff6de;text-shadow:0 2px 1px #552b0d;box-shadow:inset 0 1px 0 #ffeab966,0 2px 3px #30220d33}
+.btn:not(.icon):not(.round):not(.close):not(.reference-pause):not(.feature-entry):not(.home-profile){border-image:none;border:2px solid #e7b356;border-bottom:4px solid #784016;border-radius:13px;background:linear-gradient(#c1853e44,#85471988),url('../assets/ui-kenney/wood.png') center/100% 100%;color:#fff6de;text-shadow:0 2px 1px #552b0d;box-shadow:inset 0 1px 0 #ffeab966,0 2px 3px #30220d33}
 .btn.gold,.btn.big{background:linear-gradient(#bde961,#68a829 60%,#4d8e20)!important;border-color:#f8df7f!important;border-bottom-color:#3e711a!important;color:#fff9d8!important;text-shadow:0 2px 1px #395914!important}
 .btn.tab.selected{background:linear-gradient(#9abd52,#517f26)!important;color:#fff8cf}
 .btn.round,.btn.close{background:radial-gradient(circle at 35% 25%,#c5904c,#784018 72%);border-color:#ffce69}
@@ -35,7 +35,7 @@ html,body{background:#243c22}
 .home .home-power-light{background:linear-gradient(#6e572ce8,#3e5425eb);border-color:#dfc47b;color:#fff4d6}
 .home .home-power-light small{color:#efdfb8}
 .home .home-journey-status,.demo-notice{background:#49632cdd;border-color:#e3c680;color:#fff2cb}
-.screen.lobby>.ice-navbar,.navbar{border:2px solid #f0c364;background:linear-gradient(#aa713377,#59300ebd),url('../assets/gameplay/wood-grain.webp') center/100% 100%;box-shadow:inset 0 1px 0 #ffebb288,0 5px 12px #2c381b77;-webkit-backdrop-filter:none;backdrop-filter:none}
+.screen.lobby>.ice-navbar,.navbar{border:2px solid #f0c364;background:linear-gradient(#aa713377,#59300ebd),url('../assets/ui-kenney/wood.png') center/100% 100%;box-shadow:inset 0 1px 0 #ffebb288,0 5px 12px #2c381b77;-webkit-backdrop-filter:none;backdrop-filter:none}
 .nav-slider{border-color:#ffdb88;background:linear-gradient(#b9d96088,#6c982eaa);box-shadow:inset 0 1px 0 #fff4c8,0 0 10px #ffd77d22}
 .ice-navbar .nav{color:#fff0ca;text-shadow:0 2px 2px #48280c}
 .ice-navbar .nav.selected img{filter:drop-shadow(0 0 5px #ffdc84aa)}

@@ -4,7 +4,7 @@
 .home .sunny-home>.scene-shade{background:linear-gradient(#22463518,transparent 28%,transparent 68%,#2f4d2166)}
 .home main{padding:76px 86px 12px!important;gap:9px}
 .home main>.brand,.home main>.level-banner{display:none}
-.home .home-region-progress{position:absolute;left:10px;right:10px;top:5px;width:calc(100% - 20px);min-height:58px;padding:5px 8px;display:flex;gap:8px;align-items:center;direction:ltr;border:3px solid #ffe2a0!important;border-bottom:4px solid #8b5325!important;border-radius:17px!important;background:linear-gradient(#ad763c99,#70401dbb),url('../assets/gameplay/wood-grain.webp') center/100% 100%!important;box-shadow:0 0 0 2px #8a5125,0 3px 6px #2e4b3155;z-index:4}
+.home .home-region-progress{position:absolute;left:10px;right:10px;top:5px;width:calc(100% - 20px);min-height:58px;padding:5px 8px;display:flex;gap:8px;align-items:center;direction:ltr;border:3px solid #ffe2a0!important;border-bottom:4px solid #8b5325!important;border-radius:17px!important;background:linear-gradient(#ad763c99,#70401dbb),url('../assets/ui-kenney/wood.png') center/100% 100%!important;box-shadow:0 0 0 2px #8a5125,0 3px 6px #2e4b3155;z-index:4}
 .home-region-progress>img{width:38px;height:42px;object-fit:contain;flex:0 0 38px}
 .home-region-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 .home-region-label{font-size:11px;line-height:1.4;color:#fff2c9;direction:rtl}
