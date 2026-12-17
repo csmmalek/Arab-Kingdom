@@ -57,14 +57,15 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   const boss=test&&gardenPractice?bossForId(bossId):null;
   const trial=test&&free&&!gardenPractice&&!onlineSession?trialForId(trialId):null;
   sound.setMusicScene('gameplay',{newRound:true});
+  const sandbox=test&&free&&!gardenPractice&&!onlineSession&&!trial&&sandboxGame instanceof Game?sandboxGame:null;
   const config=onlineSession?readConfigSnapshot(onlineSession.configRevision,onlineSession.levelConfig):null;
-  const level = trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, onlineSession?config.levelConfig:db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
+  const level = sandbox?sandbox.level:trial?trialLevel(trial):boss?bossLevel(boss):generateLevel(n, onlineSession?config.levelConfig:db.overrides.levels?.[n],onlineSession?.ruleset||(!onlineSession?2:1));
   if(config)Object.assign(level,config);
   const sessionOwner=journeyOwner(), journalId=crypto.randomUUID();
   const localRound=!!(!onlineSession&&test&&gardenPractice&&!boss&&!startPieces.length&&!db.overrides.levels?.[n]);
   const restored=localRound?loadLocalRound(sessionOwner,n):null;
   const seed=trial?trial.seed:onlineSession?onlineSession.seed:((Date.now() % 1e9)^level.seed);
-  const game = (test&&free&&!gardenPractice&&!onlineSession&&!trial&&sandboxGame instanceof Game?sandboxGame:null)||restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,trial?1:onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
+  const game = sandbox||restored?.game||(boss?new BossGame(boss,seed):new Game(level,seed,trial?1:onlineSession?onlineSession.lightPower:loadJournal(sessionOwner).streak.current>=10?2:1));
   if (startPieces.length&&!trial) game.addSpecials(startPieces);
   const measure=(label,fn)=>{if(!onMeasure)return fn();const began=performance.now();try{return fn();}finally{onMeasure(label,performance.now()-began);}};
   const p = test&&free&&!gardenPractice&&!onlineSession?{...me(),boosters:{hammer:99,arrow:99,cannon:99,shuffle:99}}:onlineSession?{...me(),boosters:{...onlineSession.inventory}}:test&&gardenPractice&&!boss?loadJournal(sessionOwner).wallet:me();
@@ -532,6 +533,11 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   function end() {
     if (finished) return;
     clearTimeout(hintTimer);
+    if(sandbox){
+      finished=true;const won=game.status==='won',en=db.settings.lang==='en';
+      const result=modal(won?t('victory'):t('outMoves'),[el('p',{},en?'Draft test only · no hearts, currency, progress or rescue changes.':'اختبار مسودة فقط · لا تغيير للقلوب أو العملات أو التقدم أو الإنقاذ.'),btn(t('retry'),()=>exit(n),'gold'),btn(en?'Return to editor':'العودة إلى المحرر',()=>exit(),'blue')],{closable:false});
+      if(won)celebrateVictory(result.root);else sound.play('lose');return;
+    }
     if(trial){
       finished=true;const won=game.status==='won',en=db.settings.lang==='en';
       const saved=won?saveTrialVictory(sessionOwner,trial.id,game.moves):true;
@@ -620,13 +626,13 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
   });
   function persistLocalRound(flush=false){if(!localRound)return;if(flush)checkpointWriter.flush();else checkpointWriter.schedule();}
   const saveWhenHidden=()=>{if(document.hidden)persistLocalRound(true);};
-  if(localRound){
-    document.addEventListener('visibilitychange',saveWhenHidden);
+  if(localRound||sandbox){
+    if(localRound)document.addEventListener('visibilitychange',saveWhenHidden);
     queueMicrotask(()=>{
       if(!root.isConnected){document.removeEventListener('visibilitychange',saveWhenHidden);return;}
       persistLocalRound();
       if(restored)toast(db.settings.lang==='en'?'Resumed your saved local round.':'استؤنفت جولتك المحلية المحفوظة.');
-      const observer=new MutationObserver(()=>{if(!root.isConnected){disposeTimelines();pieceAnimations.dispose();visualPool.clear();persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
+      const observer=new MutationObserver(()=>{if(!root.isConnected){if(current?.game===game)current=null;disposeTimelines();pieceAnimations.dispose();visualPool.clear();persistLocalRound(true);document.removeEventListener('visibilitychange',saveWhenHidden);replayRecorder?.dispose();specialFX.dispose();clearTimeout(hintTimer);clearTimeout(pumpTimer);observer.disconnect();}});
       observer.observe(root.parentNode,{childList:true});
     });
   }
