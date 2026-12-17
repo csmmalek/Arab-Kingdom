@@ -24,6 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install dependencies required by the complete test suite
+        run: |
+          npm ci --prefix functions --no-audit --no-fund
+          npm ci --prefix netlify-server --no-audit --no-fund
       - run: npm test
       - run: npm ci --prefix cloudflare-worker
       - run: npm test --prefix cloudflare-worker
