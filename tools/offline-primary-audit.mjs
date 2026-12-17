@@ -8,7 +8,7 @@ const browser = await playwright.launch({ args: chromium.args, executablePath: a
   env: { ...process.env, LD_LIBRARY_PATH: libs + '/lib' + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : '') } });
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.living-king');
+ await page.goto('http://localhost:8080/index.html');await page.waitForSelector('.home-profile');
  const initial=await page.locator('#coins').innerText();assert.equal(initial,'500');
  await page.locator('.season-entry').click();await page.getByRole('button',{name:'تسجيل الدخول',exact:true}).waitFor();assert.equal(await page.locator('.cloud-season-tiers').count(),0);await page.locator('.overlay .close').click();
  await page.context().setOffline(true);

@@ -1,0 +1,186 @@
+{
+  "startedAt": "2026-12-17T18:19:11.759Z",
+  "scope": "Synthetic SQL, mocked browser and source tests; not live accounts, listening or physical devices.",
+  "buildPerformed": false,
+  "checks": [
+    {
+      "name": "unit",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 9967,
+      "log": ".arena/remaining-scope-regression/unit.log"
+    },
+    {
+      "name": "level-config-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2642,
+      "log": ".arena/remaining-scope-regression/level-config-sql.log"
+    },
+    {
+      "name": "level-layout-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3335,
+      "log": ".arena/remaining-scope-regression/level-layout-sql.log"
+    },
+    {
+      "name": "event-rules-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2546,
+      "log": ".arena/remaining-scope-regression/event-rules-sql.log"
+    },
+    {
+      "name": "staff-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2523,
+      "log": ".arena/remaining-scope-regression/staff-sql.log"
+    },
+    {
+      "name": "inbox-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2607,
+      "log": ".arena/remaining-scope-regression/inbox-sql.log"
+    },
+    {
+      "name": "social-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2618,
+      "log": ".arena/remaining-scope-regression/social-sql.log"
+    },
+    {
+      "name": "vault-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2550,
+      "log": ".arena/remaining-scope-regression/vault-sql.log"
+    },
+    {
+      "name": "supabase-cutover",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 55547,
+      "log": ".arena/remaining-scope-regression/supabase-cutover.log"
+    },
+    {
+      "name": "action-audio",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 7172,
+      "log": ".arena/remaining-scope-regression/action-audio.log"
+    },
+    {
+      "name": "audio",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 5462,
+      "log": ".arena/remaining-scope-regression/audio.log"
+    },
+    {
+      "name": "music-playlist",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 12522,
+      "log": ".arena/remaining-scope-regression/music-playlist.log"
+    },
+    {
+      "name": "game-feel",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 11178,
+      "log": ".arena/remaining-scope-regression/game-feel.log"
+    },
+    {
+      "name": "hero-fx",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 7279,
+      "log": ".arena/remaining-scope-regression/hero-fx.log"
+    },
+    {
+      "name": "mobile-dialog",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2746,
+      "log": ".arena/remaining-scope-regression/mobile-dialog.log"
+    },
+    {
+      "name": "local-round",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 12396,
+      "log": ".arena/remaining-scope-regression/local-round.log"
+    },
+    {
+      "name": "offline-primary",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 8121,
+      "log": ".arena/remaining-scope-regression/offline-primary.log"
+    },
+    {
+      "name": "recovery",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 14372,
+      "log": ".arena/remaining-scope-regression/recovery.log"
+    },
+    {
+      "name": "human-acceptance",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 1725,
+      "log": ".arena/remaining-scope-regression/human-acceptance.log"
+    }
+  ],
+  "finishedAt": "2026-12-17T18:21:59.078Z",
+  "passed": 19,
+  "failed": 0,
+  "postChangeChecks": {
+    "unit": "332/332 pass after wallet fallback change",
+    "supabase-cutover": "pass after wallet fallback change",
+    "action-audio": "pass with synchronous polling of active GameView and rotor state"
+  }
+}

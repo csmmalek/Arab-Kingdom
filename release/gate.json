@@ -3,12 +3,40 @@
   "hold": true,
   "reason": "User requested no further Android builds until all remaining scope is completed.",
   "requirements": [
-    {"id": "external-art", "status": "pending", "evidence": "docs/asset-provenance-inventory.ar.md: eight documented generated backgrounds and unverified asset groups remain."},
-    {"id": "cloud-layout-editor", "status": "pending", "evidence": "026 and layout verifier v5 are live; strict SQL, publication/retry and immutable replay tests pass. Real owner-account acceptance remains; see docs/published-level-layouts.ar.md."},
-    {"id": "audio-human-review", "status": "pending", "evidence": "Runtime decode/mute/overlap tests pass; subjective event mapping and listening acceptance remain."},
-    {"id": "admin-complete-scope", "status": "pending", "evidence": "docs/FULL-GAME-AUDIT.ar.md: complete moderation/configuration/error and sync-health scope still needs acceptance."},
-    {"id": "live-multi-account", "status": "pending", "evidence": "No completed live two-account/device authorization, purchases, social and reconnect acceptance run."},
-    {"id": "physical-android", "status": "pending", "evidence": "Headless CPU throttling is not a medium/low Android device test."},
-    {"id": "full-regression", "status": "pending", "evidence": "Must rerun after the remaining runtime, asset and server changes are finished."}
+    {
+      "id": "external-art",
+      "status": "pending",
+      "evidence": "docs/asset-provenance-inventory.ar.md: eight documented generated backgrounds and unverified asset groups remain."
+    },
+    {
+      "id": "cloud-layout-editor",
+      "status": "pending",
+      "evidence": "026 and layout verifier v5 are live; strict SQL, publication/retry and immutable replay tests pass. Real owner-account acceptance remains; see docs/published-level-layouts.ar.md."
+    },
+    {
+      "id": "audio-human-review",
+      "status": "pending",
+      "evidence": "Technical audio checks pass; tools/acceptance/ provides runtime-file listening and evidence capture. Human in-game listening acceptance remains."
+    },
+    {
+      "id": "admin-complete-scope",
+      "status": "pending",
+      "evidence": "docs/FULL-GAME-AUDIT.ar.md: complete moderation/configuration/error and sync-health scope still needs acceptance."
+    },
+    {
+      "id": "live-multi-account",
+      "status": "pending",
+      "evidence": "No completed real two-account acceptance. Live Realtime health was inconsistent; delivery requires an actual subscription test. See docs/remaining-scope-status.ar.md."
+    },
+    {
+      "id": "physical-android",
+      "status": "pending",
+      "evidence": "Headless CPU throttling is not a medium/low Android device test."
+    },
+    {
+      "id": "full-regression",
+      "status": "pending",
+      "evidence": "19 regression groups pass; 332 units and targeted GUI/audio checks pass after wallet fallback. Must rerun after remaining art and acceptance changes; docs/qa/remaining-scope-regression.json."
+    }
   ]
 }
