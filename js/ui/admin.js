@@ -1,10 +1,11 @@
-import {community} from '../cloud/client.js';
+import {community,getCloudState} from '../cloud/client.js';
+import {balanceAdjustment,balanceAdjustmentKey} from '../core/balance-adjustment.js';
 import {el,btn,modal,replaceContent} from './dom.js';
 import {db} from './store.js';
 import {supabaseMessage} from '../supabase/client.js';
 export function openAdmin(){
- const en=db.settings.lang==='en',t=(ar,english)=>en?english:ar,body=el('div',{class:'settings'}),m=modal(t('إدارة المملكة السحابية','Cloud kingdom administration'),body);let busy=false;
- const run=async(op,data)=>{if(busy)return;busy=true;try{await community(op,data);await draw();return true;}catch(e){body.prepend(el('p',{role:'alert'},supabaseMessage(e,en)));return false;}finally{busy=false;}};
+ const en=db.settings.lang==='en',t=(ar,english)=>en?english:ar,body=el('div',{class:'settings'}),m=modal(t('إدارة المملكة السحابية','Cloud kingdom administration'),body);let busy=false;const owner=getCloudState().user?.uid,current=()=>m.root.isConnected&&owner&&getCloudState().user?.uid===owner;
+ const run=async(op,data)=>{if(busy||!current())return;busy=true;try{await community(op,data);if(!current())return;await draw();return true;}catch(e){body.prepend(el('p',{role:'alert'},supabaseMessage(e,en)));return false;}finally{busy=false;}};
  async function section(title,load){
   const box=el('section',{class:'admin-section','aria-label':title});body.append(box);let loading=false;
   const retry=async()=>{if(loading||!box.isConnected)return;loading=true;replaceContent(box,el('p',{role:'status'},t('جارٍ التحميل…','Loading…')));
@@ -13,7 +14,7 @@ export function openAdmin(){
  }
  const field=(label,node)=>el('label',{class:'gui-control'},el('span',{},label),node);
  async function draw(){try{
-  const state=await community('adminState');if(!m.root.isConnected)return;
+  const state=await community('adminState');if(!current())return;
   const phone=el('input',{class:'field',type:'tel',value:state.config.whatsappPhone||'','aria-label':t('واتساب الدعم','Support WhatsApp')}),chat=el('input',{type:'checkbox',checked:state.config.chatEnabled}),clans=el('input',{type:'checkbox',checked:state.config.clansEnabled});
   replaceContent(body,btn(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),async()=>{(await import('./staff-console.js')).openStaffConsole();},'blue'),el('h3',{},t('الإعدادات العامة','Public settings')),field(t('واتساب الدعم','Support WhatsApp'),phone),field(t('الدردشة','Chat enabled'),chat),field(t('التحالفات','Alliances enabled'),clans),btn(t('حفظ إعدادات السيرفر','Save server settings'),()=>run('adminConfig',{whatsappPhone:phone.value.replace(/\D/g,''),chatEnabled:chat.checked,clansEnabled:clans.checked}),'gold'),el('h3',{},t('بلاغات اللاعبين','Player reports')),
    ...state.reports.map(r=>el('article',{class:'community-card'},el('p',{},r.reason),el('small',{},r.status),el('div',{class:'social-actions'},btn(t('تم الحل','Resolve'),()=>run('adminReport',{id:r.id,status:'resolved'}),'gold small'),btn(t('تجاهل البلاغ','Dismiss'),()=>run('adminReport',{id:r.id,status:'dismissed'}),'blue small')))));
@@ -43,6 +44,29 @@ export function openAdmin(){
   },'gold');body.append(request,status);}
  }}
  function productName(p){const [kind,id]=p.id.split(':');return ({hammer:t('المطرقة','Hammer'),arrow:t('السهم','Arrow'),cannon:t('المدفع','Cannon'),shuffle:t('الخلط','Shuffle'),snow:t('صندوق الثلج','Snow chest'),royal:t('صندوق ملكي','Royal chest'),treasure:t('خزنة القصر','Palace vault')})[id]||(kind==='coin'?`${id.slice(1)} 🪙`:t('منتج متجر','Shop product'));}
- function adjust(player){const key='arab-kingdom-admin-adjust-v1';let pending;try{pending=JSON.parse(localStorage.getItem(key));}catch{}if(pending&&pending.targetUid!==player.uid){body.prepend(el('p',{},t('أكمل تعديل اللاعب السابق أولًا.','Complete the previous player adjustment first.')));return;}const coins=el('input',{class:'field',type:'number',min:-1000000,max:1000000,value:pending?.coins||0}),gems=el('input',{class:'field',type:'number',min:-1000000,max:1000000,value:pending?.gems||0}),reason=el('select',{class:'field'},el('option',{value:'development'},t('اختبار تطوير','Development test')),el('option',{value:'compensation'},t('تعويض موثّق','Verified compensation')),el('option',{value:'event reward'},t('مكافأة فعالية','Event reward')));if(pending)reason.value=pending.reason;const panel=modal(`${t('تعديل رصيد','Adjust balance')} · ${player.name}`,[field(t('تغيير العملات (+ / −)','Coin change (+ / −)'),coins),field(t('تغيير الجواهر (+ / −)','Gem change (+ / −)'),gems),field(t('السبب','Reason'),reason),btn(t('تأكيد وحفظ في سجل الإدارة','Confirm and audit adjustment'),async()=>{const payload=pending||{id:crypto.randomUUID(),targetUid:player.uid,coins:Math.round(Number(coins.value)),gems:Math.round(Number(gems.value)),reason:reason.value};try{localStorage.setItem(key,JSON.stringify(payload));pending=payload;if(await run('adminAdjust',payload)){localStorage.removeItem(key);panel.close();}}catch{}},'gold')]);}
+ function adjust(player){
+  if(!current())return;
+  const key=balanceAdjustmentKey(owner),legacyKey='arab-kingdom-admin-adjust-v1';let pending;
+  try{
+   // Legacy commands have no actor binding: never replay them under this account.
+   if(localStorage.getItem(legacyKey))throw Error('LEGACY_ADJUSTMENT');
+   const raw=localStorage.getItem(key);if(raw)pending=balanceAdjustment(JSON.parse(raw));
+  }catch{body.prepend(el('p',{role:'alert'},t('يوجد طلب رصيد محفوظ غير قابل للتحقق. لا يمكن إرساله تلقائيًا؛ راجع سجل الإدارة أولًا.','An unverifiable saved balance request exists. It cannot be replayed automatically; review the audit log first.')));return;}
+  if(pending&&pending.targetUid!==player.uid){body.prepend(el('p',{role:'alert'},t('أكمل تعديل اللاعب السابق أولًا.','Complete the previous player adjustment first.')));return;}
+  const coins=el('input',{class:'field',type:'number',step:1,min:-1000000,max:1000000,value:pending?.coins??0}),gems=el('input',{class:'field',type:'number',step:1,min:-1000000,max:1000000,value:pending?.gems??0}),reason=el('select',{class:'field'},el('option',{value:'development'},t('اختبار تطوير','Development test')),el('option',{value:'compensation'},t('تعويض موثّق','Verified compensation')),el('option',{value:'event reward'},t('مكافأة فعالية','Event reward'))),status=el('p',{'aria-live':'polite'});
+  if(pending)reason.value=pending.reason;
+  const freeze=()=>{coins.disabled=gems.disabled=reason.disabled=!!pending;};freeze();
+  const panel=modal(`${t('تعديل رصيد','Adjust balance')} · ${player.name} · ${player.playerId}`,[field(t('تغيير العملات (+ / −)','Coin change (+ / −)'),coins),field(t('تغيير الجواهر (+ / −)','Gem change (+ / −)'),gems),field(t('السبب','Reason'),reason),el('p',{},t('عند انقطاع الاتصال تُعاد نفس العملية المحفوظة، ولا يُنشأ تعديل جديد.','After a connection failure, retry the saved operation, not a new adjustment.')),btn(t('تأكيد وحفظ في سجل الإدارة','Confirm and audit adjustment'),async e=>{
+   if(busy||!current())return;const button=e.currentTarget;button.disabled=true;
+   try{
+    const payload=pending||balanceAdjustment({id:crypto.randomUUID(),targetUid:player.uid,coins:coins.value,gems:gems.value,reason:reason.value});
+    localStorage.setItem(key,JSON.stringify(payload));pending=payload;freeze();
+    if(await run('adminAdjust',payload)){localStorage.removeItem(key);panel.close();}
+    else status.textContent=t('لم يتأكد النجاح. احتُفظ بنفس الطلب لإعادة المحاولة.','Success is unconfirmed. The same request is retained for retry.');
+   }catch(error){status.setAttribute('role','alert');status.textContent=error.message==='INVALID_ADJUSTMENT'?t('أدخل تغييرًا صحيحًا غير صفري بأعداد صحيحة ضمن ±1000000.','Enter nonzero integer changes within ±1000000.'):t('تعذر حفظ الطلب بأمان؛ لم يُعلن نجاح العملية.','Could not safely save the request; no success is assumed.');}
+   finally{if(button.isConnected)button.disabled=false;}
+  },'gold'),status]);
+ }
+
  draw();return m;
 }
