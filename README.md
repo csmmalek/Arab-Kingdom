@@ -5,7 +5,9 @@
 ## التشغيل محلياً
 ```bash
 python3 -m http.server 8080      # ثم افتح http://localhost:8080
-npm test                         # اختبارات المحرك (Node 20+)
+npm ci --prefix functions        # تبعيات اختبارات الأمان والتوافق القديمة
+npm ci --prefix netlify-server   # تبعيات اختبارات الأحداث القديمة
+npm test                         # المجموعة الكاملة؛ CI يختبر على Node 24
 npm run calibrate                # إعادة معايرة عدد الحركات
 node tools/winrate.mjs           # فحص نسب الفوز
 ```
