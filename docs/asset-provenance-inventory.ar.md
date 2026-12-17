@@ -46,7 +46,7 @@
 | assets/fonts | 6 | 126744 | 0 | غير متحقق |
 | assets/frames | 10 | 370668 | 0 | غير متحقق |
 | assets/full_screens | 6 | 2961134 | 0 | غير متحقق |
-| assets/gameplay | 9 | 106866 | 0 | assets/gameplay/SOURCES.md |
+| assets/gameplay | 9 | 106866 | 31706 | assets/gameplay/SOURCES.md |
 | assets/hud_elements | 27 | 282582 | 32472 | غير متحقق |
 | assets/match3_gems | 10 | 62694 | 0 | غير متحقق |
 | assets/nav_icons | 5 | 28144 | 0 | غير متحقق |

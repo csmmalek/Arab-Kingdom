@@ -8,7 +8,7 @@ export function victoryArt(stars=3){
  return el('div',{class:'victory-art','data-stars':count},
   el('div',{class:'victory-halo','aria-hidden':'true'}),
   el('div',{class:'victory-medal','aria-hidden':'true'},img('ui_icons/victory-cup.svg','','')),
-  el('div',{class:'victory-stars',role:'img','aria-label':`${count}/3 ★`},...[0,1,2].map(i=>el('span',{class:`victory-star ${i<count?'earned':'empty'}`,'aria-hidden':'true'},img('gameplay/lion.webp','','')))),
+  el('div',{class:'victory-stars',role:'img','aria-label':`${count}/3 ★`},...[0,1,2].map(i=>el('span',{class:`victory-star ${i<count?'earned':'empty'}`,'aria-hidden':'true'},img('match3_gems/lion','','')))),
   el('div',{class:'victory-confetti','aria-hidden':'true'}));
 }
 export function celebrateVictory(root,{playSound=true}={}){

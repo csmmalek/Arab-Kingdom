@@ -2,6 +2,7 @@
 // Active music lives under assets/audio, not in the duplicate repository root.
 export const WEB_ROOT_FILES=Object.freeze(['index.html','manifest.webmanifest']);
 export const RETIRED_WEB_ASSETS=Object.freeze([
+ ...['lion','hexagon','diamond','pearl','crown'].map(id=>`assets/gameplay/${id}.webp`), // replaced reference-derived ordinary pieces
  'assets/hud_elements/king.webp', // removed from the last loading-screen reference
  'assets/cards', // delivered through the existing 72-card resource gate
  'assets/audio/alternatives', // retired audition-only cue set, outside runtime graph
