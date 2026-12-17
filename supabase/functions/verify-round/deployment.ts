@@ -1,5 +1,5 @@
 // Immutable dependency resolved by the edge deployment bundler.
-import {verifyRound} from 'https://github.com/csmmalek/Arab-Kingdom/raw/67f3c8704ceac21c2682cd4cc8c1ad62e1e379b6/supabase/functions/verify-round/bundle.mjs';
+import {verifyRound} from 'https://github.com/csmmalek/Arab-Kingdom/raw/a8a22bf4e7a6ffcc01cb6de45d0a933cc257a5a6/supabase/functions/verify-round/layout-bundle.mjs';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json'};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

@@ -4,7 +4,7 @@
   "reason": "User requested no further Android builds until all remaining scope is completed.",
   "requirements": [
     {"id": "external-art", "status": "pending", "evidence": "docs/asset-provenance-inventory.ar.md: eight documented generated backgrounds and unverified asset groups remain."},
-    {"id": "cloud-layout-editor", "status": "pending", "evidence": "Visual drafts exist; complete server validation, publication and immutable layout snapshots are not enabled."},
+    {"id": "cloud-layout-editor", "status": "pending", "evidence": "026 and layout verifier v5 are live; strict SQL, publication/retry and immutable replay tests pass. Real owner-account acceptance remains; see docs/published-level-layouts.ar.md."},
     {"id": "audio-human-review", "status": "pending", "evidence": "Runtime decode/mute/overlap tests pass; subjective event mapping and listening acceptance remain."},
     {"id": "admin-complete-scope", "status": "pending", "evidence": "docs/FULL-GAME-AUDIT.ar.md: complete moderation/configuration/error and sync-health scope still needs acceptance."},
     {"id": "live-multi-account", "status": "pending", "evidence": "No completed live two-account/device authorization, purchases, social and reconnect acceptance run."},

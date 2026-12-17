@@ -26,3 +26,6 @@ endpoint الجديد `ak_begin_layout_round` وحده يأخذ الشكل ال�
 يبقى release/gate.json على hold=true. تجميع وحدة التحقق الخادمية لا يصدر APK ولا يشغل Android workflow؛ لا يُرفع حظر Android بهذا الربط أو بمجرد نجاح اختبارات المصدر.
 
 واجهة GameView اختُبرت أيضًا بوثيقة schema2 قادمة من mock البداية: ثقبان، صندوق بهدف مشتق، مساعد light ابتدائي والنسخة3 وصلت إلى المحرك نفسه، لا مجرد الشرح أو الرسم. اختبار الخروج بالتوقف لا يرسل تسوية. عُمم تنظيف جذور GameView المزالة على الجولات السحابية أيضًا حتى لا يبقى hint/RAF/recorder بعد تنقل أو خروج حساب.
+
+## نتيجة النشر الحي
+نُشر verifierنسخة5 ACTIVE أولًا من commitثابت `a8a22bf4e7a6ffcc01cb6de45d0a933cc257a5a6`/layout-bundle، ثم طُبق026. فحص metadata الحي: RLS=true، clientWrites=false، anonAdmin/anonStart=false، validatorPublic/oldCorePublic=false، legacySupported/layoutStart=true. مسبار validator للقراءة فقط نجح على PostgreSQL الحي. لم تُنشر مرحلة اختبار ولم تُغيّر جولة أو محفظة لاعب حي أثناء العملية. هذا لا يثبت بعد تجربة حسابين حيين.
