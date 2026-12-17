@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const checks=[
  ['unit',['--test','tests/*.test.mjs']],
- ...['level-config-sql','level-layout-sql','event-rules-sql','staff-sql','inbox-sql','social-sql','vault-sql','supabase-cutover','action-audio','audio','music-playlist','game-feel','hero-fx','mobile-dialog','local-round','offline-primary','recovery','human-acceptance'].map(name=>[name,[`tools/${name}-audit.mjs`]])
+ ...['level-config-sql','level-layout-sql','event-rules-sql','staff-sql','inbox-sql','social-sql','vault-sql','supabase-cutover','action-audio','audio','music-playlist','game-feel','hero-fx','mobile-dialog','local-round','offline-primary','recovery','human-acceptance','licensed-scenes','restoration-regions','home-reset'].map(name=>[name,[`tools/${name}-audit.mjs`]])
 ];
 const output=path.resolve('.arena/remaining-scope-regression');fs.mkdirSync(output,{recursive:true});
 const report={startedAt:new Date().toISOString(),scope:'Synthetic SQL, mocked browser and source tests; not live accounts, listening or physical devices.',buildPerformed:false,checks:[]};

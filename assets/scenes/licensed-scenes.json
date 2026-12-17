@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "kind": "external-CC0-composition",
+  "sourceCommit": "4a92046a0eec5c5796e1605163ea0ca41130b321",
+  "license": "CC0-1.0",
+  "licenseEvidence": "art-review/abbasid/UPSTREAM-README.md",
+  "composition": "CC0 source parts; local gradient sky, ground/path shapes, color adjustments and layer placement. No AI image generation.",
+  "sourceManifests": [
+    "art-review/abbasid/manifest.json",
+    "art-review/abbasid/extras-manifest.json"
+  ],
+  "outputs": [
+    {
+      "file": "assets/estate/palace-ruined.webp",
+      "sha256": "5f1a6f19d126957b39db27f61d1cacf1fccdbb0358e2020648dc01e67db19440",
+      "bytes": 36352,
+      "size": [
+        672,
+        900
+      ],
+      "region": "palace",
+      "state": "ruined"
+    },
+    {
+      "file": "assets/estate/palace-restored.webp",
+      "sha256": "1ac97f5248309f4f4bace516eef65b1255b2a34e477ef74bd0f51e77e355ad9e",
+      "bytes": 42428,
+      "size": [
+        672,
+        900
+      ],
+      "region": "palace",
+      "state": "restored"
+    },
+    {
+      "file": "assets/estate/oasis-ruined.webp",
+      "sha256": "9bdce42edc8793bc40e23e36c821337e030f19b65108b2abf8ab13d340a59b88",
+      "bytes": 34210,
+      "size": [
+        672,
+        900
+      ],
+      "region": "oasis",
+      "state": "ruined"
+    },
+    {
+      "file": "assets/estate/oasis-restored.webp",
+      "sha256": "d8367ac645cc7ddd2a973fbf2a3fb93a87545d49306a4be352b9167b7343336a",
+      "bytes": 43108,
+      "size": [
+        672,
+        900
+      ],
+      "region": "oasis",
+      "state": "restored"
+    },
+    {
+      "file": "assets/estate/harbor-ruined.webp",
+      "sha256": "9df32a685628d528d56c2c14dac50d98fccc94caa51b620b98f09b94a9af9022",
+      "bytes": 35110,
+      "size": [
+        672,
+        900
+      ],
+      "region": "harbor",
+      "state": "ruined"
+    },
+    {
+      "file": "assets/estate/harbor-restored.webp",
+      "sha256": "efb748c5533a911c008a9d182c5a2a8501a84fcb45d94211701e586f056d8880",
+      "bytes": 40336,
+      "size": [
+        672,
+        900
+      ],
+      "region": "harbor",
+      "state": "restored"
+    },
+    {
+      "file": "assets/scenes/palace-home.webp",
+      "sha256": "fe2ea9909caccc776462e5412c527cd7cc18a3bd14bd84f80aa42cdf18e78c1b",
+      "bytes": 57874,
+      "size": [
+        900,
+        1200
+      ],
+      "region": "palace",
+      "state": "decorative-home"
+    },
+    {
+      "file": "assets/gameplay/garden-castle.webp",
+      "sha256": "38ca623ecc52f0a4be0636fa488dff342226e6389b26550783e6f0de82fe3006",
+      "bytes": 16508,
+      "size": [
+        672,
+        900
+      ],
+      "region": "oasis",
+      "state": "quiet-gameplay"
+    }
+  ]
+}

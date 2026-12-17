@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T18:19:11.759Z",
+  "startedAt": "2026-12-17T20:45:55.619Z",
   "scope": "Synthetic SQL, mocked browser and source tests; not live accounts, listening or physical devices.",
   "buildPerformed": false,
   "checks": [
@@ -9,7 +9,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 9967,
+      "durationMs": 9852,
       "log": ".arena/remaining-scope-regression/unit.log"
     },
     {
@@ -18,7 +18,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2642,
+      "durationMs": 2460,
       "log": ".arena/remaining-scope-regression/level-config-sql.log"
     },
     {
@@ -27,7 +27,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 3335,
+      "durationMs": 2975,
       "log": ".arena/remaining-scope-regression/level-layout-sql.log"
     },
     {
@@ -36,7 +36,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2546,
+      "durationMs": 2391,
       "log": ".arena/remaining-scope-regression/event-rules-sql.log"
     },
     {
@@ -45,7 +45,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2523,
+      "durationMs": 2593,
       "log": ".arena/remaining-scope-regression/staff-sql.log"
     },
     {
@@ -54,7 +54,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2607,
+      "durationMs": 2444,
       "log": ".arena/remaining-scope-regression/inbox-sql.log"
     },
     {
@@ -63,7 +63,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2618,
+      "durationMs": 2502,
       "log": ".arena/remaining-scope-regression/social-sql.log"
     },
     {
@@ -72,7 +72,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2550,
+      "durationMs": 2388,
       "log": ".arena/remaining-scope-regression/vault-sql.log"
     },
     {
@@ -81,7 +81,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 55547,
+      "durationMs": 52685,
       "log": ".arena/remaining-scope-regression/supabase-cutover.log"
     },
     {
@@ -90,7 +90,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 7172,
+      "durationMs": 12237,
       "log": ".arena/remaining-scope-regression/action-audio.log"
     },
     {
@@ -99,7 +99,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 5462,
+      "durationMs": 6752,
       "log": ".arena/remaining-scope-regression/audio.log"
     },
     {
@@ -108,7 +108,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 12522,
+      "durationMs": 13260,
       "log": ".arena/remaining-scope-regression/music-playlist.log"
     },
     {
@@ -117,7 +117,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 11178,
+      "durationMs": 11706,
       "log": ".arena/remaining-scope-regression/game-feel.log"
     },
     {
@@ -126,7 +126,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 7279,
+      "durationMs": 7198,
       "log": ".arena/remaining-scope-regression/hero-fx.log"
     },
     {
@@ -135,7 +135,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 2746,
+      "durationMs": 2854,
       "log": ".arena/remaining-scope-regression/mobile-dialog.log"
     },
     {
@@ -144,7 +144,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 12396,
+      "durationMs": 11864,
       "log": ".arena/remaining-scope-regression/local-round.log"
     },
     {
@@ -153,7 +153,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 8121,
+      "durationMs": 8260,
       "log": ".arena/remaining-scope-regression/offline-primary.log"
     },
     {
@@ -162,7 +162,7 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 14372,
+      "durationMs": 12104,
       "log": ".arena/remaining-scope-regression/recovery.log"
     },
     {
@@ -171,16 +171,41 @@
       "code": 0,
       "signal": null,
       "timedOut": false,
-      "durationMs": 1725,
+      "durationMs": 2047,
       "log": ".arena/remaining-scope-regression/human-acceptance.log"
+    },
+    {
+      "name": "licensed-scenes",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 8047,
+      "log": ".arena/remaining-scope-regression/licensed-scenes.log"
+    },
+    {
+      "name": "restoration-regions",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 17754,
+      "log": ".arena/remaining-scope-regression/restoration-regions.log"
+    },
+    {
+      "name": "home-reset",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 8492,
+      "log": ".arena/remaining-scope-regression/home-reset.log"
     }
   ],
-  "finishedAt": "2026-12-17T18:21:59.078Z",
-  "passed": 19,
+  "finishedAt": "2026-12-17T20:49:18.498Z",
+  "passed": 22,
   "failed": 0,
-  "postChangeChecks": {
-    "unit": "332/332 pass after wallet fallback change",
-    "supabase-cutover": "pass after wallet fallback change",
-    "action-audio": "pass with synchronous polling of active GameView and rotor state"
-  }
+  "sourceBaseCommit": "828b85486c08a95e11619311e79ba9237c6ad558",
+  "testedWorktree": "Licensed-scene restyle changes on top of sourceBaseCommit, before commit; no APK build",
+  "unitCount": 340
 }

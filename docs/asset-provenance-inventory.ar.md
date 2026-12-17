@@ -6,14 +6,19 @@
 
 | الملف | بايت | وثيقة المصدر | SHA-256 |
 |---|---:|---|---|
-| assets/estate/harbor-restored.webp | 157334 | assets/scenes/SOURCES.md | 232f512156b6dbfa2bd5eb0787906c0aa7b43bf78beb209753dcc3dfafdfdb9c |
-| assets/estate/harbor-ruined.webp | 164170 | assets/scenes/SOURCES.md | ea664bd6c1c6728578ba1f3e3a89a9c400d0bae3372eadbb6d6d613ab9db109f |
-| assets/estate/oasis-restored.webp | 194310 | assets/scenes/SOURCES.md | 585347829be9667ec672e9e7f70a00bee0aace36aa0347f0a3a87f5136475bb8 |
-| assets/estate/oasis-ruined.webp | 193124 | assets/scenes/SOURCES.md | e6276ea30211be3c8188e07d3e61e10cd5572ffa270321ad2294e3bbf5d0dda2 |
-| assets/estate/palace-restored.webp | 244144 | assets/estate/README.md | e3d1c3c56a5203b20ab096b11739950e4b31cb54fbe7ba68e1ff15c5d0600f65 |
-| assets/estate/palace-ruined.webp | 273836 | assets/estate/README.md | 41e1ab56168b67eb0fffb624353d32dc960572f7ae093bf8d0e842657c44ff89 |
-| assets/gameplay/garden-castle.webp | 157824 | assets/gameplay/SOURCES.md | 9d86001a4c1f97b25948d9202a9a747a9f539e3d2bb4018f2f0b35a9c792da94 |
-| assets/scenes/palace-home.webp | 152754 | assets/scenes/SOURCES.md | a98ee3d3ed32e96dfa450927a365596bc93db206287d7ea6170a66dcc4730d49 |
+
+## بدائل المشاهد الموثقة
+
+- assets/estate/palace-ruined.webp · 36352 bytes · SHA-256 5f1a6f19d126957b39db27f61d1cacf1fccdbb0358e2020648dc01e67db19440 · assets/scenes/licensed-scenes.json
+- assets/estate/palace-restored.webp · 42428 bytes · SHA-256 1ac97f5248309f4f4bace516eef65b1255b2a34e477ef74bd0f51e77e355ad9e · assets/scenes/licensed-scenes.json
+- assets/estate/oasis-ruined.webp · 34210 bytes · SHA-256 9bdce42edc8793bc40e23e36c821337e030f19b65108b2abf8ab13d340a59b88 · assets/scenes/licensed-scenes.json
+- assets/estate/oasis-restored.webp · 43108 bytes · SHA-256 d8367ac645cc7ddd2a973fbf2a3fb93a87545d49306a4be352b9167b7343336a · assets/scenes/licensed-scenes.json
+- assets/estate/harbor-ruined.webp · 35110 bytes · SHA-256 9df32a685628d528d56c2c14dac50d98fccc94caa51b620b98f09b94a9af9022 · assets/scenes/licensed-scenes.json
+- assets/estate/harbor-restored.webp · 40336 bytes · SHA-256 efb748c5533a911c008a9d182c5a2a8501a84fcb45d94211701e586f056d8880 · assets/scenes/licensed-scenes.json
+- assets/scenes/palace-home.webp · 57874 bytes · SHA-256 fe2ea9909caccc776462e5412c527cd7cc18a3bd14bd84f80aa42cdf18e78c1b · assets/scenes/licensed-scenes.json
+- assets/gameplay/garden-castle.webp · 16508 bytes · SHA-256 38ca623ecc52f0a4be0636fa488dff342226e6389b26550783e6f0de82fe3006 · assets/scenes/licensed-scenes.json
+
+هذه تراكيب من أجزاء خارجية CC0 مع تعديلات تدرج/ألوان/مسار محلية، وليست صورًا منزّلة دون تعديل. لا تعني سلامة الملف اعتماد باقي المجموعات.
 
 ## مجموعات التغليف
 
@@ -36,20 +41,20 @@
 | assets/cards | 72 | 4549976 | 4549976 | assets/cards/SOURCES.md |
 | assets/chests | 12 | 2923082 | 0 | assets/chests/README.md, assets/chests/manifest.json |
 | assets/emoji | 35 | 433706 | 0 | غير متحقق |
-| assets/estate | 6 | 1226918 | 0 | assets/estate/README.md |
+| assets/estate | 6 | 231544 | 0 | assets/estate/README.md |
 | assets/events | 6 | 342814 | 0 | غير متحقق |
 | assets/fonts | 6 | 126744 | 0 | غير متحقق |
 | assets/frames | 10 | 370668 | 0 | غير متحقق |
 | assets/full_screens | 6 | 2961134 | 0 | غير متحقق |
-| assets/gameplay | 9 | 248182 | 0 | assets/gameplay/SOURCES.md |
-| assets/hud_elements | 27 | 282582 | 0 | غير متحقق |
+| assets/gameplay | 9 | 106866 | 0 | assets/gameplay/SOURCES.md |
+| assets/hud_elements | 27 | 282582 | 32472 | غير متحقق |
 | assets/match3_gems | 10 | 62694 | 0 | غير متحقق |
 | assets/nav_icons | 5 | 28144 | 0 | غير متحقق |
 | assets/new-boosters | 14 | 1344401 | 0 | assets/new-boosters/README.md |
 | assets/pieces-kenney | 5 | 3782 | 0 | assets/pieces-kenney/LICENSE.md, assets/pieces-kenney/README.md |
 | assets/relics | 20 | 561219 | 0 | assets/relics/README.md, assets/relics/UPSTREAM_ASSETS_LICENSE.md, assets/relics/UPSTREAM_ATTRIBUTION.md, assets/relics/manifest.json |
 | assets/rewards | 2 | 1614 | 0 | غير متحقق |
-| assets/scenes | 1 | 152754 | 0 | assets/scenes/SOURCES.md |
+| assets/scenes | 1 | 57874 | 0 | assets/scenes/LICENSED-SCENES.md, assets/scenes/SOURCES.md, assets/scenes/UPSTREAM-GLITCH-README.md, assets/scenes/licensed-scenes.json |
 | assets/shop | 11 | 712485 | 0 | غير متحقق |
 | assets/sounds | 11 | 223718 | 0 | assets/sounds/LICENSES.md, assets/sounds/manifest.json |
 | assets/specials | 1 | 3237 | 0 | غير متحقق |
@@ -59,6 +64,6 @@
 
 - قطع gameplay موثقة كمقتطفات من مرجع المستخدم؛ هذا لا يثبت امتلاك حقوق النشر التجارية. يجب التحقق من الحق أو اختيار بديل مرخص متسق دون تغيير معرّفات المحرك والحفظ.
 - Kenney CC0 موثق في pieces-kenney؛ وجود المجموعة البديلة لا يعني اعتمادها بصريًا أو مطابقتها لمرجع اللاعب.
-- الصور الثماني أعلاه ما زالت ضمن الحزمة. لا يُعلن استيفاء شرط «كل الأصول خارجية» حتى استبدالها والتحقق من باقي المجموعات.
+- تحققت الأداة من بدائل المشاهد الثماني وبصماتها. لا يُعلن استيفاء شرط «كل الأصول خارجية» قبل مراجعة المجموعات الأخرى؛ التراكيب تشمل تعديلات برمجية محلية موثقة.
 - الفيديو الجليدي القديم ونسخة موسيقى الجذر المكررة مستبعدان من حزمة الويب، لا حذف لملفات المصدر أو لحفظ اللاعبين.
 - لا تثبت نسب CC0 في مستودع وسيط وحدها فحصًا قانونيًا مستقلًا؛ تبقى وثائق المصدر محفوظة.

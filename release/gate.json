@@ -6,7 +6,7 @@
     {
       "id": "external-art",
       "status": "pending",
-      "evidence": "docs/asset-provenance-inventory.ar.md: eight documented generated backgrounds and unverified asset groups remain."
+      "evidence": "Eight generated backgrounds replaced by verified CC0-part compositions after user-approved restyle; other reference-derived/undocumented groups and human visual acceptance remain. assets/scenes/LICENSED-SCENES.md."
     },
     {
       "id": "cloud-layout-editor",
@@ -36,7 +36,7 @@
     {
       "id": "full-regression",
       "status": "pending",
-      "evidence": "19 regression groups pass; 332 units and targeted GUI/audio checks pass after wallet fallback. Must rerun after remaining art and acceptance changes; docs/qa/remaining-scope-regression.json."
+      "evidence": "22/22 regression groups and 340 unit tests pass after the licensed scene restyle. Still requires final rerun after unresolved asset-rights changes and human/device/account acceptance; docs/qa/remaining-scope-regression.json."
     }
   ]
 }
