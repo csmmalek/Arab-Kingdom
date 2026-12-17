@@ -14,9 +14,11 @@ try {
   await page.locator('.home-profile').click();
   const decoded = await page.evaluate(async()=>{
     const {sound}=await import('/js/ui/sound.js'); window.__testSound=sound; const buffers=await sound.preload();
-    const {SOUNDS}=await import('/js/config/sounds.js');return {count:buffers.length,ready:buffers.filter(Boolean).length,expected:Object.keys(SOUNDS).filter(n=>n!=='music').length};
+    const {SOUNDS}=await import('/js/config/sounds.js'),{AUDIO_MIX}=await import('/js/config/audio-mix.js');return {count:buffers.length,ready:buffers.filter(Boolean).length,expected:Object.keys(SOUNDS).filter(n=>n!=='music'&&AUDIO_MIX[n]?.enabled!==false).length};
   });
   assert.equal(decoded.count,decoded.expected);assert.equal(decoded.ready,decoded.expected);
+  const disabled=await page.evaluate(async()=>{const{sound}=await import('/js/ui/sound.js');sound.stopAll();const buffer=await sound.load('blast');const voice=sound.voice('combo',buffer);sound.startLoop('disabled-metal','combo');sound.startLoop('non-looping-blast','blast');return {voice,active:sound.active.size,loops:sound.loops.size};});assert.deepEqual(disabled,{voice:null,active:0,loops:0});
+
   await page.evaluate(async()=>{(await import('/js/ui/sound.js')).sound.play('win');});
   await page.waitForTimeout(120);
   const victory=await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return {state:sound.ctx.state,voices:sound.active.size};});
@@ -37,6 +39,7 @@ try {
   await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');const {db}=await import('/js/ui/store.js');sound.stopAll();db.settings.sfx=false;sound.play('blast');sound.startLoop('muted');});
   await page.waitForTimeout(100);
   assert.deepEqual(await page.evaluate(async()=>{const {sound}=await import('/js/ui/sound.js');return [sound.active.size,sound.loops.size];}),[0,0]);
+  const lateLoop=await page.evaluate(async()=>{const{sound}=await import('/js/ui/sound.js'),{db}=await import('/js/ui/store.js');db.settings.sfx=true;const original=sound.load;let resolve;sound.load=()=>new Promise(r=>resolve=r);sound.startLoop('mute-during-decode');db.settings.sfx=false;sound.syncVolumes();db.settings.sfx=true;resolve(await original.call(sound,'blast'));await Promise.resolve();sound.load=original;return{voices:sound.active.size,loops:sound.loops.size};});assert.deepEqual(lateLoop,{voices:0,loops:0});
   assert.deepEqual(errors,[]);
   const lifecycle=await page.evaluate(async()=>{
     const {sound}=await import('/js/ui/sound.js');const {db}=await import('/js/ui/store.js');

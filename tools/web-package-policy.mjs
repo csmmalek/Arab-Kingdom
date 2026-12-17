@@ -3,6 +3,8 @@
 export const WEB_ROOT_FILES=Object.freeze(['index.html','manifest.webmanifest']);
 export const RETIRED_WEB_ASSETS=Object.freeze([
  'assets/cards', // delivered through the existing 72-card resource gate
+ 'assets/audio/alternatives', // retired audition-only cue set, outside runtime graph
+ 'assets/audio/victory', // unapproved trumpet and previous audition, never active
  'assets/audio/designed', // retired synthesized experiments
  'assets/icy_castle_snowstorm.mp4', // icy video scene is not in the sunny runtime graph
 ]);

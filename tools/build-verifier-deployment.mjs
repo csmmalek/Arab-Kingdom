@@ -1,0 +1,6 @@
+import fs from'node:fs';import{createHash}from'node:crypto';import{execFileSync}from'node:child_process';
+const commit=process.argv[2];if(!/^[0-9a-f]{40}$/.test(commit||''))throw Error('Use a full immutable source commit');
+const bundle=fs.readFileSync('supabase/functions/verify-round/bundle.mjs');const pinned=execFileSync('git',['show',`${commit}:supabase/functions/verify-round/bundle.mjs`]);if(!bundle.equals(pinned))throw Error('Pinned source does not match current verified bundle');
+const module=`https://github.com/csmmalek/Arab-Kingdom/raw/${commit}/supabase/functions/verify-round/bundle.mjs`,template=fs.readFileSync('supabase/functions/verify-round/index.template.ts','utf8');
+fs.writeFileSync('supabase/functions/verify-round/deployment.ts',`// Immutable dependency resolved by the edge deployment bundler.\nimport {verifyRound} from '${module}';\n`+template.slice(template.indexOf('const headers=')));
+fs.writeFileSync('supabase/functions/verify-round/deployment.json',JSON.stringify({sourceCommit:commit,module,bundleSha256:createHash('sha256').update(bundle).digest('hex'),note:'deployment.ts is the deployed pinned-module entry; index.ts remains the self-contained gzip alternative. JWT checked against Auth inside either entry.'},null,2)+'\n');

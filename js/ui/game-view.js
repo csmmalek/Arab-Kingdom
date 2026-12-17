@@ -141,18 +141,21 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
     movesNum.parentElement.setAttribute('aria-label',`${t('moves')} ${frame.moves}`);
     guardian?.update(frame.cells,frame.boss);
     renderGoals(frame.goals);
-    const alive = new Set();
+    const alive = new Set(frame.cells.flatMap(cell=>cell.piece?[cell.piece.id]:[]));
+    // Retire before allocation so a full-board clear can reuse nodes in this very
+    // frame, rather than allocating 64 new ones then filling the pool too late.
+    for (const [id, node] of pieceNodes) if (!alive.has(id)) { cancelPieceAnimation(node);if(node.firstChild)cancelPieceAnimation(node.firstChild);pieceNodes.delete(id);pieceUntil.delete(id);node.remove();visualPool.put(node.dataset.look,node); }
+    const additions=document.createDocumentFragment(),animations=[],movementLocks=[],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     frame.cells.forEach((cell, i) => {
       const piece = cell.piece;
       if (!piece) return;
-      alive.add(piece.id);
       let node = pieceNodes.get(piece.id);
       const look = `${piece.color}|${piece.special}|${piece.key}`;
       if (!node) {
         node = visualPool.take(look)||el('div');
         node.className='cell piece';node.dataset.pieceId=String(piece.id);delete node.dataset.at;
         pos(node, frame.kind === 'fall' ? (i % N) - N : i);
-        pieces.append(node);
+        additions.append(node);
         pieceNodes.set(piece.id, node);
 
       }
@@ -164,23 +167,25 @@ export function startLevel(n, { onExit, test = false, startPieces = [], free = f
       if (node.dataset.at !== String(i)) {
         const old = node.dataset.at === undefined ? null : Number(node.dataset.at);
         const fm=movement.get(piece.id),duration=frame.kind==='fall'&&fm?Math.round(100+Math.sqrt(fm.dist)*95):(PIECE_TIME[frame.kind]??PIECE_TIME.swap);
-        const until=performance.now()+duration;lock(i,until);pieceUntil.set(piece.id,until);
+        movementLocks.push({id:piece.id,i,duration});
         node.dataset.at = i;
         cancelPieceAnimation(node);
         if(node.firstChild)cancelPieceAnimation(node.firstChild);
         pos(node, i);
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && (old !== null || frame.kind === 'fall')) {
           const from = fm?fm.fromR*N+fm.fromC:(old ?? i - N * 3);
-          animatePiece(node,travelFrames(from, i, frame.kind, N), {
+          animations.push([node,travelFrames(from, i, frame.kind, N), {
             duration,
             easing: frame.kind === 'fall' ? 'cubic-bezier(.42,0,.9,.62)' : 'cubic-bezier(.2,.75,.25,1)',
-          });
+          }]);
           // travelFrames already contains the landing rebound; no second animation per gem.
         }
       }
     });
-    for (const [id, node] of pieceNodes) if (!alive.has(id)) { cancelPieceAnimation(node);if(node.firstChild)cancelPieceAnimation(node.firstChild);pieceNodes.delete(id);pieceUntil.delete(id);node.remove();visualPool.put(node.dataset.look,node); }
+    pieces.append(additions);
+    const animationStart=performance.now();for(const m of movementLocks){const until=animationStart+m.duration;lock(m.i,until);pieceUntil.set(m.id,until);}
+    // Submit animations after all piece content/position writes and one DOM insert.
+    for(const args of animations)animatePiece(...args);
 
     const activeBlocks = new Set();
     frame.cells.forEach((cell, i) => {
