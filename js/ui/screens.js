@@ -1,3 +1,4 @@
+import {inboxBadge,openInbox} from './inbox.js';
 import {trialForId} from '../core/kingdom-trials.js';
 import {openKingdomTrials} from './kingdom-trials.js';
 import {roundBrief} from './round-brief.js';
@@ -127,7 +128,7 @@ function topbar() {
   const timer = signed ? refreshLives(p) : null;
   const localWallet=loadJournal().wallet;
   const livesText = signed ? (p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)) : `${p.lives>=CONFIG.maxLives?CONFIG.maxLives:p.lives}${p.lives>=CONFIG.maxLives?' MAX':''}`;
-  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(signed?p.stars:journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Cloud':'سحابي'):(db.settings.lang==='en'?'Local':'محلي')}`))],()=>openSupabaseAccount(),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
+  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(signed?p.stars:journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Cloud':'سحابي'):(db.settings.lang==='en'?'Local':'محلي')}`)),signed?inboxBadge():null],()=>openSupabaseAccount(),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
   return el('header', { class: `topbar${tab==='home'?' home-topbar':''}`, dir: 'ltr' },tab==='home'?profile:null,
     resource('bar_heart', tab==='home'&&!signed?localLivesText():livesText, 'lives', () => go('shop')),
     resource('bar_coin', num(tab==='home'&&!signed?localWallet.coins:p.coins), 'coins', () => {if(tab==='home')return signed?openSupabaseShop(p.uid):openLocalShop(()=>go('shop'));shopTab = 'coins'; go('shop'); }),
@@ -844,6 +845,7 @@ export function openSettings() {
       const c = cloudState();
       return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small');
     })(),
+    isCloudSignedIn()?btn(s.lang==='en'?'Notifications':'الإشعارات',openInbox,'blue small'):null,
     adminSlot,
     !cloudState().isAdmin&&isCloudSignedIn()?btn(s.lang==='en'?'Developer access':'وصول المطور',async()=>{const {openAdmin}=await import('./admin.js');openAdmin();},'blue small'):null,
     btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),

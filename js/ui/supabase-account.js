@@ -1,3 +1,4 @@
+import {openInbox} from './inbox.js';
 import {guestLinkStatus,linkGuestProgress} from '../core/guest-link.js';
 import {getCloudState} from '../cloud/client.js';
 import {AUTH_REDIRECT} from './auth-callback.js';
@@ -90,6 +91,7 @@ export function openSupabaseAccount(){
     btn(txt('تغيير الاسم · بطاقة واحدة','Rename · one card'),rename,'gold',{'disabled':profile.renameCards<1}),
     btn(txt('شراء بطاقة · 100 💎','Buy card · 100 💎'),purchaseCard,'blue',{'disabled':profile.gems<100})),
    btn(txt('متجر الحساب','Account shop'),()=>{m.close();openSupabaseShop(profile.uid);},'gold',{'data-supabase-shop':'true'}),
+   btn(txt('الإشعارات','Notifications'),openInbox,'blue'),
    btn(txt('ألبوم البطاقات','Card album'),()=>openCollection(),'gold'),btn(txt('حفظ / استعادة الرحلة','Save / restore journey'),openCloudBackup,'blue'),password,btn(txt('تغيير كلمة المرور','Change password'),()=>action(async()=>{if(password.value.length<8||!password.reportValidity())return;const {error}=await c.auth.updateUser({password:password.value});password.value='';if(error)throw error;status.textContent=txt('تم تغيير كلمة المرور','Password changed');},status),'blue small'),
    btn(txt('تحديث الملف','Refresh profile'),()=>action(draw,status),'blue small'),
    btn(txt('تسجيل الخروج','Sign out'),()=>action(async()=>{const {error}=await c.auth.signOut();if(error)throw error;await refreshProfile();await draw();},status),'blue'),status);

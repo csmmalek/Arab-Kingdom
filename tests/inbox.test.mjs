@@ -1,0 +1,5 @@
+import test from'node:test';import assert from'node:assert/strict';import{readFileSync}from'node:fs';
+const sql=readFileSync('supabase/migrations/023_player_inbox.sql','utf8');
+test('notifications are private plain-text records, not wallet rewards or arbitrary client writes',()=>{assert.match(sql,/ak_notification_owner_read/);assert.match(sql,/uid=auth.uid\(\)/);assert.match(sql,/grant select on public.ak_notifications/);assert.doesNotMatch(sql,/grant (?:all|insert|update|delete)|update public.ak_wallets|insert into public.ak_wallets/i);});
+test('send is role-gated, audited and request-idempotent; marking read is recipient scoped',()=>{assert.match(sql,/role='moderator'/);assert.match(sql,/receipt.data is distinct from p_data/);assert.match(sql,/insert into public.ak_admin_audit/);assert.match(sql,/where id=request_id and uid=u/);assert.match(sql,/read_at=coalesce\(read_at,now\(\)\)/);});
+test('inbox uses DOM text rendering and closes on owner changes, never innerHTML',()=>{const ui=readFileSync('js/ui/inbox.js','utf8');assert.doesNotMatch(ui,/innerHTML/);assert.match(ui,/el\('h3',\{\},item.title\)/);assert.match(ui,/onOwnerChange:\(\)=>dialog.close\(\)/);});

@@ -125,3 +125,5 @@ html[data-anim=reduced] .garden-sprig{animation:none}
 .home .living-king[role=button]{cursor:pointer;touch-action:manipulation}
 /* Explicit physical origin: RTL static-position must not start creatures offscreen. */
 .garden-butterfly,.garden-bird{left:0;top:0}
+
+.home-profile{position:relative}.inbox-count{position:absolute;top:0;right:0;min-width:18px;padding:2px 4px;border-radius:12px;background:#c82e39;color:white;font:bold 11px/1.2 sans-serif;border:1px solid #ffe19c;pointer-events:none}.inbox-count[hidden]{display:none}.inbox-text{white-space:pre-wrap;overflow-wrap:anywhere}
