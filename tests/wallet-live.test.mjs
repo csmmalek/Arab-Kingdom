@@ -13,3 +13,8 @@ test('unhealthy realtime uses bounded authoritative fallback and stops on recove
  status('SUBSCRIBED');assert.equal(polls.size,0);refreshes.shift()();await turn();assert.equal(reads,2);
  status('CLOSED');assert.equal(polls.size,1);visible=false;live.sync();assert.equal(polls.size,0);visible=true;live.sync();await turn();status('CHANNEL_ERROR');assert.equal(polls.size,1);live.sync(null);assert.equal(polls.size,0);live.dispose();
 });
+test('late failed refresh cannot change the next owner channel status',async()=>{
+ let reject;const errors=[],channels=[];const callbacks=[];
+ const live=createWalletLive({getClient:async()=>({channel(){const c={on(){return this;},subscribe(fn){this.status=fn;return this;}};channels.push(c);return c;},removeChannel:async()=>{}}),refresh:()=>new Promise((_resolve,fail)=>{reject=fail;}),onError:(...args)=>errors.push(args),isVisible:()=>true,isOnline:()=>true,setTimer:fn=>{callbacks.push(fn);return callbacks.length;},clearTimer:()=>{}});
+ live.sync('a');await turn();live.invalidate();callbacks.shift()();live.sync('b');await turn();reject(Error('old request failed'));await turn();assert.deepEqual(errors,[]);live.dispose();
+});

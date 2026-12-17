@@ -18,7 +18,7 @@ const session=createSessionState({emit,
 });
 export const getCloudState=session.getState;
 export const refreshProfile=()=>session.refresh();
-const walletLive=createWalletLive({getClient:getSupabase,refresh:()=>refreshProfile(),onStatus:status=>emit('wallet-status',{status}),onError:()=>emit('wallet-status',{status:'UNAVAILABLE'})});
+const walletLive=createWalletLive({getClient:getSupabase,refresh:()=>refreshProfile(),onStatus:(status,uid)=>session.setWalletStatus(uid,status),onError:(_error,uid,source)=>{if(source!=='refresh')session.setWalletStatus(uid,'UNAVAILABLE');}});
 export function initCloud(){
  if(started)return started;
  started=(async()=>{

@@ -1,12 +1,12 @@
 // Session identity is applied synchronously; late network responses cannot
 // resurrect an old account or replace a newer wallet snapshot.
 export function createSessionState({readSession,loadProfile,emit=()=>{}}){
- const state={ready:false,configured:true,user:null,profile:null,isAdmin:false,connectionError:null,refreshing:false};let revision=0;
+ const state={ready:false,configured:true,user:null,profile:null,isAdmin:false,walletStatus:'UNKNOWN',connectionError:null,refreshing:false};let revision=0;
  const publish=type=>emit(type,{...state});
  function acceptSession(session){
   const old=state.user?.uid||'',user=session?.user,uid=user?.id||'';
   revision++;state.user=uid?{...user,uid,emailVerified:!!user.email_confirmed_at,isAnonymous:!!user.is_anonymous}:null;
-  if(old!==uid||!uid){state.profile=null;state.isAdmin=false;state.connectionError=null;state.refreshing=false;emit('auth',{...state,switchedAccount:!!old&&!!uid});publish('profile');}
+  if(old!==uid||!uid){state.profile=null;state.isAdmin=false;state.walletStatus='UNKNOWN';state.connectionError=null;state.refreshing=false;emit('auth',{...state,switchedAccount:!!old&&!!uid});publish('profile');}
  }
  async function refresh(){
   const ticket=++revision;state.refreshing=true;publish('connection');
@@ -15,7 +15,7 @@ export function createSessionState({readSession,loadProfile,emit=()=>{}}){
    const user=session?.user,uid=user?.id||'';
    if((state.user?.uid||'')!==uid){
     const old=state.user?.uid;state.user=uid?{...user,uid,emailVerified:!!user.email_confirmed_at,isAnonymous:!!user.is_anonymous}:null;
-    state.profile=null;state.isAdmin=false;emit('auth',{...state,switchedAccount:!!old&&!!uid});publish('profile');
+    state.profile=null;state.isAdmin=false;state.walletStatus='UNKNOWN';emit('auth',{...state,switchedAccount:!!old&&!!uid});publish('profile');
    }
    if(!uid){state.connectionError=null;return null;}
    const result=await loadProfile(uid);if(ticket!==revision)return null;
@@ -24,5 +24,6 @@ export function createSessionState({readSession,loadProfile,emit=()=>{}}){
   }catch(error){if(ticket===revision){state.connectionError=error.message||'NETWORK_ERROR';publish('connection');}throw error;}
   finally{if(ticket===revision){state.ready=true;state.refreshing=false;publish('connection');publish('ready');}}
  }
- return {getState:()=>({...state}),acceptSession,refresh};
+ function setWalletStatus(uid,status){if(!uid||state.user?.uid!==uid)return false;state.walletStatus=status;publish('wallet-status');return true;}
+ return {getState:()=>({...state}),acceptSession,refresh,setWalletStatus};
 }

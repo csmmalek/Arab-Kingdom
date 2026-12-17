@@ -153,6 +153,9 @@ try{
  await page.context().setOffline(true);
  await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile().catch(()=>{});});
  assert.equal(await page.evaluate(async()=>(await import('/js/cloud/client.js')).getCloudState().profile.uid),uid);
+ await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/sync-status.js')).openSyncStatus();});
+ await page.locator('[data-wallet-status="PAUSED"]').waitFor();assert.match(await page.locator('[data-wallet-status]').innerText(),/متوقفة/);
+ await page.evaluate(async()=>(await import('/js/ui/dom.js')).closeAll());
  await page.context().setOffline(false);await page.evaluate(async()=>{await (await import('/js/cloud/client.js')).refreshProfile();});
  adminOrdersFail=true;
  await page.evaluate(async()=>{(await import('/js/ui/dom.js')).closeAll();(await import('/js/ui/admin.js')).openAdmin();});
