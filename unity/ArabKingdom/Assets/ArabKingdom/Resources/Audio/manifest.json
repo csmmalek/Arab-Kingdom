@@ -1,0 +1,38 @@
+{
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "sourceDocumentation": "README.md",
+  "modification": "None; copied source Ogg bytes unchanged. Runtime gain only.",
+  "files": [
+    {
+      "file": "click.ogg",
+      "sourceFile": "assets/audio/kenney/click.ogg",
+      "sha256": "683ceeeb4cdceff2c54ab673f51d83b51ea27b0c223f529976b7e56b6932c8e3",
+      "bytes": 6840
+    },
+    {
+      "file": "hammer.ogg",
+      "sourceFile": "assets/audio/kenney/hammer.ogg",
+      "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+      "bytes": 9370
+    },
+    {
+      "file": "land.ogg",
+      "sourceFile": "assets/audio/kenney/land.ogg",
+      "sha256": "4bf9649c949b826dfa7a4f72bda51cfef2998c5204c78d00b9ec6214cd76fc43",
+      "bytes": 8617
+    },
+    {
+      "file": "reward.ogg",
+      "sourceFile": "assets/audio/kenney/reward.ogg",
+      "sha256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32",
+      "bytes": 13094
+    },
+    {
+      "file": "swap.ogg",
+      "sourceFile": "assets/audio/kenney/swap.ogg",
+      "sha256": "d25a4eaf8e901ccfae472609d0539f9427b25e66af073fb0d720875a1f1f9b93",
+      "bytes": 18444
+    }
+  ]
+}

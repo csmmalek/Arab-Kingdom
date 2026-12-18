@@ -9,6 +9,7 @@ namespace ArabKingdom
     public sealed class KingdomApp : MonoBehaviour
     {
         Canvas canvas; RectTransform root, boardRoot; MatchBoard model;
+        KingdomAudio audioCues; TransientImagePool transient;
         readonly Image[,] tiles=new Image[8,8];
         readonly Image[,] iceTiles=new Image[8,8];
         readonly Text[,] iceLabels=new Text[8,8];
@@ -28,7 +29,11 @@ namespace ArabKingdom
             var go=new GameObject("Canvas",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(430,932);scaler.matchWidthOrHeight=0;
-            root=go.GetComponent<RectTransform>();
+            var safe=new GameObject("Safe area",typeof(RectTransform),typeof(SafeAreaView));safe.transform.SetParent(go.transform,false);
+            var content=new GameObject("Content",typeof(RectTransform));content.transform.SetParent(safe.transform,false);root=content.GetComponent<RectTransform>();
+            safe.GetComponent<SafeAreaView>().Initialize(root);
+            transient=new TransientImagePool(go.transform);
+            audioCues=gameObject.AddComponent<KingdomAudio>();
             var names=new[]{"lion","crown","diamond","hexagon","pearl"};pieces=new Sprite[5];
             for(int i=0;i<5;i++){var texture=Resources.Load<Texture2D>("Pieces/"+names[i]);if(texture!=null)pieces[i]=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);}
             Home();
@@ -44,12 +49,15 @@ namespace ArabKingdom
         }
         void Button(string text,Vector2 pos,Action action)
         {
-            var g=Box(text,root,new Color(.13f,.6f,.47f),pos,new Vector2(300,68));Label(text,g.transform,Vector2.zero,new Vector2(290,60));g.AddComponent<Button>().onClick.AddListener(()=>action());
+            var g=Box(text,root,new Color(.13f,.6f,.47f),pos,new Vector2(300,68));Label(text,g.transform,Vector2.zero,new Vector2(290,60));g.AddComponent<Button>().onClick.AddListener(()=>{action();audioCues.Click();});
         }
         void Clear()
         {
-            generation++;StopAllCoroutines();foreach(Transform child in root){child.gameObject.SetActive(false);Destroy(child.gameObject);}
+            generation++;StopAllCoroutines();transient.ReleaseAll();audioCues.StopAll();foreach(Transform child in root){child.gameObject.SetActive(false);Destroy(child.gameObject);}
             Box("Background",root,new Color(.035f,.09f,.19f),Vector2.zero,new Vector2(2000,4000));
+            var mute=Box("Sound toggle",root,new Color(.12f,.24f,.34f),new Vector2(150,370),new Vector2(110,40));
+            var muteLabel=Label(audioCues.Muted?"SOUND OFF":"SOUND ON",mute.transform,Vector2.zero,new Vector2(108,38),16);
+            mute.AddComponent<Button>().onClick.AddListener(()=>{audioCues.Toggle();muteLabel.text=audioCues.Muted?"SOUND OFF":"SOUND ON";});
         }
         void Home()
         {
@@ -94,6 +102,7 @@ namespace ArabKingdom
         public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.AcceptingInput;
         public void Swipe(int x,int y,Vector2 delta)
         {
+            delta/=Mathf.Max(.01f,canvas.scaleFactor*root.localScale.x);
             if(delta.magnitude<18)
             {
                 if(model.TrySwap(x,y,x,y,out var tapped)){StartCoroutine(Present(tapped,generation));Refresh();}
@@ -109,6 +118,7 @@ namespace ArabKingdom
             if(!won && model.State!=MatchBoard.RoundState.Lost)return;
             resultShown=true;
             if(won)LocalCampaign.Complete(playingLevel);
+            audioCues.Result(won);
             var overlay=Box("Round result",root,new Color(.02f,.06f,.12f,.97f),Vector2.zero,new Vector2(420,520));
             Label(won?"LEVEL COMPLETE":"OUT OF MOVES",overlay.transform,new Vector2(0,155),new Vector2(390,60),30);
             Label("GOAL "+model.GoalCollected+" / "+model.Target+"\nICE LEFT "+model.IceRemaining,overlay.transform,new Vector2(0,65),new Vector2(390,60),24);
@@ -122,7 +132,7 @@ namespace ArabKingdom
         void SetKind(Image image,int kind,MatchBoard.Power power=MatchBoard.Power.None)
         {
             image.sprite=pieces[kind];image.color=pieces[kind]!=null?Color.white:colors[kind];
-            var badge=image.GetComponentInChildren<Text>();
+            var badge=image.GetComponentInChildren<Text>(true);
             if(badge==null && power!=MatchBoard.Power.None)
             {
                 badge=Label("",image.transform,new Vector2(0,-10),new Vector2(36,22),20);
@@ -132,6 +142,7 @@ namespace ArabKingdom
         }
         IEnumerator Present(MatchBoard.Turn turn,int version)
         {
+            audioCues.Swap();
             // Only this transaction's images are changed. Other column animations remain independent.
             var first=tiles[turn.AX,turn.AY].rectTransform;
             var second=tiles[turn.BX,turn.BY].rectTransform;
@@ -145,9 +156,10 @@ namespace ArabKingdom
             first.anchoredPosition=from;second.anchoredPosition=to;
             foreach(var step in turn.Steps)
             {
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y],step.PowersBefore[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].enabled=true;}
-                var beams=new System.Collections.Generic.List<GameObject>();
-                var flights=new System.Collections.Generic.Dictionary<GameObject,Vector2[]>();
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y],step.PowersBefore[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].gameObject.SetActive(true);}
+                audioCues.Clear(step.Effects.Count>0);
+                var beams=new System.Collections.Generic.List<Image>();
+                var flights=new System.Collections.Generic.Dictionary<Image,Vector2[]>();
                 foreach(var effect in step.Effects)
                 {
                     bool horizontal=effect.Power==MatchBoard.Power.RowRocket;
@@ -158,15 +170,14 @@ namespace ArabKingdom
                     else if(effect.Power==MatchBoard.Power.ColorBall){position=Vector2.zero;size=Vector2.one*396;}
                     else size=Vector2.one*20;
                     Color tint=rocket?new Color(1,.83f,.25f,.8f):effect.Power==MatchBoard.Power.Bomb?new Color(1,.35f,.15f,.35f):new Color(.65f,.3f,1,.3f);
-                    var beam=Box("Booster effect",boardRoot,tint,position,size);
-                    beam.GetComponent<Image>().raycastTarget=false;beams.Add(beam);
+                    var beam=transient.Rent(boardRoot,"Booster effect",position,size,tint);beams.Add(beam);
                     if(effect.Power==MatchBoard.Power.Propeller && effect.Target>=0)flights[beam]=new[]{position,CellPosition(effect.Target%8,effect.Target/8)};
                 }
                 time=0;
                 while(time<.13f)
                 {
                     time+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(time/.13f);
-                    foreach(var flight in flights)flight.Key.GetComponent<RectTransform>().anchoredPosition=Vector2.Lerp(flight.Value[0],flight.Value[1],t);
+                    foreach(var flight in flights)flight.Key.rectTransform.anchoredPosition=Vector2.Lerp(flight.Value[0],flight.Value[1],t);
                     foreach(int p in step.Removed)
                     {
                         var image=tiles[p%8,p/8];image.transform.localScale=Vector3.one*(1-t);
@@ -174,14 +185,14 @@ namespace ArabKingdom
                     }
                     yield return null;
                 }
-                foreach(var beam in beams){beam.SetActive(false);Destroy(beam);}
+                foreach(var beam in beams)transient.Return(beam);
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++)PaintIce(x,y,step.IceAfter[x,y]);
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].enabled=false;tiles[x,y].transform.localScale=Vector3.one;}
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].gameObject.SetActive(false);tiles[x,y].transform.localScale=Vector3.one;}
                 var moving=new System.Collections.Generic.List<Image>();
                 foreach(var fall in step.Falls)
                 {
-                    var g=Box("Falling piece",boardRoot,Color.white,CellPosition(fall.X,fall.FromY),new Vector2(44,44));
-                    var image=g.GetComponent<Image>();image.raycastTarget=false;SetKind(image,fall.Kind,fall.Power);moving.Add(image);
+                    var image=transient.Rent(boardRoot,"Falling piece",CellPosition(fall.X,fall.FromY),new Vector2(44,44),Color.white);
+                    SetKind(image,fall.Kind,fall.Power);moving.Add(image);
                 }
                 time=0;
                 while(time<.3f)
@@ -193,8 +204,9 @@ namespace ArabKingdom
                     }
                     yield return null;
                 }
-                foreach(var image in moving){image.gameObject.SetActive(false);Destroy(image.gameObject);}
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.After[x,y],step.PowersAfter[x,y]);tiles[x,y].enabled=true;}
+                foreach(var image in moving)transient.Return(image);
+                audioCues.Land();
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.After[x,y],step.PowersAfter[x,y]);tiles[x,y].gameObject.SetActive(true);}
             }
             if(version!=generation)yield break;
             model.Complete(turn);Refresh();
@@ -205,11 +217,18 @@ namespace ArabKingdom
             }
         }
 
+        void OnDestroy()
+        {
+            if(canvas!=null){transient?.ReleaseAll();Destroy(canvas.gameObject);}
+            if(pieces!=null)foreach(var sprite in pieces)if(sprite!=null)Destroy(sprite);
+        }
+
     }
     public sealed class TileGesture : MonoBehaviour,IPointerDownHandler,IPointerUpHandler
     {
-        public KingdomApp App;public int X,Y;Vector2 start;bool armed;
-        public void OnPointerDown(PointerEventData data){start=data.position;armed=App.CanStartGesture(X);}
-        public void OnPointerUp(PointerEventData data){if(armed)App.Swipe(X,Y,data.position-start);armed=false;}
+        public KingdomApp App;public int X,Y;Vector2 start;bool armed;int pointer;
+        public void OnPointerDown(PointerEventData data){if(armed)return;pointer=data.pointerId;start=data.position;armed=App.CanStartGesture(X);}
+        public void OnPointerUp(PointerEventData data){if(!armed||pointer!=data.pointerId)return;armed=false;App.Swipe(X,Y,data.position-start);}
+        void OnDisable(){armed=false;}
     }
 }

@@ -240,6 +240,21 @@ static class Program
                 Tracks(turn);b.Complete(turn);Check(!b.HasActiveTurns,"Pair leaked reservations");Stable(b);
             }
         });
+        Run("safe-area layout fits phones, cutouts and landscape without changing board coordinates",()=>{
+            var devices=new[]{new float[]{320,568,0,20,320,528},new float[]{360,640,0,24,360,592},new float[]{390,844,0,34,390,763},new float[]{430,932,0,34,430,839},new float[]{2400,1080,90,25,2220,1030}};
+            foreach(var d in devices)
+            {
+                var layout=ViewportLayout.Fit(d[0],d[1],d[2],d[3],d[4],d[5]);
+                Check(layout.Left>=0&&layout.Bottom>=0&&layout.Right<=1&&layout.Top<=1,"Safe anchors outside screen");
+                float pixelsPerUnit=d[0]/430f;
+                Check(430*layout.ContentScale*pixelsPerUnit<=d[4]+.01f,"Content wider than safe area");
+                Check(800*layout.ContentScale*pixelsPerUnit<=d[5]+.01f,"Content taller than safe area");
+                Check(layout.ContentScale>0,"Content collapsed");
+            }
+            var fallback=ViewportLayout.Fit(430,932,0,0,0,0);Check(fallback.Left==0&&fallback.Bottom==0&&fallback.Right==1&&fallback.Top==1,"Empty safe area did not fall back");
+            var clipped=ViewportLayout.Fit(430,932,-10,-10,500,1000);Check(clipped.Left==0&&clipped.Right==1&&clipped.Bottom==0&&clipped.Top==1,"Safe area not clamped");
+            bool threw=false;try{ViewportLayout.Fit(0,100,0,0,0,0);}catch(ArgumentOutOfRangeException){threw=true;}Check(threw,"Invalid screen accepted");
+        });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
 }
