@@ -10,7 +10,13 @@ namespace ArabKingdom
         readonly int[,] cells = new int[Width, Height];
         readonly int[,] ice = new int[Width, Height];
         readonly int[] owners = new int[Width];
-        readonly Random random;
+        uint randomState;
+        // Explicit state makes refill repeatable across runtimes and rollback-safe on rejected turns.
+        int NextKind()
+        {
+            randomState^=randomState<<13;randomState^=randomState>>17;randomState^=randomState<<5;
+            return (int)(randomState%Kinds);
+        }
         int nextId;
         public enum RoundState { Playing, Resolving, Won, Lost }
         public int Moves { get; private set; }
@@ -65,7 +71,7 @@ namespace ArabKingdom
                     ice[x,y]=iceLayout[x,y];
                 }
             }
-            Moves=moves;Target=target;TargetKind=targetKind;random = new Random(seed);
+            Moves=moves;Target=target;TargetKind=targetKind;randomState=unchecked((uint)seed)^0x9E3779B9u;if(randomState==0)randomState=1;
             FillWithoutMatches();
             if(!HasLegalMove())ReshuffleIfStuck();
         }
@@ -74,7 +80,7 @@ namespace ArabKingdom
             for (int y=0;y<Height;y++) for(int x=0;x<Width;x++)
             {
                 int k;
-                do { k=random.Next(Kinds); }
+                do { k=NextKind(); }
                 while ((x>1 && cells[x-1,y]==k && cells[x-2,y]==k) ||
                        (y>1 && cells[x,y-1]==k && cells[x,y-2]==k));
                 cells[x,y]=k;
@@ -129,6 +135,7 @@ namespace ArabKingdom
         {
             turn=null;
             if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||Math.Abs(ax-bx)+Math.Abs(ay-by)!=1)return false;
+            uint randomBefore=randomState;
             var before=(int[,])cells.Clone();
             var iceBefore=(int[,])ice.Clone();
             Swap(ax,ay,bx,by);
@@ -144,7 +151,7 @@ namespace ArabKingdom
                 // Reject atomically; no animation may mutate another turn's reserved state.
                 foreach(int p in matches)if(Locked(p%Width))
                 {
-                    Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);
+                    Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;
                     return false;
                 }
                 var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone()};
@@ -170,7 +177,7 @@ namespace ArabKingdom
                     int spawn=Height;
                     while(write<Height)
                     {
-                        int kind=random.Next(Kinds);
+                        int kind=NextKind();
                         step.Falls.Add(new Fall {X=x,FromY=spawn++,ToY=write,Kind=kind});
                         cells[x,write++]=kind;
                     }
@@ -183,12 +190,12 @@ namespace ArabKingdom
             if(matches.Count>0)
             {
                 Array.Copy(before,cells,before.Length);
-                Array.Copy(iceBefore,ice,iceBefore.Length);
+                Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;
                 return false;
             }
             var reserved=new HashSet<int>(columns);
             foreach(int x in columns){if(x>0)reserved.Add(x-1);if(x+1<Width)reserved.Add(x+1);}
-            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);return false;}
+            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;return false;}
             foreach(int x in reserved){owners[x]=result.Id;result.ReservedColumns.Add(x);}
             foreach(int x in columns)result.Columns.Add(x);
             Moves--;Collected+=result.Cleared;GoalCollected+=result.GoalCredit;turn=result;return true;

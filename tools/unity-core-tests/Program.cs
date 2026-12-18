@@ -6,6 +6,14 @@ using ArabKingdom;
 static class Program
 {
     static int checks;
+    static readonly FieldInfo RandomState=typeof(MatchBoard).GetField("randomState",BindingFlags.NonPublic|BindingFlags.Instance);
+    static bool Attempt(MatchBoard b,int ax,int ay,int bx,int by,out MatchBoard.Turn turn)
+    {
+        uint before=(uint)RandomState.GetValue(b);
+        bool accepted=b.TrySwap(ax,ay,bx,by,out turn);
+        if(!accepted)Check((uint)RandomState.GetValue(b)==before,"Rejected turn changed future refill RNG");
+        return accepted;
+    }
     static void Check(bool condition,string message) {checks++;if(!condition)throw new Exception(message+" after assertion "+checks);}
     static int[,] Snapshot(MatchBoard b){var a=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)a[x,y]=b[x,y];return a;}
     static void Same(MatchBoard b,int[,] a){for(int y=0;y<8;y++)for(int x=0;x<8;x++)Check(b[x,y]==a[x,y],"Rejected move/probe changed cells");}
@@ -13,8 +21,8 @@ static class Program
     {
         for(int y=0;y<8;y++)for(int x=0;x<8;x++)
         {
-            if(x<7 && b.TrySwap(x,y,x+1,y,out var h))return h;
-            if(y<7 && b.TrySwap(x,y,x,y+1,out var v))return v;
+            if(x<7 && Attempt(b,x,y,x+1,y,out var h))return h;
+            if(y<7 && Attempt(b,x,y,x,y+1,out var v))return v;
         }
         return null;
     }
