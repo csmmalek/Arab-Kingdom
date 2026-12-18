@@ -6,7 +6,7 @@ using ArabKingdom;
 static class Program
 {
     static int checks;
-    static void Check(bool condition,string message) {checks++;if(!condition)throw new Exception(message);}
+    static void Check(bool condition,string message) {checks++;if(!condition)throw new Exception(message+" after assertion "+checks);}
     static int[,] Snapshot(MatchBoard b){var a=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)a[x,y]=b[x,y];return a;}
     static void Same(MatchBoard b,int[,] a){for(int y=0;y<8;y++)for(int x=0;x<8;x++)Check(b[x,y]==a[x,y],"Rejected move/probe changed cells");}
     static MatchBoard.Turn Move(MatchBoard b)
@@ -52,6 +52,15 @@ static class Program
     }
     static void Run(string name,Action body){body();Console.WriteLine("PASS "+name);}
     static void Main()
+    {
+        try { Execute(); }
+        catch(Exception error)
+        {
+            Console.WriteLine("::error::"+error.ToString().Replace("%","%25").Replace("\r","%0D").Replace("\n","%0A"));
+            Environment.ExitCode=1;
+        }
+    }
+    static void Execute()
     {
         Run("100 seeded initial boards are stable and playable",()=>{
             for(int seed=0;seed<100;seed++){var b=new MatchBoard(seed);Stable(b);var a=Snapshot(b);Check(b.HasLegalMove(),"Initial board is dead");Same(b,a);Check(!b.TrySwap(-1,0,0,0,out _),"Out of range accepted");Check(b.Moves==24,"Invalid move charged");}

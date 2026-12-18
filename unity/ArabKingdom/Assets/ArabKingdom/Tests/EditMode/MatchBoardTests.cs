@@ -89,5 +89,29 @@ namespace ArabKingdom.Tests
    }
   }
 
+  [Test] public void IceIsStationaryAndTakesOneDamagePerMatchedCell()
+  {
+   var layout=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)layout[x,y]=2;
+   var b=new MatchBoard(9,24,1,0,layout);layout[0,0]=0;Assert.AreEqual(2,b.IceAt(0,0));
+   MatchBoard.Turn turn=null;
+   for(int y=0;y<8&&turn==null;y++)for(int x=0;x<7&&turn==null;x++)if(b.TrySwap(x,y,x+1,y,out var t))turn=t;
+   Assert.NotNull(turn);int goal=0;
+   foreach(var step in turn.Steps)
+   {
+    foreach(int p in step.Removed)if(step.Before[p%8,p/8]==0)goal++;
+    for(int y=0;y<8;y++)for(int x=0;x<8;x++)
+     Assert.AreEqual(step.Removed.Contains(y*8+x)&&step.IceBefore[x,y]>0?1:0,step.IceBefore[x,y]-step.IceAfter[x,y]);
+   }
+   Assert.AreEqual(goal,b.GoalCollected);Assert.Greater(b.IceRemaining,0);
+   b.Complete(turn);Assert.AreNotEqual(MatchBoard.RoundState.Won,b.State);
+  }
+  [Test] public void InvalidLayoutsAndColorGoalsAreRejected()
+  {
+   Assert.Throws<System.ArgumentOutOfRangeException>(()=>new MatchBoard(1,24,10,5));
+   Assert.Throws<System.ArgumentException>(()=>new MatchBoard(1,24,10,-1,new int[2,2]));
+   var ice=new int[8,8];ice[0,0]=3;
+   Assert.Throws<System.ArgumentException>(()=>new MatchBoard(1,24,10,-1,ice));
+  }
+
  }
 }
