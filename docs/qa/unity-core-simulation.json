@@ -1,23 +1,27 @@
 {
   "scope": "Production MatchBoard.cs and LevelCatalog.cs linked into a .NET 8 executable, C# 7.3 syntax. Not Unity Editor, KingdomApp compilation, rendering, Android, live accounts or human acceptance.",
   "run": {
-    "databaseId": 50292951366,
-    "headSha": "28a9a9d6cfcfd66b325cd148e25385a67a5b479d",
-    "status": "completed",
     "conclusion": "success",
-    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50292951366"
+    "databaseId": 50299985938,
+    "headSha": "8dcbd54af3d0792d2e0621b856038a63e9f7d1d9",
+    "status": "completed",
+    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50299985938"
   },
-  "assertions": 289280,
+  "assertions": 358412,
   "groups": [
     "100 seeded initial boards stable and playable",
     "single and parallel turn reservations and animation tracks",
     "color goal accounting, ice damage and campaign round termination",
     "dead board regeneration and stationary ice",
-    "win and loss deferred until turn presentation completes"
+    "win and loss deferred until turn presentation completes",
+    "horizontal four-match reward survives creation and falls with booster identity",
+    "vertical reward and adjacent two-rocket swap activation",
+    "tap chain with once-per-wave ice intersection damage",
+    "rocket reservation conflict restores powers, ice, counters and RNG"
   ],
   "localNodeSuite": {
-    "tests": 364,
-    "passed": 364,
+    "tests": 365,
+    "passed": 365,
     "failed": 0,
     "scope": "Existing web tests and Unity source/asset contract checks; not Unity execution."
   },
@@ -25,5 +29,17 @@
     "runId": 50292730987,
     "problem": "Unresolved horizontal match across active-column boundaries",
     "resolution": "Inspect full-board matches and reject crossing reservations atomically; restore cells, ice and deterministic refill RNG on rejection."
-  }
+  },
+  "previousRuns": [
+    {
+      "run": {
+        "databaseId": 50292951366,
+        "headSha": "28a9a9d6cfcfd66b325cd148e25385a67a5b479d",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50292951366"
+      },
+      "assertions": 289280
+    }
+  ]
 }
