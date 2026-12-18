@@ -221,6 +221,21 @@ static class Program
                 Check(first.Removed.Count==new HashSet<int>(first.Removed).Count,"Duplicate removal in combination");
                 if(left==MatchBoard.Power.ColorBall&&right==MatchBoard.Power.ColorBall)Check(first.Removed.Count==64,"Double light must clear board");
                 if(left==MatchBoard.Power.Bomb&&right==MatchBoard.Power.Bomb)Check(first.Removed.Count==49,"Double bomb must cover radius 3");
+                bool leftRocket=left==MatchBoard.Power.RowRocket||left==MatchBoard.Power.ColumnRocket;
+                bool rightRocket=right==MatchBoard.Power.RowRocket||right==MatchBoard.Power.ColumnRocket;
+                if((leftRocket&&right==MatchBoard.Power.Bomb)||(rightRocket&&left==MatchBoard.Power.Bomb))Check(first.Removed.Count==39,"Bomb + rocket must cover three rows and columns");
+                if((left==MatchBoard.Power.Propeller&&rightRocket)||(right==MatchBoard.Power.Propeller&&leftRocket)||
+                   (left==MatchBoard.Power.Propeller&&right==MatchBoard.Power.Bomb)||(right==MatchBoard.Power.Propeller&&left==MatchBoard.Power.Bomb))
+                {
+                    var flight=first.Effects.Find(e=>e.Power==MatchBoard.Power.Propeller);
+                    Check(flight!=null&&flight.Target>=0,"Combined propeller lacks destination");
+                    Check(first.Effects.Exists(e=>e.Cell==flight.Target&&e.Power==flight.Payload),"Propeller payload did not reach target");
+                }
+                if(left==MatchBoard.Power.Propeller&&right==MatchBoard.Power.Propeller)
+                {
+                    var destinations=new HashSet<int>();foreach(var e in first.Effects)if(e.Power==MatchBoard.Power.Propeller&&e.Target>=0)Check(destinations.Add(e.Target),"Three propellers targeted same cell");
+                    Check(destinations.Count==3,"Double propeller must dispatch three targets");
+                }
                 Tracks(turn);b.Complete(turn);Check(!b.HasActiveTurns,"Pair leaked reservations");Stable(b);
             }
         });

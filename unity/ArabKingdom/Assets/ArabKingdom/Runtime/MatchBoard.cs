@@ -238,7 +238,8 @@ namespace ArabKingdom
         }
         void ExpandPowers(HashSet<int> hits,HashSet<int> protectedCells,Step step,Dictionary<int,List<Effect>> overrides)
         {
-            var queue=new Queue<int>(hits);var activated=new HashSet<int>();
+            var orderedHits=new List<int>(hits);orderedHits.Sort();
+            var queue=new Queue<int>(orderedHits);var activated=new HashSet<int>();
             Action<int> hit=p=>{if(p>=0&&p<Width*Height&&!protectedCells.Contains(p)&&hits.Add(p))queue.Enqueue(p);};
             Action<Effect> apply=null;
             apply=effect=>
@@ -351,7 +352,8 @@ namespace ArabKingdom
                     if(ice[x,y]>0){ice[x,y]--;step.IceHits.Add(p);}
                     cells[x,y]=-1;powers[x,y]=Power.None;columns.Add(x);
                 }
-                foreach(int x in columns)
+                var fallingColumns=new List<int>(columns);fallingColumns.Sort();
+                foreach(int x in fallingColumns)
                 {
                     int write=0;
                     for(int y=0;y<Height;y++)if(cells[x,y]>=0)
