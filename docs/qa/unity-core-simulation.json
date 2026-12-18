@@ -2,12 +2,12 @@
   "scope": "Production MatchBoard.cs and LevelCatalog.cs linked into a .NET 8 executable, C# 7.3 syntax. Not Unity Editor, KingdomApp compilation, rendering, Android, live accounts or human acceptance.",
   "run": {
     "conclusion": "success",
-    "databaseId": 50299985938,
-    "headSha": "8dcbd54af3d0792d2e0621b856038a63e9f7d1d9",
+    "databaseId": 50301730273,
+    "headSha": "424df4e25b652970cb0f86c9fc9922e3d49a035a",
     "status": "completed",
-    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50299985938"
+    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50301730273"
   },
-  "assertions": 358412,
+  "assertions": 403849,
   "groups": [
     "100 seeded initial boards stable and playable",
     "single and parallel turn reservations and animation tracks",
@@ -17,11 +17,14 @@
     "horizontal four-match reward survives creation and falls with booster identity",
     "vertical reward and adjacent two-rocket swap activation",
     "tap chain with once-per-wave ice intersection damage",
-    "rocket reservation conflict restores powers, ice, counters and RNG"
+    "rocket reservation conflict restores powers, ice, counters and RNG",
+    "five-line, T/L and square reward generation with creation-wave protection",
+    "bomb area, ice-prioritizing propeller and partner-color light activation",
+    "25 ordered booster combinations: masks, payload destinations, unique targets and once-per-wave ice damage"
   ],
   "localNodeSuite": {
-    "tests": 365,
-    "passed": 365,
+    "tests": 366,
+    "passed": 366,
     "failed": 0,
     "scope": "Existing web tests and Unity source/asset contract checks; not Unity execution."
   },
@@ -40,6 +43,27 @@
         "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50292951366"
       },
       "assertions": 289280
+    },
+    {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50299985938,
+        "headSha": "8dcbd54af3d0792d2e0621b856038a63e9f7d1d9",
+        "status": "completed",
+        "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50299985938"
+      },
+      "assertions": 358412
     }
-  ]
+  ],
+  "combinationMatrix": {
+    "orderedCases": 25,
+    "powers": [
+      "RowRocket",
+      "ColumnRocket",
+      "Bomb",
+      "ColorBall",
+      "Propeller"
+    ],
+    "scope": "Logical effects only. Color-ball combination uses same-wave effect records, not yet a separately animated transformation phase."
+  }
 }
