@@ -11,7 +11,12 @@ namespace ArabKingdom
         readonly int[] owners = new int[Width];
         readonly Random random;
         int nextId;
-        public int Moves { get; private set; } = 24;
+        public enum RoundState { Playing, Resolving, Won, Lost }
+        public int Moves { get; private set; }
+        public int Target { get; }
+        public bool HasActiveTurns { get { for(int x=0;x<Width;x++)if(Locked(x))return true;return false; } }
+        public RoundState State => HasActiveTurns ? RoundState.Resolving : Collected>=Target ? RoundState.Won : Moves==0 ? RoundState.Lost : RoundState.Playing;
+        public bool AcceptingInput => Moves>0 && Collected<Target;
         public int Collected { get; private set; }
         public int this[int x, int y] => cells[x,y];
         public bool Locked(int x) => owners[x] != 0;
@@ -28,16 +33,24 @@ namespace ArabKingdom
         }
         public sealed class Turn
         {
+            internal MatchBoard Source;
             public int Id { get; internal set; }
             public int Cleared { get; internal set; }
             public int Cascades { get; internal set; }
             public int AX, AY, BX, BY;
+            public readonly List<int> ReservedColumns = new List<int>();
             public readonly List<Step> Steps = new List<Step>();
             public readonly List<int> Columns = new List<int>();
         }
-        public MatchBoard(int seed)
+        public MatchBoard(int seed, int moves=24, int target=int.MaxValue)
         {
-            random = new Random(seed);
+            if(moves<1 || target<1)throw new ArgumentOutOfRangeException("Round budgets must be positive");
+            Moves=moves;Target=target;random = new Random(seed);
+            FillWithoutMatches();
+            if(!HasLegalMove())ReshuffleIfStuck();
+        }
+        void FillWithoutMatches()
+        {
             for (int y=0;y<Height;y++) for(int x=0;x<Width;x++)
             {
                 int k;
@@ -46,6 +59,35 @@ namespace ArabKingdom
                        (y>1 && cells[x,y-1]==k && cells[x,y-2]==k));
                 cells[x,y]=k;
             }
+        }
+        public bool HasLegalMove()
+        {
+            for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)
+            {
+                if(Locked(x))continue;
+                if(x+1<Width && !Locked(x+1) && WouldMatch(x,y,x+1,y))return true;
+                if(y+1<Height && WouldMatch(x,y,x,y+1))return true;
+            }
+            return false;
+        }
+        bool WouldMatch(int ax,int ay,int bx,int by)
+        {
+            Swap(ax,ay,bx,by);
+            var matches=Matches();bool valid=matches.Contains(ay*Width+ax)||matches.Contains(by*Width+bx);
+            Swap(ax,ay,bx,by);return valid;
+        }
+        // Idle only: never invalidate a snapshot already being animated by another turn.
+        public bool ReshuffleIfStuck()
+        {
+            if(HasActiveTurns || !AcceptingInput || HasLegalMove())return false;
+            for(int attempt=0;attempt<128;attempt++)
+            {
+                FillWithoutMatches();if(HasLegalMove())return true;
+            }
+            // Bounded deterministic fallback with a known vertical swap at (2,0) -> (2,1).
+            for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)cells[x,y]=(x+2*y)%Kinds;
+            cells[0,0]=0;cells[1,0]=0;cells[2,0]=1;cells[2,1]=0;
+            return true;
         }
         static bool Inside(int x,int y) => x>=0 && y>=0 && x<Width && y<Height;
         void Swap(int ax,int ay,int bx,int by) { int v=cells[ax,ay];cells[ax,ay]=cells[bx,by];cells[bx,by]=v; }
@@ -66,12 +108,12 @@ namespace ArabKingdom
         public bool TrySwap(int ax,int ay,int bx,int by,out Turn turn)
         {
             turn=null;
-            if(Moves<=0 || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||Math.Abs(ax-bx)+Math.Abs(ay-by)!=1)return false;
+            if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||Math.Abs(ax-bx)+Math.Abs(ay-by)!=1)return false;
             var before=(int[,])cells.Clone();
             Swap(ax,ay,bx,by);
             var matches=Matches();
-            if(matches.Count==0){Swap(ax,ay,bx,by);return false;}
-            var result=new Turn {Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
+            if(!matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
+            var result=new Turn {Source=this,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
             // Resolve synchronously, then reserve every touched column until presentation completes.
             // Other turns may animate concurrently in disjoint columns; no global input lock.
@@ -108,13 +150,17 @@ namespace ArabKingdom
                 Array.Copy(before,cells,before.Length);
                 return false;
             }
-            foreach(int x in columns){owners[x]=result.Id;result.Columns.Add(x);}
+            var reserved=new HashSet<int>(columns);
+            foreach(int x in columns){if(x>0)reserved.Add(x-1);if(x+1<Width)reserved.Add(x+1);}
+            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);return false;}
+            foreach(int x in reserved){owners[x]=result.Id;result.ReservedColumns.Add(x);}
+            foreach(int x in columns)result.Columns.Add(x);
             Moves--;Collected+=result.Cleared;turn=result;return true;
         }
         public void Complete(Turn turn)
         {
-            if(turn==null)return;
-            foreach(int x in turn.Columns)if(owners[x]==turn.Id)owners[x]=0;
+            if(turn==null || turn.Source!=this)return;
+            foreach(int x in turn.ReservedColumns)if(owners[x]==turn.Id)owners[x]=0;
         }
     }
 }

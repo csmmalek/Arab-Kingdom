@@ -11,7 +11,7 @@ namespace ArabKingdom
         Canvas canvas; RectTransform root, boardRoot; MatchBoard model;
         readonly Image[,] tiles=new Image[8,8];
         readonly Color[] colors={new Color(1,.72f,.16f),new Color(.94f,.22f,.29f),new Color(.2f,.77f,.98f),new Color(.66f,.36f,.95f),new Color(.35f,.88f,.6f)};
-        Text status; Sprite[] pieces; int generation;
+        Text status; Sprite[] pieces; int generation; int playingLevel; bool resultShown;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartApp()
         {
@@ -53,12 +53,14 @@ namespace ArabKingdom
             Clear();Label("ARAB KINGDOM",root,new Vector2(0,240),new Vector2(400,80),36);
             Label("UNITY REBUILD · LOCAL PROTOTYPE",root,new Vector2(0,170),new Vector2(410,50),17);
             Label("New board. Independent simulation.\nYour existing account is untouched.",root,new Vector2(0,55),new Vector2(390,100),22);
-            Button("PLAY NEW BOARD",new Vector2(0,-80),Play);
+            Button("PLAY LEVEL "+LocalCampaign.CurrentLevel,new Vector2(0,-80),Play);
             Label("Cloud, restoration and boosters: pending migration",root,new Vector2(0,-230),new Vector2(390,90),18);
         }
         void Play()
         {
-            Clear();model=new MatchBoard(Environment.TickCount);
+            Clear();resultShown=false;playingLevel=LocalCampaign.CurrentLevel;
+            var level=LevelCatalog.Get(playingLevel);
+            model=new MatchBoard(level.Seed,level.Moves,level.Target);
             status=Label("",root,new Vector2(0,300),new Vector2(410,90),25);
             var panel=Box("Board",root,new Color(.08f,.2f,.32f),Vector2.zero,new Vector2(408,408));boardRoot=panel.GetComponent<RectTransform>();panel.AddComponent<RectMask2D>();
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)
@@ -70,16 +72,32 @@ namespace ArabKingdom
         }
         void Refresh()
         {
-            status.text="MOVES  "+model.Moves+"     COLLECTED  "+model.Collected;
+            status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\nTARGET "+Mathf.Min(model.Collected,model.Target)+" / "+model.Target;
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x))Paint(x,y);
         }
         void Paint(int x,int y){var k=model[x,y];tiles[x,y].sprite=pieces[k];tiles[x,y].color=pieces[k]!=null?Color.white:colors[k];}
-        public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.Moves>0;
+        public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.AcceptingInput;
         public void Swipe(int x,int y,Vector2 delta)
         {
             if(delta.magnitude<18)return;
             int dx=0,dy=0;if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y))dx=delta.x>0?1:-1;else dy=delta.y>0?1:-1;
             if(model.TrySwap(x,y,x+dx,y+dy,out var turn)){StartCoroutine(Present(turn,generation));Refresh();}
+        }
+        void ShowResultIfReady()
+        {
+            if(resultShown || model.HasActiveTurns)return;
+            bool won=model.State==MatchBoard.RoundState.Won;
+            if(!won && model.State!=MatchBoard.RoundState.Lost)return;
+            resultShown=true;
+            if(won)LocalCampaign.Complete(playingLevel);
+            var overlay=Box("Round result",root,new Color(.02f,.06f,.12f,.97f),Vector2.zero,new Vector2(420,520));
+            Label(won?"LEVEL COMPLETE":"OUT OF MOVES",overlay.transform,new Vector2(0,155),new Vector2(390,60),30);
+            Label("COLLECTED "+model.Collected+" / "+model.Target,overlay.transform,new Vector2(0,65),new Vector2(390,60),24);
+            // Reparent buttons so the result modal blocks background board input.
+            Button(won?(playingLevel==LevelCatalog.Count?"REPLAY FINAL LEVEL":"NEXT LEVEL"):"TRY AGAIN",new Vector2(0,-50),Play);
+            root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
+            Button("HOME",new Vector2(0,-145),Home);
+            root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
         }
         static Vector2 CellPosition(int x,int y) => new Vector2((x-3.5f)*49,(y-3.5f)*49);
         void SetKind(Image image,int kind)
@@ -135,7 +153,11 @@ namespace ArabKingdom
             }
             if(version!=generation)yield break;
             model.Complete(turn);Refresh();
-            if(model.Moves==0)status.text="ROUND COMPLETE · "+model.Collected+" collected";
+            if(!model.HasActiveTurns)
+            {
+                if(model.ReshuffleIfStuck())Refresh();
+                ShowResultIfReady();
+            }
         }
 
     }

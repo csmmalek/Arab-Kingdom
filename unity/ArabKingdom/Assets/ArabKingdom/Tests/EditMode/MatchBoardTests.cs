@@ -49,5 +49,45 @@ namespace ArabKingdom.Tests
    Assert.True(witnessed,"At least one seeded board permits two disjoint in-flight turns");
   }
 
+  [Test] public void InitialBoardsAlwaysOfferAMoveAndHintsDoNotMutateThem()
+  {
+   for(int seed=0;seed<100;seed++)
+   {
+    var b=new MatchBoard(seed);var values=new int[64];
+    for(int y=0;y<8;y++)for(int x=0;x<8;x++)values[y*8+x]=b[x,y];
+    Assert.True(b.HasLegalMove());Assert.False(b.ReshuffleIfStuck());
+    for(int y=0;y<8;y++)for(int x=0;x<8;x++)Assert.AreEqual(values[y*8+x],b[x,y]);
+    Assert.AreEqual(24,b.Moves);Assert.AreEqual(0,b.Collected);
+   }
+  }
+  [Test] public void WinWaitsForAnimationAndRejectsAdditionalInput()
+  {
+   var b=new MatchBoard(9,24,1);MatchBoard.Turn turn=null;
+   for(int y=0;y<8&&turn==null;y++)for(int x=0;x<7&&turn==null;x++)if(b.TrySwap(x,y,x+1,y,out var t))turn=t;
+   Assert.NotNull(turn);Assert.AreEqual(MatchBoard.RoundState.Resolving,b.State);
+   Assert.False(b.AcceptingInput);Assert.False(b.ReshuffleIfStuck());
+   b.Complete(turn);Assert.AreEqual(MatchBoard.RoundState.Won,b.State);
+   Assert.False(b.TrySwap(0,0,1,0,out _));
+  }
+  [Test] public void LossWaitsForAnimationAndInvalidMovesAreFree()
+  {
+   var b=new MatchBoard(11,1,int.MaxValue);MatchBoard.Turn turn=null;
+   for(int y=0;y<8&&turn==null;y++)for(int x=0;x<7&&turn==null;x++)if(b.TrySwap(x,y,x+1,y,out var t))turn=t;
+   Assert.NotNull(turn);Assert.AreEqual(0,b.Moves);Assert.AreEqual(MatchBoard.RoundState.Resolving,b.State);
+   b.Complete(turn);Assert.AreEqual(MatchBoard.RoundState.Lost,b.State);
+  }
+  [Test] public void CampaignDefinitionsAreBoundedDeterministicAndIndependent()
+  {
+   Assert.Throws<System.ArgumentOutOfRangeException>(()=>LevelCatalog.Get(0));
+   Assert.Throws<System.ArgumentOutOfRangeException>(()=>LevelCatalog.Get(13));
+   for(int n=1;n<=LevelCatalog.Count;n++)
+   {
+    var a=LevelCatalog.Get(n);var b=LevelCatalog.Get(n);Assert.AreEqual(a.Seed,b.Seed);
+    Assert.Greater(a.Moves,0);Assert.Greater(a.Target,0);
+    var board=new MatchBoard(a.Seed,a.Moves,a.Target);Assert.True(board.HasLegalMove());
+    Assert.AreEqual(MatchBoard.RoundState.Playing,board.State);
+   }
+  }
+
  }
 }
