@@ -14,6 +14,7 @@ namespace ArabKingdom
         readonly Image[,] iceTiles=new Image[8,8];
         readonly Text[,] iceLabels=new Text[8,8];
         readonly Sprite[] powerArt=new Sprite[6];
+        readonly System.Collections.Generic.List<Sprite> generatedSprites=new System.Collections.Generic.List<Sprite>();
         readonly Color[] colors={new Color(1,.72f,.16f),new Color(.2f,.55f,.98f),new Color(.2f,.8f,.45f),new Color(.94f,.22f,.29f),new Color(.66f,.36f,.95f)};
         Text status; Sprite[] pieces; int generation; int playingLevel; bool resultShown;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -130,10 +131,12 @@ namespace ArabKingdom
             root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
         }
         static Vector2 CellPosition(int x,int y) => new Vector2((x-3.5f)*49,(y-3.5f)*49);
-        static Sprite LoadSprite(string path)
+        Sprite LoadSprite(string path)
         {
-            var texture=Resources.Load<Texture2D>(path);
-            return texture==null?null:Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);
+            var imported=Resources.Load<Sprite>(path);if(imported!=null)return imported;
+            var texture=Resources.Load<Texture2D>(path);if(texture==null)return null;
+            var created=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);
+            generatedSprites.Add(created);return created;
         }
         void SetKind(Image image,int kind,MatchBoard.Power power=MatchBoard.Power.None)
         {
@@ -252,8 +255,7 @@ namespace ArabKingdom
         void OnDestroy()
         {
             if(canvas!=null){transient?.ReleaseAll();Destroy(canvas.gameObject);}
-            if(pieces!=null)foreach(var sprite in pieces)if(sprite!=null)Destroy(sprite);
-            foreach(var sprite in powerArt)if(sprite!=null)Destroy(sprite);
+            foreach(var sprite in generatedSprites)if(sprite!=null)Destroy(sprite);
         }
 
     }
