@@ -223,6 +223,7 @@ static class Program
                 if(left==MatchBoard.Power.Bomb&&right==MatchBoard.Power.Bomb)Check(first.Removed.Count==49,"Double bomb must cover radius 3");
                 bool leftRocket=left==MatchBoard.Power.RowRocket||left==MatchBoard.Power.ColumnRocket;
                 bool rightRocket=right==MatchBoard.Power.RowRocket||right==MatchBoard.Power.ColumnRocket;
+                if(leftRocket&&rightRocket)Check(first.Removed.Count==15,"Two rockets must clear a row-column cross");
                 if((leftRocket&&right==MatchBoard.Power.Bomb)||(rightRocket&&left==MatchBoard.Power.Bomb))Check(first.Removed.Count==39,"Bomb + rocket must cover three rows and columns");
                 if((left==MatchBoard.Power.Propeller&&rightRocket)||(right==MatchBoard.Power.Propeller&&leftRocket)||
                    (left==MatchBoard.Power.Propeller&&right==MatchBoard.Power.Bomb)||(right==MatchBoard.Power.Propeller&&left==MatchBoard.Power.Bomb))

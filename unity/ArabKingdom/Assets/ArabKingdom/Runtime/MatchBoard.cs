@@ -233,7 +233,12 @@ namespace ArabKingdom
                 if(pa==pb)for(int i=0;i<3;i++)effects.Add(new Effect {Power=Power.Propeller,Cell=b});
                 else effects.Add(new Effect {Power=Power.Propeller,Cell=b,Payload=pa==Power.Propeller?pb:pa});
             }
-            else return result; // Two rockets keep their own orientations and chain normally.
+            else if(Rocket(pa)&&Rocket(pb))
+            {
+                effects.Add(new Effect {Power=Power.RowRocket,Cell=b});
+                effects.Add(new Effect {Power=Power.ColumnRocket,Cell=b});
+            }
+            else return result;
             result[a]=effects;result[b]=new List<Effect>();return result;
         }
         void ExpandPowers(HashSet<int> hits,HashSet<int> protectedCells,Step step,Dictionary<int,List<Effect>> overrides)
