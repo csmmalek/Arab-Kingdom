@@ -13,3 +13,11 @@ cloudflare-worker/.dev.vars
 
 !functions/package-lock.json
 !netlify-server/package-lock.json
+
+# Unity migration: generated editor/build state, never source assets
+unity/**/[Ll]ibrary/
+unity/**/[Tt]emp/
+unity/**/[Oo]bj/
+unity/**/[Ll]ogs/
+unity/**/UserSettings/
+unity/**/[Bb]uild*/

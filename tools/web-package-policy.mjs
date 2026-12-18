@@ -2,6 +2,7 @@
 // Active music lives under assets/audio, not in the duplicate repository root.
 export const WEB_ROOT_FILES=Object.freeze(['index.html','manifest.webmanifest']);
 export const RETIRED_WEB_ASSETS=Object.freeze([
+ 'unity', // independent native replacement; never ship editor sources in web APK
  ...['lion','hexagon','diamond','pearl','crown'].map(id=>`assets/gameplay/${id}.webp`), // replaced reference-derived ordinary pieces
  'assets/gameplay/wood-grain.webp', // replaced reference texture
  'assets/gameplay/moves-shield.webp', // replaced reference HUD art
