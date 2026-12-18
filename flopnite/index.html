@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090b18">
+  <meta name="description" content="Flopnite Arena — لعبة ساحة سريعة للهاتف والكمبيوتر">
+  <title>Flopnite Arena</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <canvas id="game-canvas" aria-label="ساحة اللعب"></canvas>
+    <div class="screen-shade" aria-hidden="true"></div>
+
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-stat"><strong id="alive-count">12</strong><span>أحياء</span></div>
+        <div class="hud-stat"><strong id="game-timer">00:00</strong><span>الوقت</span></div>
+        <div class="hud-stat"><strong id="kill-count">0</strong><span>إقصاءات</span></div>
+        <div class="hud-stat score-stat"><strong id="score-count">0</strong><span>النقاط</span></div>
+        <div class="hud-actions">
+          <button id="sound-button" class="icon-button" type="button" aria-label="كتم الصوت">SND</button>
+          <button id="pause-button" class="icon-button" type="button" aria-label="إيقاف مؤقت">II</button>
+        </div>
+      </div>
+      <div class="hud-bottom">
+        <div class="player-card">
+          <div class="player-card-title"><span>صحتك</span><b id="health-text">100</b></div>
+          <div class="meter health-meter"><i id="health-bar"></i></div>
+          <div class="player-card-title shield-title"><span>درع</span><b id="shield-text">0</b></div>
+          <div class="meter shield-meter"><i id="shield-bar"></i></div>
+          <small id="heal-status" class="heal-status">علاج: 1 / درع: 1</small>
+        </div>
+        <div class="weapon-card">
+          <span id="weapon-name">مسدس</span>
+          <strong id="ammo-text">∞</strong>
+          <small>الذخيرة</small>
+        </div>
+        <div class="material-card"><span>M</span><strong id="material-count">30 · 0 · 0</strong><small>خشب · حجر · حديد</small></div>
+      </div>
+      <div id="storm-warning" class="storm-warning hidden">العاصفة تقترب! ابتعد عن المنطقة الداكنة</div>
+    </header>
+
+    <div id="touch-controls" class="hidden" aria-label="أزرار اللمس">
+      <div id="joystick" class="joystick" aria-label="عصا الحركة"><div id="joystick-knob"></div></div>
+      <div class="mobile-inventory" aria-label="الأسلحة والعلاج والبناء">
+        <button type="button" data-weapon="pickaxe">فأس</button>
+        <button type="button" data-weapon="pistol">مسدس</button>
+        <button type="button" data-weapon="rifle">بندقية</button>
+        <button type="button" data-weapon="shotgun">شوزن</button>
+        <button id="reload-button" type="button">تعبئة</button>
+        <button id="heal-button" type="button">علاج 2</button>
+        <button id="build-mode-button" type="button">جدار</button>
+        <button id="material-button" type="button">خشب 30</button>
+      </div>
+      <div class="touch-actions">
+        <button id="jump-button" class="touch-button jump-button" type="button">قفز<small>J</small></button>
+        <button id="build-button" class="touch-button build-button" type="button">بناء<small>B</small></button>
+        <button id="fire-button" class="touch-button fire-button" type="button">إطلاق<small>F</small></button>
+      </div>
+    </div>
+
+    <section id="menu" class="overlay menu-overlay">
+      <div class="menu-panel">
+        <div class="brand-mark">F</div>
+        <p class="eyebrow">ARAB KINGDOM PRESENTS</p>
+        <h1>FLOP<span>NITE</span></h1>
+        <p class="subtitle">ARENA · ساحة البقاء الأخيرة</p>
+        <p class="menu-description">اجمع الأسلحة، ابنِ جدارك، وابقَ آخر لاعب حي عندما تنكمش العاصفة.</p>
+        <label class="name-label" for="player-name">اسم اللاعب</label>
+        <input id="player-name" type="text" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك" value="Player">
+        <label class="name-label" for="map-select">اختر الخريطة</label>
+        <select id="map-select" class="map-select">
+          <option value="city">المدينة — Topdown Shooter</option>
+          <option value="desert">الصحراء — Desert Shooter</option>
+          <option value="dungeon">الدنجن — Tiny Dungeon</option>
+        </select>
+        <button id="start-button" class="primary-button" type="button">ابدأ اللعب <span>▶</span></button>
+        <button id="menu-leaderboard-button" class="secondary-button" type="button">المتصدرون</button>
+        <button id="credits-button" class="text-button" type="button">الأصول والحقوق</button>
+        <div id="online-status" class="online-status">جارٍ فحص الاتصال…</div>
+        <div class="instructions">
+          <div><b>WASD</b><span>الحركة والتصويب<br>Shift للسرعة وزر الفأرة الأيمن للتصويب</span></div>
+          <div><b>TOUCH</b><span>عصا يسار للحركة<br>زر الإطلاق للتصويب التلقائي</span></div>
+          <div><b>E / B</b><span>بناء جدار<br>C منحدر · F أرضية · R تعبئة</span></div>
+          <div><b>H / K</b><span>ضمادة / دواء<br>Space أو J للقفز</span></div>
+        </div>
+        <p class="fine-print">12 لاعبًا · سولو · ويب وPWA للهاتف</p>
+      </div>
+    </section>
+
+    <section id="pause-screen" class="overlay hidden">
+      <div class="dialog-panel">
+        <p class="eyebrow">PAUSED</p>
+        <h2>إيقاف مؤقت</h2>
+        <p>خذ نفسًا… الساحة تنتظرك.</p>
+        <button id="resume-button" class="primary-button" type="button">متابعة</button>
+        <button id="pause-leaderboard-button" class="secondary-button" type="button">المتصدرون</button>
+        <button id="pause-menu-button" class="text-button" type="button">العودة للقائمة</button>
+      </div>
+    </section>
+
+    <section id="result-screen" class="overlay hidden">
+      <div class="dialog-panel result-panel">
+        <p id="result-eyebrow" class="eyebrow">GAME OVER</p>
+        <h2 id="result-title">انتهت الجولة</h2>
+        <p id="result-message">حاول مرة أخرى!</p>
+        <div id="result-stats" class="result-stats"></div>
+        <button id="restart-button" class="primary-button" type="button">جولة جديدة</button>
+        <button id="result-leaderboard-button" class="secondary-button" type="button">المتصدرون</button>
+        <button id="result-menu-button" class="text-button" type="button">القائمة الرئيسية</button>
+      </div>
+    </section>
+
+    <section id="leaderboard-screen" class="overlay hidden">
+      <div class="dialog-panel leaderboard-panel">
+        <div class="dialog-heading"><div><p class="eyebrow">GLOBAL RANKING</p><h2>المتصدرون</h2></div><button id="close-leaderboard-button" class="icon-button" type="button" aria-label="إغلاق">×</button></div>
+        <p id="leaderboard-status" class="online-status">جارٍ تحميل المتصدرين…</p>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        <button id="leaderboard-done-button" class="primary-button" type="button">تم</button>
+      </div>
+    </section>
+
+    <section id="credits-screen" class="overlay hidden">
+      <div class="dialog-panel credits-panel">
+        <div class="dialog-heading"><div><p class="eyebrow">ASSET CREDITS</p><h2>الأصول والحقوق</h2></div><button id="close-credits-button" class="icon-button" type="button" aria-label="إغلاق">×</button></div>
+        <p>تم البحث وتنسيق أصول حقيقية مرخّصة للعب، وليست رسومًا مولدة.</p>
+        <ul>
+          <li><b>Kenney — Topdown Shooter, Desert Shooter, Explosion Pack, Shooting Gallery, Tiny Dungeon, Block Pack</b><br>شخصيات، وضعيات حركة وإطلاق، أسلحة، بلاطات خرائط ومباني ومؤثرات. <a href="https://github.com/shorepine/kenney" target="_blank" rel="noreferrer">مصدر GitHub</a> · CC0</li>
+          <li><b>Kenney — Board Game Icons, Brick Pack, Emote Pack, Cartography Pack, Abstract Platformer</b><br>أيقونات الذخيرة والخشب والحجر والحديد والصحة والدرع والمواد. <a href="https://github.com/shorepine/kenney" target="_blank" rel="noreferrer">مصدر GitHub</a> · CC0</li>
+          <li><b>آليات Flopnite UE4 v1</b><br>فأس، ذخيرة وإعادة تعبئة، علاج، عاصفة وأنواع بناء مستوحاة من <a href="https://github.com/chris-gong/flopnite-ue4" target="_blank" rel="noreferrer">المصدر الأصلي</a> · MIT. هذه نسخة HTML5 وليست محرك Unreal.</li>
+          <li><b>Kenney — Interface, Impact and Digital Audio</b><br>مؤثرات الواجهة والطلقات والإصابات والبناء. <a href="https://github.com/mge372585-png/kenney-audio-packs" target="_blank" rel="noreferrer">مصدر GitHub</a> · CC0</li>
+          <li><b>"Head in the Sand" — congusbongus</b><br>موسيقى المعركة. <a href="https://opengameart.org/content/head-in-the-sand-seamless-loop" target="_blank" rel="noreferrer">OpenGameArt</a> · CC0</li>
+          <li><b>"Menu" — wipics</b><br>موسيقى القائمة. <a href="https://opengameart.org/content/menu-music-2" target="_blank" rel="noreferrer">OpenGameArt</a> · CC0</li>
+          <li><b>"Spacy Loop" — ElectronicFreaker</b><br>مقطوعة بديلة. <a href="https://opengameart.org/content/spacyloop" target="_blank" rel="noreferrer">OpenGameArt</a> · CC0</li>
+          <li><b>Kenney Music Jingles</b><br>مؤثرات الفوز والخسارة · CC0</li>
+        </ul>
+        <p class="fine-print">الأصول المذكورة CC0؛ راجع assets/audio/LICENSES.md وassets/kenney/SOURCES.md للتفاصيل.</p>
+        <button id="credits-done-button" class="primary-button" type="button">تم</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </main>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

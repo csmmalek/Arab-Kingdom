@@ -1,0 +1,9 @@
+{
+  "appId": "com.arabkingdom.flopnite",
+  "appName": "Flopnite Arena",
+  "webDir": "www",
+  "backgroundColor": "#090b18",
+  "android": {
+    "allowMixedContent": false
+  }
+}

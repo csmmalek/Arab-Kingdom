@@ -1,0 +1,49 @@
+name: Build Android APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Run tests
+        run: npm test
+      - name: Prepare web files
+        run: npm run prepare
+      - name: Create Android project
+        run: |
+          npm install --no-save @capacitor/core@9.1.1 @capacitor/cli@9.1.1 @capacitor/android@9.1.1
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-*
+          cp -r android-res/. android/app/src/main/res/
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Flopnite-Arena.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flopnite-Arena-apk
+          path: Flopnite-Arena.apk
+          if-no-files-found: error
+      - name: Publish debug release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Flopnite Arena APK · ${{ github.run_number }}
+          body: |
+            نسخة APK تجريبية من Flopnite Arena.
+            تحكم باللمس، أسلحة، بناء، عاصفة، أعداء آليون ومتصدرون عبر Supabase.
+          files: Flopnite-Arena.apk
+          fail_on_unmatched_files: true
