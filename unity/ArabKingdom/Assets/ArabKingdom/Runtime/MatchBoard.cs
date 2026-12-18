@@ -111,14 +111,14 @@ namespace ArabKingdom
         }
         static bool Inside(int x,int y) => x>=0 && y>=0 && x<Width && y<Height;
         void Swap(int ax,int ay,int bx,int by) { int v=cells[ax,ay];cells[ax,ay]=cells[bx,by];cells[bx,by]=v; }
-        HashSet<int> Matches()
+        HashSet<int> Matches(bool includeLocked=false)
         {
             var found = new HashSet<int>();
             for(int y=0;y<Height;y++) for(int x=0;x<Width;x++)
             {
-                if(Locked(x)) continue;
+                if(!includeLocked && Locked(x)) continue;
                 int kind=cells[x,y]; int n=1;
-                while(x+n<Width && !Locked(x+n) && cells[x+n,y]==kind)n++;
+                while(x+n<Width && (includeLocked || !Locked(x+n)) && cells[x+n,y]==kind)n++;
                 if(n>=3)for(int i=0;i<n;i++)found.Add(y*Width+x+i);
                 n=1;while(y+n<Height && cells[x,y+n]==kind)n++;
                 if(n>=3)for(int i=0;i<n;i++)found.Add((y+i)*Width+x);
@@ -132,7 +132,7 @@ namespace ArabKingdom
             var before=(int[,])cells.Clone();
             var iceBefore=(int[,])ice.Clone();
             Swap(ax,ay,bx,by);
-            var matches=Matches();
+            var matches=Matches(true);
             if(!matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
             var result=new Turn {Source=this,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
@@ -140,6 +140,13 @@ namespace ArabKingdom
             // Other turns may animate concurrently in disjoint columns; no global input lock.
             while(matches.Count>0 && result.Cascades<64)
             {
+                // A match crossing an in-flight column must not be silently truncated.
+                // Reject atomically; no animation may mutate another turn's reserved state.
+                foreach(int p in matches)if(Locked(p%Width))
+                {
+                    Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);
+                    return false;
+                }
                 var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone()};
                 step.Removed.AddRange(matches);
                 result.Steps.Add(step);
@@ -170,7 +177,7 @@ namespace ArabKingdom
                 }
                 step.After=(int[,])cells.Clone();
                 step.IceAfter=(int[,])ice.Clone();
-                matches=Matches();
+                matches=Matches(true);
             }
             // Pathological refill guard: rollback is preferable to exposing an unresolved board.
             if(matches.Count>0)

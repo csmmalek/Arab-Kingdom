@@ -50,7 +50,7 @@ static class Program
         }
         Check(cleared==t.Cleared,"Clear accounting mismatch");
     }
-    static void Run(string name,Action body){body();Console.WriteLine("PASS "+name);}
+    static void Run(string name,Action body){try{body();Console.WriteLine("::notice::PASS "+name);}catch(Exception error){throw new Exception(name,error);}}
     static void Main()
     {
         try { Execute(); }
@@ -114,6 +114,6 @@ static class Program
             var win=new MatchBoard(9,24,1);var t=Move(win);Check(t!=null,"Missing winning move");Check(!win.AcceptingInput,"Goal reached but input accepted");Check(win.State==MatchBoard.RoundState.Resolving,"Early win");win.Complete(t);Check(win.State==MatchBoard.RoundState.Won,"Win missing");
             var lose=new MatchBoard(11,1,int.MaxValue);t=Move(lose);Check(t!=null,"Missing last move");Check(lose.State==MatchBoard.RoundState.Resolving,"Early loss");lose.Complete(t);Check(lose.State==MatchBoard.RoundState.Lost,"Loss missing");
         });
-        Console.WriteLine("PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
+        Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
 }
