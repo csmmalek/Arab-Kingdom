@@ -29,6 +29,12 @@ static class Program
     static int[,] Cells(MatchBoard b) => (int[,])typeof(MatchBoard).GetField("cells",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(b);
     static MatchBoard.Power[,] Powers(MatchBoard b) => (MatchBoard.Power[,])typeof(MatchBoard).GetField("powers",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(b);
     static void FillFixture(int[,] cells){for(int y=0;y<8;y++)for(int x=0;x<8;x++)cells[x,y]=(x+2*y)%5;}
+    static void Reward(MatchBoard.Turn turn,int anchor,MatchBoard.Power power)
+    {
+        var first=turn.Steps[0];Check(first.Created.Contains(anchor),"Reward anchor missing: "+power);
+        Check(!first.Removed.Contains(anchor)&&!first.Activated.Contains(anchor),"Reward consumed in creation wave");
+        Check(first.Falls.Exists(f=>f.X==anchor%8&&f.FromY==anchor/8&&f.Power==power),"Wrong reward identity: "+power);
+    }
     static void Stable(MatchBoard b)
     {
         for(int y=0;y<8;y++)for(int x=0;x<8;x++)
@@ -36,6 +42,7 @@ static class Program
             Check(b[x,y]>=0 && b[x,y]<5,"Piece kind outside range");
             if(x>1)Check(!(b[x,y]==b[x-1,y]&&b[x,y]==b[x-2,y]),"Unresolved horizontal match");
             if(y>1)Check(!(b[x,y]==b[x,y-1]&&b[x,y]==b[x,y-2]),"Unresolved vertical match");
+            if(x>0&&y>0)Check(!(b[x,y]==b[x-1,y]&&b[x,y]==b[x,y-1]&&b[x,y]==b[x-1,y-1]),"Unresolved square match");
         }
     }
     static void Tracks(MatchBoard.Turn t)
@@ -179,6 +186,43 @@ static class Program
                 exercised=true;b.Complete(first);
             }
             Check(exercised,"Conflict fixture not exercised");
+        });
+        Run("five-line, T/L and square create protected light, bomb and propeller rewards",()=>{
+            var b=new MatchBoard(77);var c=Cells(b);FillFixture(c);
+            for(int x=0;x<5;x++)c[x,3]=0;c[5,3]=1;c[2,3]=1;c[2,4]=0;
+            Check(b.TrySwap(2,4,2,3,out var turn),"Five-match rejected");Reward(turn,26,MatchBoard.Power.ColorBall);Tracks(turn);b.Complete(turn);Stable(b);
+            b=new MatchBoard(78);c=Cells(b);FillFixture(c);
+            c[2,3]=0;c[3,3]=1;c[4,3]=0;c[3,4]=0;c[3,5]=0;c[3,2]=0;
+            Check(b.TrySwap(3,2,3,3,out turn),"T/L rejected");Reward(turn,27,MatchBoard.Power.Bomb);Tracks(turn);b.Complete(turn);Stable(b);
+            b=new MatchBoard(79);c=Cells(b);FillFixture(c);
+            c[2,3]=0;c[3,3]=0;c[2,4]=0;c[3,4]=1;c[4,4]=0;
+            Check(b.TrySwap(4,4,3,4,out turn),"Square rejected");Reward(turn,35,MatchBoard.Power.Propeller);Tracks(turn);b.Complete(turn);Stable(b);
+        });
+        Run("bomb area, targeted propeller and selected-color light activation",()=>{
+            var b=new MatchBoard(80);FillFixture(Cells(b));Powers(b)[3,3]=MatchBoard.Power.Bomb;
+            Check(b.TrySwap(3,3,3,3,out var turn),"Bomb tap rejected");Check(turn.Steps[0].Removed.Count==25,"Bomb radius must be 2");Tracks(turn);b.Complete(turn);Stable(b);
+            var ice=new int[8,8];ice[7,7]=2;b=new MatchBoard(81,24,int.MaxValue,-1,ice);FillFixture(Cells(b));Powers(b)[3,3]=MatchBoard.Power.Propeller;
+            Check(b.TrySwap(3,3,3,3,out turn),"Propeller tap rejected");
+            var flight=turn.Steps[0].Effects.Find(e=>e.Power==MatchBoard.Power.Propeller);
+            Check(flight!=null&&flight.Target==63,"Propeller must prefer ice objective");Check(turn.Steps[0].IceAfter[7,7]==1,"Propeller target did not take one ice damage");Tracks(turn);b.Complete(turn);Stable(b);
+            b=new MatchBoard(82);FillFixture(Cells(b));Powers(b)[2,3]=MatchBoard.Power.ColorBall;
+            Check(b.TrySwap(2,3,3,3,out turn),"Light swap rejected");var first=turn.Steps[0];
+            Check(first.Effects.Exists(e=>e.Power==MatchBoard.Power.ColorBall&&e.Color==4),"Light must select ordinary partner color");
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(first.Before[x,y]==4)Check(first.Removed.Contains(y*8+x),"Light missed selected color");Tracks(turn);b.Complete(turn);Stable(b);
+        });
+        Run("combination matrix terminates without duplicate damage or identity loss",()=>{
+            var all=new[]{MatchBoard.Power.RowRocket,MatchBoard.Power.ColumnRocket,MatchBoard.Power.Bomb,MatchBoard.Power.ColorBall,MatchBoard.Power.Propeller};
+            foreach(var left in all)foreach(var right in all)
+            {
+                var ice=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)ice[x,y]=2;
+                var b=new MatchBoard(83,24,int.MaxValue,-1,ice);FillFixture(Cells(b));Powers(b)[2,3]=left;Powers(b)[3,3]=right;
+                Check(b.TrySwap(2,3,3,3,out var turn),"Booster pair rejected: "+left+" + "+right);
+                var first=turn.Steps[0];Check(first.Activated.Count==2,"Pair must consume each original booster once");
+                Check(first.Removed.Count==new HashSet<int>(first.Removed).Count,"Duplicate removal in combination");
+                if(left==MatchBoard.Power.ColorBall&&right==MatchBoard.Power.ColorBall)Check(first.Removed.Count==64,"Double light must clear board");
+                if(left==MatchBoard.Power.Bomb&&right==MatchBoard.Power.Bomb)Check(first.Removed.Count==49,"Double bomb must cover radius 3");
+                Tracks(turn);b.Complete(turn);Check(!b.HasActiveTurns,"Pair leaked reservations");Stable(b);
+            }
         });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }

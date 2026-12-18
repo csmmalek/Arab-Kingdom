@@ -8,7 +8,7 @@ namespace ArabKingdom
     {
         public const int Width = 8, Height = 8, Kinds = 5;
         readonly int[,] cells = new int[Width, Height];
-        public enum Power { None, RowRocket, ColumnRocket }
+        public enum Power { None, RowRocket, ColumnRocket, Bomb, ColorBall, Propeller }
         readonly Power[,] powers = new Power[Width, Height];
         public Power PowerAt(int x,int y) => powers[x,y];
         readonly int[,] ice = new int[Width, Height];
@@ -40,11 +40,18 @@ namespace ArabKingdom
             public int X, FromY, ToY, Kind;
             public Power Power;
         }
+        public sealed class Effect
+        {
+            public Power Power;
+            public Power Payload;
+            public int Cell, Target=-1, Color=-1, Radius=2;
+        }
         public sealed class Step
         {
             public Power[,] PowersBefore { get; internal set; }
             public Power[,] PowersAfter { get; internal set; }
             public readonly List<int> Created = new List<int>();
+            public readonly List<Effect> Effects = new List<Effect>();
             public readonly List<int> Activated = new List<int>();
             public int[,] Before { get; internal set; }
             public int[,] After { get; internal set; }
@@ -90,7 +97,8 @@ namespace ArabKingdom
                 int k;
                 do { k=NextKind(); }
                 while ((x>1 && cells[x-1,y]==k && cells[x-2,y]==k) ||
-                       (y>1 && cells[x,y-1]==k && cells[x,y-2]==k));
+                       (y>1 && cells[x,y-1]==k && cells[x,y-2]==k) ||
+                       (x>0 && y>0 && cells[x-1,y]==k && cells[x,y-1]==k && cells[x-1,y-1]==k));
                 cells[x,y]=k;
             }
         }
@@ -131,8 +139,8 @@ namespace ArabKingdom
             int v=cells[ax,ay];cells[ax,ay]=cells[bx,by];cells[bx,by]=v;
             var power=powers[ax,ay];powers[ax,ay]=powers[bx,by];powers[bx,by]=power;
         }
-        // One rocket for each connected same-color match group containing a straight run of four.
-        Dictionary<int,Power> RocketRewards(HashSet<int> matches,int preferred)
+        // Reward priority: line of five, T/L intersection, line of four, then square.
+        Dictionary<int,Power> MatchRewards(HashSet<int> matches,int preferred)
         {
             var rewards=new Dictionary<int,Power>();var pending=new HashSet<int>(matches);
             while(pending.Count>0)
@@ -156,27 +164,119 @@ namespace ArabKingdom
                     while(y+v<Height && group.Contains((y+v)*Width+x))v++;
                     bestH=Math.Max(bestH,h);bestV=Math.Max(bestV,v);
                 }
-                if(bestH<4 && bestV<4)continue;
+                bool square=false,cross=false;
+                foreach(int p in group)
+                {
+                    int x=p%Width,y=p/Width;
+                    if(x+1<Width && y+1<Height && group.Contains(p+1)&&group.Contains(p+Width)&&group.Contains(p+Width+1))square=true;
+                    int h=1,v=1;
+                    for(int i=x-1;i>=0&&group.Contains(y*Width+i);i--)h++;
+                    for(int i=x+1;i<Width&&group.Contains(y*Width+i);i++)h++;
+                    for(int i=y-1;i>=0&&group.Contains(i*Width+x);i--)v++;
+                    for(int i=y+1;i<Height&&group.Contains(i*Width+x);i++)v++;
+                    if(h>=3&&v>=3)cross=true;
+                }
+                Power reward=bestH>=5||bestV>=5?Power.ColorBall:cross?Power.Bomb:bestH>=4||bestV>=4?(bestH>=bestV?Power.RowRocket:Power.ColumnRocket):square?Power.Propeller:Power.None;
+                if(reward==Power.None)continue;
                 int anchor=Width*Height;
                 foreach(int p in group)if(powers[p%Width,p/Width]==Power.None && p<anchor)anchor=p;
                 if(preferred>=0 && group.Contains(preferred)&&powers[preferred%Width,preferred/Width]==Power.None)anchor=preferred;
-                if(anchor<Width*Height)rewards.Add(anchor,bestH>=bestV?Power.RowRocket:Power.ColumnRocket);
+                if(anchor<Width*Height)rewards.Add(anchor,reward);
             }
             return rewards;
         }
-        void ExpandRockets(HashSet<int> hits,HashSet<int> protectedCells,Step step)
+        int CommonColor()
+        {
+            var counts=new int[Kinds];for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)counts[cells[x,y]]++;
+            int best=0;for(int k=1;k<Kinds;k++)if(counts[k]>counts[best])best=k;return best;
+        }
+        int FlightTarget(HashSet<int> hits,HashSet<int> protectedCells)
+        {
+            int best=-1,score=int.MinValue;
+            for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)
+            {
+                int p=y*Width+x;if(hits.Contains(p)||protectedCells.Contains(p)||Locked(x))continue;
+                int value=ice[x,y]*100+(TargetKind>=0&&cells[x,y]==TargetKind?10:0);
+                if(value>score){score=value;best=p;}
+            }
+            return best;
+        }
+        static bool Rocket(Power p) => p==Power.RowRocket || p==Power.ColumnRocket;
+        Dictionary<int,List<Effect>> Combination(int a,int b)
+        {
+            var result=new Dictionary<int,List<Effect>>();
+            if(a==b)return result;
+            Power pa=powers[a%Width,a/Width],pb=powers[b%Width,b/Width];
+            if(pa==Power.None||pb==Power.None)return result;
+            var effects=new List<Effect>();
+            if(pa==Power.ColorBall||pb==Power.ColorBall)
+            {
+                if(pa==pb)effects.Add(new Effect {Power=Power.ColorBall,Cell=b,Color=-2});
+                else
+                {
+                    Power other=pa==Power.ColorBall?pb:pa;int color=CommonColor();
+                    effects.Add(new Effect {Power=Power.ColorBall,Cell=b,Color=color});
+                    for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)if(cells[x,y]==color)effects.Add(new Effect {Power=other,Cell=y*Width+x});
+                }
+            }
+            else if(pa==Power.Bomb && pb==Power.Bomb)effects.Add(new Effect {Power=Power.Bomb,Cell=b,Radius=3});
+            else if((Rocket(pa)&&pb==Power.Bomb)||(Rocket(pb)&&pa==Power.Bomb))
+            {
+                for(int d=-1;d<=1;d++)
+                {
+                    if(b/Width+d>=0&&b/Width+d<Height)effects.Add(new Effect {Power=Power.RowRocket,Cell=(b/Width+d)*Width+b%Width});
+                    if(b%Width+d>=0&&b%Width+d<Width)effects.Add(new Effect {Power=Power.ColumnRocket,Cell=b/Width*Width+b%Width+d});
+                }
+            }
+            else if(pa==Power.Propeller||pb==Power.Propeller)
+            {
+                if(pa==pb)for(int i=0;i<3;i++)effects.Add(new Effect {Power=Power.Propeller,Cell=b});
+                else effects.Add(new Effect {Power=Power.Propeller,Cell=b,Payload=pa==Power.Propeller?pb:pa});
+            }
+            else return result; // Two rockets keep their own orientations and chain normally.
+            result[a]=effects;result[b]=new List<Effect>();return result;
+        }
+        void ExpandPowers(HashSet<int> hits,HashSet<int> protectedCells,Step step,Dictionary<int,List<Effect>> overrides)
         {
             var queue=new Queue<int>(hits);var activated=new HashSet<int>();
+            Action<int> hit=p=>{if(p>=0&&p<Width*Height&&!protectedCells.Contains(p)&&hits.Add(p))queue.Enqueue(p);};
+            Action<Effect> apply=null;
+            apply=effect=>
+            {
+                int x=effect.Cell%Width,y=effect.Cell/Width;step.Effects.Add(effect);hit(effect.Cell);
+                if(Rocket(effect.Power))
+                {
+                    for(int i=0;i<Width;i++)hit(effect.Power==Power.RowRocket?y*Width+i:i*Width+x);
+                }
+                else if(effect.Power==Power.Bomb)
+                {
+                    for(int yy=Math.Max(0,y-effect.Radius);yy<=Math.Min(Height-1,y+effect.Radius);yy++)
+                        for(int xx=Math.Max(0,x-effect.Radius);xx<=Math.Min(Width-1,x+effect.Radius);xx++)hit(yy*Width+xx);
+                }
+                else if(effect.Power==Power.ColorBall)
+                {
+                    int color=effect.Color<0?CommonColor():effect.Color;
+                    for(int yy=0;yy<Height;yy++)for(int xx=0;xx<Width;xx++)if(effect.Color==-2||cells[xx,yy]==color)hit(yy*Width+xx);
+                }
+                else if(effect.Power==Power.Propeller)
+                {
+                    if(x>0)hit(effect.Cell-1);if(x+1<Width)hit(effect.Cell+1);
+                    if(y>0)hit(effect.Cell-Width);if(y+1<Height)hit(effect.Cell+Width);
+                    effect.Target=FlightTarget(hits,protectedCells);
+                    if(effect.Target>=0)
+                    {
+                        hit(effect.Target);
+                        if(effect.Payload!=Power.None)apply(new Effect {Power=effect.Payload,Cell=effect.Target});
+                    }
+                }
+            };
             while(queue.Count>0)
             {
-                int p=queue.Dequeue(),x=p%Width,y=p/Width;
-                if(protectedCells.Contains(p)||powers[x,y]==Power.None||!activated.Add(p))continue;
-                step.Activated.Add(p);bool horizontal=powers[x,y]==Power.RowRocket;
-                for(int i=0;i<(horizontal?Width:Height);i++)
-                {
-                    int next=horizontal?y*Width+i:i*Width+x;
-                    if(!protectedCells.Contains(next)&&hits.Add(next))queue.Enqueue(next);
-                }
+                int p=queue.Dequeue();
+                if(protectedCells.Contains(p)||powers[p%Width,p/Width]==Power.None||!activated.Add(p))continue;
+                step.Activated.Add(p);
+                if(overrides!=null&&overrides.TryGetValue(p,out var effects)){foreach(var effect in effects)apply(effect);}
+                else apply(new Effect {Power=powers[p%Width,p/Width],Cell=p});
             }
         }
         HashSet<int> Matches(bool includeLocked=false)
@@ -190,6 +290,13 @@ namespace ArabKingdom
                 if(n>=3)for(int i=0;i<n;i++)found.Add(y*Width+x+i);
                 n=1;while(y+n<Height && cells[x,y+n]==kind)n++;
                 if(n>=3)for(int i=0;i<n;i++)found.Add((y+i)*Width+x);
+            }
+            for(int y=0;y<Height-1;y++)for(int x=0;x<Width-1;x++)
+            {
+                if(!includeLocked&&(Locked(x)||Locked(x+1)))continue;
+                int k=cells[x,y];
+                if(cells[x+1,y]==k&&cells[x,y+1]==k&&cells[x+1,y+1]==k)
+                {found.Add(y*Width+x);found.Add(y*Width+x+1);found.Add((y+1)*Width+x);found.Add((y+1)*Width+x+1);}
             }
             return found;
         }
@@ -206,8 +313,15 @@ namespace ArabKingdom
             var matches=Matches(true);
             bool activate=powers[ax,ay]!=Power.None || powers[bx,by]!=Power.None;
             if(!activate && !matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
-            var initialRewards=RocketRewards(matches,by*Width+bx);
+            var initialRewards=MatchRewards(matches,by*Width+bx);
             if(activate){if(powers[ax,ay]!=Power.None)matches.Add(ay*Width+ax);if(powers[bx,by]!=Power.None)matches.Add(by*Width+bx);}
+            var combo=Combination(ay*Width+ax,by*Width+bx);
+            // Light + ordinary piece clears the color of the ordinary piece after swapping.
+            if(activate && combo.Count==0 && !tap)
+            {
+                if(powers[ax,ay]==Power.ColorBall&&powers[bx,by]==Power.None)combo[ay*Width+ax]=new List<Effect>{new Effect{Power=Power.ColorBall,Cell=ay*Width+ax,Color=cells[bx,by]}};
+                if(powers[bx,by]==Power.ColorBall&&powers[ax,ay]==Power.None)combo[by*Width+bx]=new List<Effect>{new Effect{Power=Power.ColorBall,Cell=by*Width+bx,Color=cells[ax,ay]}};
+            }
             var result=new Turn {Source=this,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
             // Resolve synchronously, then reserve every touched column until presentation completes.
@@ -215,9 +329,9 @@ namespace ArabKingdom
             while(matches.Count>0 && result.Cascades<64)
             {
                 var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone(),PowersBefore=(Power[,])powers.Clone()};
-                var rewards=result.Steps.Count==0?initialRewards:RocketRewards(matches,-1);
+                var rewards=result.Steps.Count==0?initialRewards:MatchRewards(matches,-1);
                 var protectedCells=new HashSet<int>(rewards.Keys);
-                ExpandRockets(matches,protectedCells,step);
+                ExpandPowers(matches,protectedCells,step,result.Steps.Count==0?combo:null);
                 matches.ExceptWith(protectedCells);
                 // A match crossing an in-flight column must not be silently truncated.
                 // Reject atomically; no animation may mutate another turn's reserved state.

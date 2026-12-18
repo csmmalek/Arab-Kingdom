@@ -78,7 +78,7 @@ namespace ArabKingdom
                 var g=Box("Cell "+x+","+y,boardRoot,Color.white,new Vector2((x-3.5f)*49,(y-3.5f)*49),new Vector2(44,44));tiles[x,y]=g.GetComponent<Image>();
                 var input=g.AddComponent<TileGesture>();input.App=this;input.X=x;input.Y=y;
             }
-            Button("HOME",new Vector2(0,-330),Home);Label("Swipe pieces · Tap H/V rockets\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
+            Button("HOME",new Vector2(0,-330),Home);Label("Swipe pieces · Tap H/V/B/L/P boosters\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
         }
         void Refresh()
         {
@@ -128,7 +128,7 @@ namespace ArabKingdom
                 badge=Label("",image.transform,new Vector2(0,-10),new Vector2(36,22),20);
                 badge.raycastTarget=false;badge.color=new Color(.9f,.12f,.4f);badge.fontStyle=FontStyle.Bold;
             }
-            if(badge!=null)badge.text=power==MatchBoard.Power.RowRocket?"H":power==MatchBoard.Power.ColumnRocket?"V":"";
+            if(badge!=null)badge.text=power==MatchBoard.Power.RowRocket?"H":power==MatchBoard.Power.ColumnRocket?"V":power==MatchBoard.Power.Bomb?"B":power==MatchBoard.Power.ColorBall?"L":power==MatchBoard.Power.Propeller?"P":"";
         }
         IEnumerator Present(MatchBoard.Turn turn,int version)
         {
@@ -147,16 +147,26 @@ namespace ArabKingdom
             {
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y],step.PowersBefore[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].enabled=true;}
                 var beams=new System.Collections.Generic.List<GameObject>();
-                foreach(int p in step.Activated)
+                var flights=new System.Collections.Generic.Dictionary<GameObject,Vector2[]>();
+                foreach(var effect in step.Effects)
                 {
-                    bool horizontal=step.PowersBefore[p%8,p/8]==MatchBoard.Power.RowRocket;
-                    var beam=Box("Rocket trail",boardRoot,new Color(1,.83f,.25f,.8f),horizontal?new Vector2(0,CellPosition(0,p/8).y):new Vector2(CellPosition(p%8,0).x,0),horizontal?new Vector2(396,8):new Vector2(8,396));
+                    bool horizontal=effect.Power==MatchBoard.Power.RowRocket;
+                    bool rocket=horizontal||effect.Power==MatchBoard.Power.ColumnRocket;
+                    Vector2 position=CellPosition(effect.Cell%8,effect.Cell/8),size;
+                    if(rocket){position=horizontal?new Vector2(0,position.y):new Vector2(position.x,0);size=horizontal?new Vector2(396,8):new Vector2(8,396);}
+                    else if(effect.Power==MatchBoard.Power.Bomb)size=Vector2.one*(effect.Radius*2+1)*49;
+                    else if(effect.Power==MatchBoard.Power.ColorBall){position=Vector2.zero;size=Vector2.one*396;}
+                    else size=Vector2.one*20;
+                    Color tint=rocket?new Color(1,.83f,.25f,.8f):effect.Power==MatchBoard.Power.Bomb?new Color(1,.35f,.15f,.35f):new Color(.65f,.3f,1,.3f);
+                    var beam=Box("Booster effect",boardRoot,tint,position,size);
                     beam.GetComponent<Image>().raycastTarget=false;beams.Add(beam);
+                    if(effect.Power==MatchBoard.Power.Propeller && effect.Target>=0)flights[beam]=new[]{position,CellPosition(effect.Target%8,effect.Target/8)};
                 }
                 time=0;
                 while(time<.13f)
                 {
                     time+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(time/.13f);
+                    foreach(var flight in flights)flight.Key.GetComponent<RectTransform>().anchoredPosition=Vector2.Lerp(flight.Value[0],flight.Value[1],t);
                     foreach(int p in step.Removed)
                     {
                         var image=tiles[p%8,p/8];image.transform.localScale=Vector3.one*(1-t);
