@@ -1,0 +1,40 @@
+{
+  "scope": "Chromium WebAudio decode of bundled unchanged Ogg bytes only. Not Unity import, playback timing, mobile loudness, or human listening approval.",
+  "files": [
+    {
+      "file": "click.ogg",
+      "duration": 0.08324263038548753,
+      "channels": 2,
+      "sampleRate": 44100,
+      "peak": 0.7135003805160522
+    },
+    {
+      "file": "hammer.ogg",
+      "duration": 0.24024943310657595,
+      "channels": 2,
+      "sampleRate": 44100,
+      "peak": 1.0611096620559692
+    },
+    {
+      "file": "land.ogg",
+      "duration": 0.17249433106575965,
+      "channels": 2,
+      "sampleRate": 44100,
+      "peak": 0.24560119211673737
+    },
+    {
+      "file": "reward.ogg",
+      "duration": 0.3381859410430839,
+      "channels": 2,
+      "sampleRate": 44100,
+      "peak": 0.29005739092826843
+    },
+    {
+      "file": "swap.ogg",
+      "duration": 0.6007709750566893,
+      "channels": 2,
+      "sampleRate": 44100,
+      "peak": 0.5102856755256653
+    }
+  ]
+}
