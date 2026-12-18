@@ -15,11 +15,24 @@ namespace ArabKingdom
         public int Collected { get; private set; }
         public int this[int x, int y] => cells[x,y];
         public bool Locked(int x) => owners[x] != 0;
+        public sealed class Fall
+        {
+            public int X, FromY, ToY, Kind;
+        }
+        public sealed class Step
+        {
+            public int[,] Before { get; internal set; }
+            public int[,] After { get; internal set; }
+            public readonly List<int> Removed = new List<int>();
+            public readonly List<Fall> Falls = new List<Fall>();
+        }
         public sealed class Turn
         {
             public int Id { get; internal set; }
             public int Cleared { get; internal set; }
             public int Cascades { get; internal set; }
+            public int AX, AY, BX, BY;
+            public readonly List<Step> Steps = new List<Step>();
             public readonly List<int> Columns = new List<int>();
         }
         public MatchBoard(int seed)
@@ -58,20 +71,35 @@ namespace ArabKingdom
             Swap(ax,ay,bx,by);
             var matches=Matches();
             if(matches.Count==0){Swap(ax,ay,bx,by);return false;}
-            var result=new Turn {Id=++nextId};
+            var result=new Turn {Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
             // Resolve synchronously, then reserve every touched column until presentation completes.
             // Other turns may animate concurrently in disjoint columns; no global input lock.
             while(matches.Count>0 && result.Cascades<64)
             {
+                var step=new Step {Before=(int[,])cells.Clone()};
+                step.Removed.AddRange(matches);
+                result.Steps.Add(step);
                 result.Cascades++;result.Cleared+=matches.Count;
                 foreach(int p in matches){cells[p%Width,p/Width]=-1;columns.Add(p%Width);}
                 foreach(int x in columns)
                 {
                     int write=0;
-                    for(int y=0;y<Height;y++)if(cells[x,y]>=0)cells[x,write++]=cells[x,y];
-                    while(write<Height)cells[x,write++]=random.Next(Kinds);
+                    for(int y=0;y<Height;y++)if(cells[x,y]>=0)
+                    {
+                        int kind=cells[x,y];
+                        step.Falls.Add(new Fall {X=x,FromY=y,ToY=write,Kind=kind});
+                        cells[x,write++]=kind;
+                    }
+                    int spawn=Height;
+                    while(write<Height)
+                    {
+                        int kind=random.Next(Kinds);
+                        step.Falls.Add(new Fall {X=x,FromY=spawn++,ToY=write,Kind=kind});
+                        cells[x,write++]=kind;
+                    }
                 }
+                step.After=(int[,])cells.Clone();
                 matches=Matches();
             }
             // Pathological refill guard: rollback is preferable to exposing an unresolved board.
