@@ -8,15 +8,21 @@ namespace ArabKingdom
     {
         public const int Width = 8, Height = 8, Kinds = 5;
         readonly int[,] cells = new int[Width, Height];
+        readonly int[,] ice = new int[Width, Height];
         readonly int[] owners = new int[Width];
         readonly Random random;
         int nextId;
         public enum RoundState { Playing, Resolving, Won, Lost }
         public int Moves { get; private set; }
         public int Target { get; }
+        public int TargetKind { get; }
+        public int GoalCollected { get; private set; }
+        public int IceAt(int x,int y) => ice[x,y];
+        public int IceRemaining { get { int total=0;foreach(int hp in ice)total+=hp;return total; } }
+        public bool GoalReached => GoalCollected>=Target && IceRemaining==0;
         public bool HasActiveTurns { get { for(int x=0;x<Width;x++)if(Locked(x))return true;return false; } }
-        public RoundState State => HasActiveTurns ? RoundState.Resolving : Collected>=Target ? RoundState.Won : Moves==0 ? RoundState.Lost : RoundState.Playing;
-        public bool AcceptingInput => Moves>0 && Collected<Target;
+        public RoundState State => HasActiveTurns ? RoundState.Resolving : GoalReached ? RoundState.Won : Moves==0 ? RoundState.Lost : RoundState.Playing;
+        public bool AcceptingInput => Moves>0 && !GoalReached;
         public int Collected { get; private set; }
         public int this[int x, int y] => cells[x,y];
         public bool Locked(int x) => owners[x] != 0;
@@ -28,6 +34,9 @@ namespace ArabKingdom
         {
             public int[,] Before { get; internal set; }
             public int[,] After { get; internal set; }
+            public int[,] IceBefore { get; internal set; }
+            public int[,] IceAfter { get; internal set; }
+            public readonly List<int> IceHits = new List<int>();
             public readonly List<int> Removed = new List<int>();
             public readonly List<Fall> Falls = new List<Fall>();
         }
@@ -36,16 +45,27 @@ namespace ArabKingdom
             internal MatchBoard Source;
             public int Id { get; internal set; }
             public int Cleared { get; internal set; }
+            public int GoalCredit { get; internal set; }
             public int Cascades { get; internal set; }
             public int AX, AY, BX, BY;
             public readonly List<int> ReservedColumns = new List<int>();
             public readonly List<Step> Steps = new List<Step>();
             public readonly List<int> Columns = new List<int>();
         }
-        public MatchBoard(int seed, int moves=24, int target=int.MaxValue)
+        public MatchBoard(int seed, int moves=24, int target=int.MaxValue, int targetKind=-1, int[,] iceLayout=null)
         {
             if(moves<1 || target<1)throw new ArgumentOutOfRangeException("Round budgets must be positive");
-            Moves=moves;Target=target;random = new Random(seed);
+            if(targetKind < -1 || targetKind>=Kinds)throw new ArgumentOutOfRangeException(nameof(targetKind));
+            if(iceLayout!=null)
+            {
+                if(iceLayout.GetLength(0)!=Width || iceLayout.GetLength(1)!=Height)throw new ArgumentException("Ice layout must be 8x8");
+                for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)
+                {
+                    if(iceLayout[x,y]<0 || iceLayout[x,y]>2)throw new ArgumentException("Ice needs 0..2 layers");
+                    ice[x,y]=iceLayout[x,y];
+                }
+            }
+            Moves=moves;Target=target;TargetKind=targetKind;random = new Random(seed);
             FillWithoutMatches();
             if(!HasLegalMove())ReshuffleIfStuck();
         }
@@ -110,6 +130,7 @@ namespace ArabKingdom
             turn=null;
             if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||Math.Abs(ax-bx)+Math.Abs(ay-by)!=1)return false;
             var before=(int[,])cells.Clone();
+            var iceBefore=(int[,])ice.Clone();
             Swap(ax,ay,bx,by);
             var matches=Matches();
             if(!matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
@@ -119,11 +140,17 @@ namespace ArabKingdom
             // Other turns may animate concurrently in disjoint columns; no global input lock.
             while(matches.Count>0 && result.Cascades<64)
             {
-                var step=new Step {Before=(int[,])cells.Clone()};
+                var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone()};
                 step.Removed.AddRange(matches);
                 result.Steps.Add(step);
                 result.Cascades++;result.Cleared+=matches.Count;
-                foreach(int p in matches){cells[p%Width,p/Width]=-1;columns.Add(p%Width);}
+                foreach(int p in matches)
+                {
+                    int x=p%Width,y=p/Width;
+                    if(TargetKind<0 || cells[x,y]==TargetKind)result.GoalCredit++;
+                    if(ice[x,y]>0){ice[x,y]--;step.IceHits.Add(p);}
+                    cells[x,y]=-1;columns.Add(x);
+                }
                 foreach(int x in columns)
                 {
                     int write=0;
@@ -142,20 +169,22 @@ namespace ArabKingdom
                     }
                 }
                 step.After=(int[,])cells.Clone();
+                step.IceAfter=(int[,])ice.Clone();
                 matches=Matches();
             }
             // Pathological refill guard: rollback is preferable to exposing an unresolved board.
             if(matches.Count>0)
             {
                 Array.Copy(before,cells,before.Length);
+                Array.Copy(iceBefore,ice,iceBefore.Length);
                 return false;
             }
             var reserved=new HashSet<int>(columns);
             foreach(int x in columns){if(x>0)reserved.Add(x-1);if(x+1<Width)reserved.Add(x+1);}
-            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);return false;}
+            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);return false;}
             foreach(int x in reserved){owners[x]=result.Id;result.ReservedColumns.Add(x);}
             foreach(int x in columns)result.Columns.Add(x);
-            Moves--;Collected+=result.Cleared;turn=result;return true;
+            Moves--;Collected+=result.Cleared;GoalCollected+=result.GoalCredit;turn=result;return true;
         }
         public void Complete(Turn turn)
         {

@@ -21,3 +21,6 @@ unity/**/[Oo]bj/
 unity/**/[Ll]ogs/
 unity/**/UserSettings/
 unity/**/[Bb]uild*/
+# Pure C# simulation harness output
+tools/unity-core-tests/bin/
+tools/unity-core-tests/obj/

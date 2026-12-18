@@ -10,6 +10,9 @@ namespace ArabKingdom
     {
         Canvas canvas; RectTransform root, boardRoot; MatchBoard model;
         readonly Image[,] tiles=new Image[8,8];
+        readonly Image[,] iceTiles=new Image[8,8];
+        readonly Text[,] iceLabels=new Text[8,8];
+        static readonly string[] KindNames={"LION","CROWN","DIAMOND","HEXAGON","PEARL"};
         readonly Color[] colors={new Color(1,.72f,.16f),new Color(.94f,.22f,.29f),new Color(.2f,.77f,.98f),new Color(.66f,.36f,.95f),new Color(.35f,.88f,.6f)};
         Text status; Sprite[] pieces; int generation; int playingLevel; bool resultShown;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -60,9 +63,16 @@ namespace ArabKingdom
         {
             Clear();resultShown=false;playingLevel=LocalCampaign.CurrentLevel;
             var level=LevelCatalog.Get(playingLevel);
-            model=new MatchBoard(level.Seed,level.Moves,level.Target);
-            status=Label("",root,new Vector2(0,300),new Vector2(410,90),25);
+            model=level.CreateBoard();
+            status=Label("",root,new Vector2(0,300),new Vector2(410,110),22);
             var panel=Box("Board",root,new Color(.08f,.2f,.32f),Vector2.zero,new Vector2(408,408));boardRoot=panel.GetComponent<RectTransform>();panel.AddComponent<RectMask2D>();
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)
+            {
+                var frozen=Box("Ice",boardRoot,Color.clear,CellPosition(x,y),new Vector2(48,48));
+                iceTiles[x,y]=frozen.GetComponent<Image>();iceTiles[x,y].raycastTarget=false;
+                iceLabels[x,y]=Label("",frozen.transform,new Vector2(15,-15),new Vector2(17,17),12);
+                iceLabels[x,y].raycastTarget=false;
+            }
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)
             {
                 var g=Box("Cell "+x+","+y,boardRoot,Color.white,new Vector2((x-3.5f)*49,(y-3.5f)*49),new Vector2(44,44));tiles[x,y]=g.GetComponent<Image>();
@@ -72,8 +82,13 @@ namespace ArabKingdom
         }
         void Refresh()
         {
-            status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\nTARGET "+Mathf.Min(model.Collected,model.Target)+" / "+model.Target;
-            for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x))Paint(x,y);
+            status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\n"+(model.TargetKind<0?"ANY PIECES":KindNames[model.TargetKind])+"  "+Mathf.Min(model.GoalCollected,model.Target)+" / "+model.Target+"\nICE LAYERS LEFT  "+model.IceRemaining;
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x)){Paint(x,y);PaintIce(x,y,model.IceAt(x,y));}
+        }
+        void PaintIce(int x,int y,int hp)
+        {
+            iceTiles[x,y].color=hp==0?new Color(.12f,.26f,.36f,.45f):hp==1?new Color(.3f,.75f,.95f,.8f):new Color(.78f,.94f,1,1);
+            iceLabels[x,y].text=hp>0?hp.ToString():"";
         }
         void Paint(int x,int y){var k=model[x,y];tiles[x,y].sprite=pieces[k];tiles[x,y].color=pieces[k]!=null?Color.white:colors[k];}
         public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.AcceptingInput;
@@ -92,7 +107,7 @@ namespace ArabKingdom
             if(won)LocalCampaign.Complete(playingLevel);
             var overlay=Box("Round result",root,new Color(.02f,.06f,.12f,.97f),Vector2.zero,new Vector2(420,520));
             Label(won?"LEVEL COMPLETE":"OUT OF MOVES",overlay.transform,new Vector2(0,155),new Vector2(390,60),30);
-            Label("COLLECTED "+model.Collected+" / "+model.Target,overlay.transform,new Vector2(0,65),new Vector2(390,60),24);
+            Label("GOAL "+model.GoalCollected+" / "+model.Target+"\nICE LEFT "+model.IceRemaining,overlay.transform,new Vector2(0,65),new Vector2(390,60),24);
             // Reparent buttons so the result modal blocks background board input.
             Button(won?(playingLevel==LevelCatalog.Count?"REPLAY FINAL LEVEL":"NEXT LEVEL"):"TRY AGAIN",new Vector2(0,-50),Play);
             root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
@@ -119,7 +134,7 @@ namespace ArabKingdom
             first.anchoredPosition=from;second.anchoredPosition=to;
             foreach(var step in turn.Steps)
             {
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y]);tiles[x,y].enabled=true;}
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].enabled=true;}
                 time=0;
                 while(time<.13f)
                 {
@@ -131,6 +146,7 @@ namespace ArabKingdom
                     }
                     yield return null;
                 }
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++)PaintIce(x,y,step.IceAfter[x,y]);
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].enabled=false;tiles[x,y].transform.localScale=Vector3.one;}
                 var moving=new System.Collections.Generic.List<Image>();
                 foreach(var fall in step.Falls)
