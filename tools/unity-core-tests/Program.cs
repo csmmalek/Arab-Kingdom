@@ -138,6 +138,20 @@ static class Program
             bool carried=false;foreach(var fall in first.Falls)if(fall.X==2 && fall.FromY==3){Check(fall.Power==MatchBoard.Power.RowRocket,"Four horizontal must create row rocket");carried=true;}
             Check(carried,"Reward missing fall track");Tracks(turn);b.Complete(turn);Stable(b);
         });
+        Run("vertical four-match yields a column rocket and adjacent rockets swap before activation",()=>{
+            var b=new MatchBoard(77);var fixture=new int[8,8];FillFixture(fixture);
+            fixture[0,3]=0;fixture[1,3]=0;fixture[2,3]=1;fixture[3,3]=0;fixture[4,3]=2;fixture[2,4]=0;
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)Cells(b)[x,y]=fixture[y,x];
+            Check(b.TrySwap(4,2,3,2,out var turn),"Vertical four-match rejected");
+            var step=turn.Steps[0];Check(step.Created.Contains(19),"Column rocket reward missing");
+            bool found=false;foreach(var f in step.Falls)if(f.X==3&&f.FromY==2){found=true;Check(f.Power==MatchBoard.Power.ColumnRocket,"Vertical reward has wrong orientation");}
+            Check(found,"Column rocket not carried");Tracks(turn);b.Complete(turn);Stable(b);
+            b=new MatchBoard(91);FillFixture(Cells(b));Powers(b)[2,3]=MatchBoard.Power.RowRocket;Powers(b)[3,3]=MatchBoard.Power.ColumnRocket;
+            Check(b.TrySwap(2,3,3,3,out turn),"Two-rocket swap rejected");step=turn.Steps[0];
+            Check(step.PowersBefore[2,3]==MatchBoard.Power.ColumnRocket&&step.PowersBefore[3,3]==MatchBoard.Power.RowRocket,"Swap did not move booster identities");
+            Check(step.Removed.Count==15&&step.Activated.Count==2,"Swapped rockets did not chain as row and column");
+            Tracks(turn);b.Complete(turn);Stable(b);
+        });
         Run("tap rockets chain without double-counting ice at the intersection",()=>{
             var ice=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)ice[x,y]=2;
             var b=new MatchBoard(88,24,int.MaxValue,-1,ice);FillFixture(Cells(b));var powers=Powers(b);
