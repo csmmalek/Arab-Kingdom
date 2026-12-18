@@ -8,6 +8,9 @@ namespace ArabKingdom
     {
         public const int Width = 8, Height = 8, Kinds = 5;
         readonly int[,] cells = new int[Width, Height];
+        public enum Power { None, RowRocket, ColumnRocket }
+        readonly Power[,] powers = new Power[Width, Height];
+        public Power PowerAt(int x,int y) => powers[x,y];
         readonly int[,] ice = new int[Width, Height];
         readonly int[] owners = new int[Width];
         uint randomState;
@@ -35,9 +38,14 @@ namespace ArabKingdom
         public sealed class Fall
         {
             public int X, FromY, ToY, Kind;
+            public Power Power;
         }
         public sealed class Step
         {
+            public Power[,] PowersBefore { get; internal set; }
+            public Power[,] PowersAfter { get; internal set; }
+            public readonly List<int> Created = new List<int>();
+            public readonly List<int> Activated = new List<int>();
             public int[,] Before { get; internal set; }
             public int[,] After { get; internal set; }
             public int[,] IceBefore { get; internal set; }
@@ -91,6 +99,7 @@ namespace ArabKingdom
             for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)
             {
                 if(Locked(x))continue;
+                if(powers[x,y]!=Power.None)return true;
                 if(x+1<Width && !Locked(x+1) && WouldMatch(x,y,x+1,y))return true;
                 if(y+1<Height && WouldMatch(x,y,x,y+1))return true;
             }
@@ -98,6 +107,7 @@ namespace ArabKingdom
         }
         bool WouldMatch(int ax,int ay,int bx,int by)
         {
+            if(powers[ax,ay]!=Power.None || powers[bx,by]!=Power.None)return true;
             Swap(ax,ay,bx,by);
             var matches=Matches();bool valid=matches.Contains(ay*Width+ax)||matches.Contains(by*Width+bx);
             Swap(ax,ay,bx,by);return valid;
@@ -116,7 +126,59 @@ namespace ArabKingdom
             return true;
         }
         static bool Inside(int x,int y) => x>=0 && y>=0 && x<Width && y<Height;
-        void Swap(int ax,int ay,int bx,int by) { int v=cells[ax,ay];cells[ax,ay]=cells[bx,by];cells[bx,by]=v; }
+        void Swap(int ax,int ay,int bx,int by)
+        {
+            int v=cells[ax,ay];cells[ax,ay]=cells[bx,by];cells[bx,by]=v;
+            var power=powers[ax,ay];powers[ax,ay]=powers[bx,by];powers[bx,by]=power;
+        }
+        // One rocket for each connected same-color match group containing a straight run of four.
+        Dictionary<int,Power> RocketRewards(HashSet<int> matches,int preferred)
+        {
+            var rewards=new Dictionary<int,Power>();var pending=new HashSet<int>(matches);
+            while(pending.Count>0)
+            {
+                int start=Width*Height;foreach(int p in pending)if(p<start)start=p;
+                var group=new HashSet<int>();var queue=new Queue<int>();queue.Enqueue(start);pending.Remove(start);
+                while(queue.Count>0)
+                {
+                    int p=queue.Dequeue();group.Add(p);int x=p%Width,y=p/Width;
+                    foreach(int next in new[]{p-1,p+1,p-Width,p+Width})
+                    {
+                        if(next<0 || next>=Width*Height || Math.Abs(next%Width-x)+Math.Abs(next/Width-y)!=1)continue;
+                        if(pending.Contains(next)&&cells[next%Width,next/Width]==cells[x,y]){pending.Remove(next);queue.Enqueue(next);}
+                    }
+                }
+                int bestH=0,bestV=0;
+                foreach(int p in group)
+                {
+                    int x=p%Width,y=p/Width,h=0,v=0;
+                    while(x+h<Width && group.Contains(y*Width+x+h))h++;
+                    while(y+v<Height && group.Contains((y+v)*Width+x))v++;
+                    bestH=Math.Max(bestH,h);bestV=Math.Max(bestV,v);
+                }
+                if(bestH<4 && bestV<4)continue;
+                int anchor=Width*Height;
+                foreach(int p in group)if(powers[p%Width,p/Width]==Power.None && p<anchor)anchor=p;
+                if(preferred>=0 && group.Contains(preferred)&&powers[preferred%Width,preferred/Width]==Power.None)anchor=preferred;
+                if(anchor<Width*Height)rewards.Add(anchor,bestH>=bestV?Power.RowRocket:Power.ColumnRocket);
+            }
+            return rewards;
+        }
+        void ExpandRockets(HashSet<int> hits,HashSet<int> protectedCells,Step step)
+        {
+            var queue=new Queue<int>(hits);var activated=new HashSet<int>();
+            while(queue.Count>0)
+            {
+                int p=queue.Dequeue(),x=p%Width,y=p/Width;
+                if(protectedCells.Contains(p)||powers[x,y]==Power.None||!activated.Add(p))continue;
+                step.Activated.Add(p);bool horizontal=powers[x,y]==Power.RowRocket;
+                for(int i=0;i<(horizontal?Width:Height);i++)
+                {
+                    int next=horizontal?y*Width+i:i*Width+x;
+                    if(!protectedCells.Contains(next)&&hits.Add(next))queue.Enqueue(next);
+                }
+            }
+        }
         HashSet<int> Matches(bool includeLocked=false)
         {
             var found = new HashSet<int>();
@@ -134,27 +196,37 @@ namespace ArabKingdom
         public bool TrySwap(int ax,int ay,int bx,int by,out Turn turn)
         {
             turn=null;
-            if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||Math.Abs(ax-bx)+Math.Abs(ay-by)!=1)return false;
+            bool tap=ax==bx && ay==by;
+            if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||(!tap && Math.Abs(ax-bx)+Math.Abs(ay-by)!=1) || (tap && powers[ax,ay]==Power.None))return false;
             uint randomBefore=randomState;
             var before=(int[,])cells.Clone();
             var iceBefore=(int[,])ice.Clone();
+            var powersBefore=(Power[,])powers.Clone();
             Swap(ax,ay,bx,by);
             var matches=Matches(true);
-            if(!matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
+            bool activate=powers[ax,ay]!=Power.None || powers[bx,by]!=Power.None;
+            if(!activate && !matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
+            var initialRewards=RocketRewards(matches,by*Width+bx);
+            if(activate){if(powers[ax,ay]!=Power.None)matches.Add(ay*Width+ax);if(powers[bx,by]!=Power.None)matches.Add(by*Width+bx);}
             var result=new Turn {Source=this,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
             // Resolve synchronously, then reserve every touched column until presentation completes.
             // Other turns may animate concurrently in disjoint columns; no global input lock.
             while(matches.Count>0 && result.Cascades<64)
             {
+                var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone(),PowersBefore=(Power[,])powers.Clone()};
+                var rewards=result.Steps.Count==0?initialRewards:RocketRewards(matches,-1);
+                var protectedCells=new HashSet<int>(rewards.Keys);
+                ExpandRockets(matches,protectedCells,step);
+                matches.ExceptWith(protectedCells);
                 // A match crossing an in-flight column must not be silently truncated.
                 // Reject atomically; no animation may mutate another turn's reserved state.
                 foreach(int p in matches)if(Locked(p%Width))
                 {
-                    Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;
+                    Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);Array.Copy(powersBefore,powers,powersBefore.Length);randomState=randomBefore;
                     return false;
                 }
-                var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone()};
+                foreach(var reward in rewards){powers[reward.Key%Width,reward.Key/Width]=reward.Value;step.Created.Add(reward.Key);columns.Add(reward.Key%Width);}
                 step.Removed.AddRange(matches);
                 result.Steps.Add(step);
                 result.Cascades++;result.Cleared+=matches.Count;
@@ -163,7 +235,7 @@ namespace ArabKingdom
                     int x=p%Width,y=p/Width;
                     if(TargetKind<0 || cells[x,y]==TargetKind)result.GoalCredit++;
                     if(ice[x,y]>0){ice[x,y]--;step.IceHits.Add(p);}
-                    cells[x,y]=-1;columns.Add(x);
+                    cells[x,y]=-1;powers[x,y]=Power.None;columns.Add(x);
                 }
                 foreach(int x in columns)
                 {
@@ -171,17 +243,18 @@ namespace ArabKingdom
                     for(int y=0;y<Height;y++)if(cells[x,y]>=0)
                     {
                         int kind=cells[x,y];
-                        step.Falls.Add(new Fall {X=x,FromY=y,ToY=write,Kind=kind});
-                        cells[x,write++]=kind;
+                        step.Falls.Add(new Fall {X=x,FromY=y,ToY=write,Kind=kind,Power=powers[x,y]});
+                        powers[x,write]=powers[x,y];cells[x,write++]=kind;
                     }
                     int spawn=Height;
                     while(write<Height)
                     {
                         int kind=NextKind();
                         step.Falls.Add(new Fall {X=x,FromY=spawn++,ToY=write,Kind=kind});
-                        cells[x,write++]=kind;
+                        powers[x,write]=Power.None;cells[x,write++]=kind;
                     }
                 }
+                step.PowersAfter=(Power[,])powers.Clone();
                 step.After=(int[,])cells.Clone();
                 step.IceAfter=(int[,])ice.Clone();
                 matches=Matches(true);
@@ -190,12 +263,12 @@ namespace ArabKingdom
             if(matches.Count>0)
             {
                 Array.Copy(before,cells,before.Length);
-                Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;
+                Array.Copy(iceBefore,ice,iceBefore.Length);Array.Copy(powersBefore,powers,powersBefore.Length);randomState=randomBefore;
                 return false;
             }
             var reserved=new HashSet<int>(columns);
             foreach(int x in columns){if(x>0)reserved.Add(x-1);if(x+1<Width)reserved.Add(x+1);}
-            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);randomState=randomBefore;return false;}
+            foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);Array.Copy(powersBefore,powers,powersBefore.Length);randomState=randomBefore;return false;}
             foreach(int x in reserved){owners[x]=result.Id;result.ReservedColumns.Add(x);}
             foreach(int x in columns)result.Columns.Add(x);
             Moves--;Collected+=result.Cleared;GoalCollected+=result.GoalCredit;turn=result;return true;

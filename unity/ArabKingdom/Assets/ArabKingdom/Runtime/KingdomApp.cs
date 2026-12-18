@@ -78,7 +78,7 @@ namespace ArabKingdom
                 var g=Box("Cell "+x+","+y,boardRoot,Color.white,new Vector2((x-3.5f)*49,(y-3.5f)*49),new Vector2(44,44));tiles[x,y]=g.GetComponent<Image>();
                 var input=g.AddComponent<TileGesture>();input.App=this;input.X=x;input.Y=y;
             }
-            Button("HOME",new Vector2(0,-330),Home);Label("Swipe neighbouring pieces\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
+            Button("HOME",new Vector2(0,-330),Home);Label("Swipe pieces · Tap H/V rockets\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
         }
         void Refresh()
         {
@@ -90,11 +90,15 @@ namespace ArabKingdom
             iceTiles[x,y].color=hp==0?new Color(.12f,.26f,.36f,.45f):hp==1?new Color(.3f,.75f,.95f,.8f):new Color(.78f,.94f,1,1);
             iceLabels[x,y].text=hp>0?hp.ToString():"";
         }
-        void Paint(int x,int y){var k=model[x,y];tiles[x,y].sprite=pieces[k];tiles[x,y].color=pieces[k]!=null?Color.white:colors[k];}
+        void Paint(int x,int y){SetKind(tiles[x,y],model[x,y],model.PowerAt(x,y));}
         public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.AcceptingInput;
         public void Swipe(int x,int y,Vector2 delta)
         {
-            if(delta.magnitude<18)return;
+            if(delta.magnitude<18)
+            {
+                if(model.TrySwap(x,y,x,y,out var tapped)){StartCoroutine(Present(tapped,generation));Refresh();}
+                return;
+            }
             int dx=0,dy=0;if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y))dx=delta.x>0?1:-1;else dy=delta.y>0?1:-1;
             if(model.TrySwap(x,y,x+dx,y+dy,out var turn)){StartCoroutine(Present(turn,generation));Refresh();}
         }
@@ -115,9 +119,16 @@ namespace ArabKingdom
             root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
         }
         static Vector2 CellPosition(int x,int y) => new Vector2((x-3.5f)*49,(y-3.5f)*49);
-        void SetKind(Image image,int kind)
+        void SetKind(Image image,int kind,MatchBoard.Power power=MatchBoard.Power.None)
         {
             image.sprite=pieces[kind];image.color=pieces[kind]!=null?Color.white:colors[kind];
+            var badge=image.GetComponentInChildren<Text>();
+            if(badge==null && power!=MatchBoard.Power.None)
+            {
+                badge=Label("",image.transform,new Vector2(0,-10),new Vector2(36,22),20);
+                badge.raycastTarget=false;badge.color=new Color(.9f,.12f,.4f);badge.fontStyle=FontStyle.Bold;
+            }
+            if(badge!=null)badge.text=power==MatchBoard.Power.RowRocket?"H":power==MatchBoard.Power.ColumnRocket?"V":"";
         }
         IEnumerator Present(MatchBoard.Turn turn,int version)
         {
@@ -134,7 +145,14 @@ namespace ArabKingdom
             first.anchoredPosition=from;second.anchoredPosition=to;
             foreach(var step in turn.Steps)
             {
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].enabled=true;}
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y],step.PowersBefore[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].enabled=true;}
+                var beams=new System.Collections.Generic.List<GameObject>();
+                foreach(int p in step.Activated)
+                {
+                    bool horizontal=step.PowersBefore[p%8,p/8]==MatchBoard.Power.RowRocket;
+                    var beam=Box("Rocket trail",boardRoot,new Color(1,.83f,.25f,.8f),horizontal?new Vector2(0,CellPosition(0,p/8).y):new Vector2(CellPosition(p%8,0).x,0),horizontal?new Vector2(396,8):new Vector2(8,396));
+                    beam.GetComponent<Image>().raycastTarget=false;beams.Add(beam);
+                }
                 time=0;
                 while(time<.13f)
                 {
@@ -146,13 +164,14 @@ namespace ArabKingdom
                     }
                     yield return null;
                 }
+                foreach(var beam in beams){beam.SetActive(false);Destroy(beam);}
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++)PaintIce(x,y,step.IceAfter[x,y]);
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].enabled=false;tiles[x,y].transform.localScale=Vector3.one;}
                 var moving=new System.Collections.Generic.List<Image>();
                 foreach(var fall in step.Falls)
                 {
                     var g=Box("Falling piece",boardRoot,Color.white,CellPosition(fall.X,fall.FromY),new Vector2(44,44));
-                    var image=g.GetComponent<Image>();image.raycastTarget=false;SetKind(image,fall.Kind);moving.Add(image);
+                    var image=g.GetComponent<Image>();image.raycastTarget=false;SetKind(image,fall.Kind,fall.Power);moving.Add(image);
                 }
                 time=0;
                 while(time<.3f)
@@ -165,7 +184,7 @@ namespace ArabKingdom
                     yield return null;
                 }
                 foreach(var image in moving){image.gameObject.SetActive(false);Destroy(image.gameObject);}
-                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.After[x,y]);tiles[x,y].enabled=true;}
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.After[x,y],step.PowersAfter[x,y]);tiles[x,y].enabled=true;}
             }
             if(version!=generation)yield break;
             model.Complete(turn);Refresh();

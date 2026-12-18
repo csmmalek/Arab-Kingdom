@@ -26,6 +26,9 @@ static class Program
         }
         return null;
     }
+    static int[,] Cells(MatchBoard b) => (int[,])typeof(MatchBoard).GetField("cells",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(b);
+    static MatchBoard.Power[,] Powers(MatchBoard b) => (MatchBoard.Power[,])typeof(MatchBoard).GetField("powers",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(b);
+    static void FillFixture(int[,] cells){for(int y=0;y<8;y++)for(int x=0;x<8;x++)cells[x,y]=(x+2*y)%5;}
     static void Stable(MatchBoard b)
     {
         for(int y=0;y<8;y++)for(int x=0;x<8;x++)
@@ -47,6 +50,8 @@ static class Program
                 Check(dest.Add(fall.ToY*8+fall.X),"Duplicate fall destination");
                 Check(fall.FromY>=fall.ToY,"Piece falls upwards");
                 Check(step.After[fall.X,fall.ToY]==fall.Kind,"Track loses piece kind");
+                Check(step.PowersAfter[fall.X,fall.ToY]==fall.Power,"Track loses booster kind");
+                if(fall.FromY<8 && !step.Created.Contains(fall.FromY*8+fall.X))Check(step.PowersBefore[fall.X,fall.FromY]==fall.Power,"Existing booster transformed during fall");
                 if(fall.FromY<8){Check(!removed.Contains(fall.FromY*8+fall.X),"Removed piece survives");Check(step.Before[fall.X,fall.FromY]==fall.Kind,"Survivor kind changed");}
             }
             foreach(int p in step.Removed)Check(dest.Contains(p),"Removed destination not filled");
@@ -121,6 +126,45 @@ static class Program
         Run("one-goal win and one-move loss wait for completion",()=>{
             var win=new MatchBoard(9,24,1);var t=Move(win);Check(t!=null,"Missing winning move");Check(!win.AcceptingInput,"Goal reached but input accepted");Check(win.State==MatchBoard.RoundState.Resolving,"Early win");win.Complete(t);Check(win.State==MatchBoard.RoundState.Won,"Win missing");
             var lose=new MatchBoard(11,1,int.MaxValue);t=Move(lose);Check(t!=null,"Missing last move");Check(lose.State==MatchBoard.RoundState.Resolving,"Early loss");lose.Complete(t);Check(lose.State==MatchBoard.RoundState.Lost,"Loss missing");
+        });
+        Run("four-match creates a protected rocket and carries it through gravity",()=>{
+            var b=new MatchBoard(77);var cells=Cells(b);FillFixture(cells);
+            cells[0,3]=0;cells[1,3]=0;cells[2,3]=1;cells[3,3]=0;cells[4,3]=2;cells[2,4]=0;
+            Check(b.TrySwap(2,4,2,3,out var turn),"Four-match rejected");
+            var first=turn.Steps[0];int anchor=3*8+2;
+            Check(first.Created.Contains(anchor),"Rocket not created at swap destination");
+            Check(!first.Removed.Contains(anchor),"New rocket cleared by its own match");
+            Check(!first.Activated.Contains(anchor),"New rocket activated immediately");
+            bool carried=false;foreach(var fall in first.Falls)if(fall.X==2 && fall.FromY==3){Check(fall.Power==MatchBoard.Power.RowRocket,"Four horizontal must create row rocket");carried=true;}
+            Check(carried,"Reward missing fall track");Tracks(turn);b.Complete(turn);Stable(b);
+        });
+        Run("tap rockets chain without double-counting ice at the intersection",()=>{
+            var ice=new int[8,8];for(int y=0;y<8;y++)for(int x=0;x<8;x++)ice[x,y]=2;
+            var b=new MatchBoard(88,24,int.MaxValue,-1,ice);FillFixture(Cells(b));var powers=Powers(b);
+            powers[2,3]=MatchBoard.Power.RowRocket;powers[5,3]=MatchBoard.Power.ColumnRocket;
+            Check(b.TrySwap(2,3,2,3,out var turn),"Rocket tap rejected");var first=turn.Steps[0];
+            Check(first.Activated.Count==2,"Chain must activate each existing rocket once");
+            Check(first.Removed.Count==15,"Row plus column must remove 15 distinct cells");
+            Check(first.IceBefore[5,3]-first.IceAfter[5,3]==1,"Intersection took duplicate damage");
+            Check(b.Moves==23,"Rocket tap must spend one move");Tracks(turn);b.Complete(turn);Stable(b);
+            Check(!b.TrySwap(-1,-1,-1,-1,out _),"Out-of-range tap accepted");
+        });
+        Run("rocket conflict restores powers, ice, counters and refill RNG",()=>{
+            bool exercised=false;
+            for(int seed=0;seed<100&&!exercised;seed++)
+            {
+                var b=new MatchBoard(seed);var first=Move(b);if(first==null)continue;
+                int free=-1;for(int x=0;x<8;x++)if(!b.Locked(x)){free=x;break;}
+                if(free<0){b.Complete(first);continue;}
+                Powers(b)[free,0]=MatchBoard.Power.RowRocket;
+                var a=Snapshot(b);var p=(MatchBoard.Power[,])Powers(b).Clone();uint rng=(uint)RandomState.GetValue(b);int moves=b.Moves,goal=b.GoalCollected;
+                Check(!b.TrySwap(free,0,free,0,out _),"Cross-reservation rocket should reject");
+                Same(b,a);Check((uint)RandomState.GetValue(b)==rng,"Rejected rocket changed RNG");
+                Check(b.Moves==moves&&b.GoalCollected==goal,"Rejected rocket changed counters");
+                for(int y=0;y<8;y++)for(int x=0;x<8;x++)Check(b.PowerAt(x,y)==p[x,y],"Rejected rocket changed booster state");
+                exercised=true;b.Complete(first);
+            }
+            Check(exercised,"Conflict fixture not exercised");
         });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
