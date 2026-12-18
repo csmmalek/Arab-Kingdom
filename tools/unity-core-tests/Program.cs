@@ -70,7 +70,7 @@ static class Program
         }
         Check(cleared==t.Cleared,"Clear accounting mismatch");
     }
-    static void Run(string name,Action body){try{body();Console.WriteLine("::notice::PASS "+name);}catch(Exception error){throw new Exception(name,error);}}
+    static void Run(string name,Action body){try{body();Console.WriteLine("PASS "+name);}catch(Exception error){throw new Exception(name,error);}}
     static void Main()
     {
         try { Execute(); }
