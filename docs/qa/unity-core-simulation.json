@@ -1,13 +1,13 @@
 {
-  "scope": "Production MatchBoard.cs, LevelCatalog.cs and ViewportLayout.cs linked into a .NET 8 executable, C# 7.3 syntax. Not Unity Editor, KingdomApp, KingdomAudio or TransientImagePool compilation/execution, rendering, Android, live accounts or human acceptance.",
+  "scope": "Production MatchBoard.cs, LevelCatalog.cs, ViewportLayout.cs and VisualCatalog.cs linked into .NET 8 with C# 7.3 syntax. Does not compile or run Unity UI, sprite importer, animation, audio, pooling or Android.",
   "run": {
     "conclusion": "success",
-    "databaseId": 50303184031,
-    "headSha": "85d9bc3e4afe8e5ebbbf80f7663ab0e81661f4dc",
+    "databaseId": 50306231955,
+    "headSha": "f26b31efc434325d5cefb6c7d403cbbaef9b26a1",
     "status": "completed",
-    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50303184031"
+    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50306231955"
   },
-  "assertions": 403872,
+  "assertions": 403889,
   "groups": [
     "100 seeded initial boards stable and playable",
     "single and parallel turn reservations and animation tracks",
@@ -21,13 +21,14 @@
     "five-line, T/L and square reward generation with creation-wave protection",
     "bomb area, ice-prioritizing propeller and partner-color light activation",
     "25 ordered booster combinations: masks, payload destinations, unique targets and once-per-wave ice damage",
-    "safe-area layout math for four portrait sizes, cutouts, landscape, empty/out-of-bounds safe areas and invalid screen size"
+    "safe-area layout math for four portrait sizes, cutouts, landscape, empty/out-of-bounds safe areas and invalid screen size",
+    "user-provided visual catalog maps five gem IDs, goal labels and five power IDs including distinct rocket orientation assets"
   ],
   "localNodeSuite": {
-    "tests": 370,
-    "passed": 370,
+    "tests": 373,
+    "passed": 373,
     "failed": 0,
-    "scope": "Existing web tests and Unity source/asset contracts only, including licensed audio byte/hash equality and pool/lifecycle source checks. Not Unity runtime execution."
+    "scope": "Web tests plus Unity source/asset contracts. User images decoded as RGBA PNG, hashes verified, transparent borders and opaque/soft body pixels checked. Not Unity rendering."
   },
   "earlierFailure": {
     "runId": 50292730987,
@@ -64,6 +65,16 @@
         "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50301730273"
       },
       "assertions": 403849
+    },
+    {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50303184031,
+        "headSha": "85d9bc3e4afe8e5ebbbf80f7663ab0e81661f4dc",
+        "status": "completed",
+        "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50303184031"
+      },
+      "assertions": 403872
     }
   ],
   "combinationMatrix": {
