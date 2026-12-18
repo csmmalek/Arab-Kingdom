@@ -1,0 +1,38 @@
+import {PGlite}from'../.arena/sql/node_modules/@electric-sql/pglite/dist/index.js';import{readFileSync}from'node:fs';import assert from'node:assert/strict';import{generateLevel}from'../js/core/levels.js';import{draftFromLevel,readLevelDraft}from'../js/core/level-draft.js';
+const db=new PGlite(),[owner,economy,support,auditor,player]=Array.from({length:5},()=>crypto.randomUUID());
+try{await db.exec(`create role anon;create role authenticated;create schema auth;grant usage on schema public,auth to authenticated;
+create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table ak_profiles(uid uuid primary key,name text default 'Player',player_id int,banned boolean default false,created_at timestamptz default now());
+create table ak_wallets(uid uuid primary key,lives int default 2,level int default 1,stars int default 0,life_at timestamptz default now(),updated_at timestamptz default now());
+create table ak_admins(uid uuid primary key);create table ak_admin_audit(id uuid primary key,actor uuid,target uuid,operation text,data jsonb,created_at timestamptz);
+alter table ak_wallets enable row level security;alter table ak_admin_audit enable row level security;revoke all on ak_wallets,ak_admin_audit,ak_admins from public,anon,authenticated;
+create function ak_require_active()returns void language plpgsql security definer as $$begin if auth.uid() is null or not exists(select 1 from public.ak_profiles where uid=auth.uid() and not banned)then raise exception 'Account unavailable';end if;end$$;
+insert into ak_profiles(uid)values('${owner}'),('${economy}'),('${support}'),('${auditor}'),('${player}');insert into ak_wallets(uid)select uid from ak_profiles;insert into ak_admins values('${owner}');`);
+await db.exec(readFileSync('supabase/migrations/022_staff_console.sql','utf8'));
+await db.exec(`create table ak_rounds(id uuid primary key default gen_random_uuid(),uid uuid,level int,seed bigint default 123,request_id uuid,settled boolean default false,created_at timestamptz default now(),light_power int default 1,ruleset int default 2,unique(uid,request_id));alter table ak_rounds enable row level security;revoke all on ak_rounds from public,anon,authenticated;
+create function ak_begin_royal_round(p_level int,p_request_id uuid)returns jsonb language plpgsql security definer set search_path=''as $$declare r public.ak_rounds%rowtype;begin perform public.ak_require_active();if p_request_id is null or p_level is null or p_level not between 1 and 500 then raise exception 'Invalid request';end if;select * into r from public.ak_rounds where uid=auth.uid()and request_id=p_request_id;if found then if r.level<>p_level then raise exception 'Request conflict';end if;else insert into public.ak_rounds(uid,level,request_id)values(auth.uid(),p_level,p_request_id)returning * into r;end if;return jsonb_build_object('id',r.id,'uid',r.uid,'level',r.level,'seed',r.seed,'ruleset',r.ruleset,'lightPower',r.light_power);end$$;grant execute on function ak_begin_royal_round(int,uuid)to authenticated;`);
+await db.exec(readFileSync('supabase/migrations/025_versioned_level_tuning.sql','utf8'));
+
+const as=async uid=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);await db.exec('set role authenticated');};
+const call=async(op,data={})=>(await db.query('select ak_admin_console($1,$2) as r',[op,data])).rows[0].r;
+const setRole=async(uid,role)=>call('setRole',{id:crypto.randomUUID(),targetUid:uid,role,reason:'Test assignment'});
+const levels=async(op,data={})=>(await db.query('select ak_level_admin($1,$2) as r',[op,data])).rows[0].r;
+const begin=async(id)=> (await db.query('select ak_begin_configured_round(1,$1)as r',[id])).rows[0].r;
+await db.exec(readFileSync('supabase/migrations/026_verified_level_layouts.sql','utf8'));
+const layout=async(op,data={})=>(await db.query('select ak_layout_admin($1,$2)as r',[op,data])).rows[0].r;
+const start=async(id)=> (await db.query('select ak_begin_layout_round(1,$1)as r',[id])).rows[0].r;
+await as(player);await assert.rejects(layout('state',{level:1}),/Owner required/);await assert.rejects(db.exec('select * from ak_level_layouts'),/permission denied/);await assert.rejects(db.query('select ak_validate_level_layout($1,1)',[{}]),/permission denied/);const prior=crypto.randomUUID(),old=await start(prior);assert.equal(old.levelConfig,null);
+await as(owner);const draft=draftFromLevel(generateLevel(1,undefined,2));draft.cells[0]='void';draft.cells[63]='woodcrate';draft.cells[60]='light';draft.moves=24;
+const p={id:crypto.randomUUID(),level:1,revision:0,layout:draft,reason:'Reviewed board layout'};
+assert.equal((await layout('save',p)).duplicate,false);assert.equal((await layout('save',p)).duplicate,true);await assert.rejects(layout('save',{...p,reason:'Changed receipt'}),/Request conflict/);await assert.rejects(layout('save',{...p,id:crypto.randomUUID()}),/Layout changed/);
+await as(player);assert.deepEqual(await start(prior),old);const id=crypto.randomUUID(),fresh=await start(id);assert.equal(fresh.configRevision,1);assert.deepEqual(fresh.levelConfig,{schema:2,layout:draft});const legacyRequest=crypto.randomUUID(),legacy=await begin(legacyRequest);assert.equal(legacy.levelConfig,null);assert.deepEqual(await start(legacyRequest),legacy);await assert.rejects(begin(id),/layout-capable/);
+await as(owner);const updated=structuredClone(draft);updated.cells[1]='void';await layout('save',{...p,id:crypto.randomUUID(),revision:1,layout:updated});await as(player);assert.deepEqual(await start(id),fresh);assert.equal((await start(crypto.randomUUID())).levelConfig.layout.cells[1],'void');
+await as(owner);await layout('save',{...p,id:crypto.randomUUID(),revision:2,layout:null});await as(player);assert.equal((await start(crypto.randomUUID())).levelConfig,null);assert.deepEqual(await start(id),fresh);
+// Differential acceptance against the JS parser, including all 500 generated levels.
+await db.exec('reset role');let accepted=0;for(let n=1;n<=500;n++){const d=draftFromLevel(generateLevel(n,undefined,2));let ok=true;try{readLevelDraft(d);}catch{ok=false;}if(ok){assert.deepEqual((await db.query('select ak_validate_level_layout($1,$2)as r',[d,n])).rows[0].r,d);accepted++;}}
+const invalid=[{...draft,coins:999},{...draft,cells:Array(63).fill('empty')},{...draft,cells:Array(64).fill('void')},{...draft,cells:Array(64).fill('royalchain')},{...draft,level:2},{...draft,moves:46},{...draft,colorCount:3},{...draft,gemGoals:[{type:'crown',count:1}]},{...draft,gemGoals:[{type:'lion',count:1},{type:'lion',count:2}]},{...draft,gemGoals:[{type:'lion',count:1,coins:3}]}];
+for(const d of invalid)await assert.rejects(db.query('select ak_validate_level_layout($1,1)',[d]));
+await as(owner);for(const d of invalid)await assert.rejects(layout('save',{...p,id:crypto.randomUUID(),revision:3,layout:d}));assert.equal((await layout('state',{level:1})).revision,3);
+await db.exec('reset role');assert.equal((await db.query("select count(*)::int as n from ak_admin_audit where operation='layouts:save'")).rows[0].n,3);assert.equal((await db.query('select lives from ak_wallets where uid=$1',[player])).rows[0].lives,2);assert.equal((await db.query("select has_function_privilege('anon','ak_begin_layout_round(int,uuid)','execute')as allowed")).rows[0].allowed,false);
+console.log(`PASS PostgreSQL layout validation/publication: ${accepted} baseline boards, strict fields/cells/goals/work area, owner-only, immutable snapshots/retries/reset, legacy endpoint isolation, UUID/revision/audit and zero hearts changed. Synthetic accounts.`);
+}finally{await db.close();}

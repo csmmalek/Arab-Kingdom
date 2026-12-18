@@ -133,6 +133,12 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /join_requests/{uid} {
+        allow read: if isSignedIn() && (request.auth.uid == uid ||
+          (isClanMember(clanId) && get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role in ['leader','co']));
+        allow write: if false;
+      }
+
       match /help_requests/{helpId} {
         allow get: if isSignedIn() && isValidId(clanId) && isValidId(helpId) && (isClanMember(clanId) || isAdmin());
         allow list: if isSignedIn() && isValidId(clanId) && resource.data.uid is string && (isClanMember(clanId) || isAdmin());

@@ -1,0 +1,158 @@
+{
+  "sourceCommit": "4a92046a0eec5c5796e1605163ea0ca41130b321",
+  "license": "CC0-1.0",
+  "status": "review-only-not-shipped",
+  "conversion": "Ruffle 0.8.0 -> transparent PNG screenshot, modal dismissed; Pillow lossless WebP crop",
+  "items": [
+    {
+      "name": "background_buildings_1",
+      "path": "source/abbasid/background_buildings_1.swf",
+      "blob": "40c3300e25443ad4ed3d41df453579cd0c27c572",
+      "width": 1297,
+      "height": 495,
+      "file": "art-review/abbasid/parts/background_buildings_1.webp",
+      "sha256": "7bc80bf3372bde545eea76fad37fcd34d84ca42ff424d31b366f8510c181a60d",
+      "sourceSha256": "06c06587c19b46e4ca8bd7e124a00871a0bd42b9369122fc86b7dbf294ba65a6",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/background_buildings_1.swf",
+      "size": [
+        1297,
+        495
+      ]
+    },
+    {
+      "name": "adobe_1_tall",
+      "path": "source/abbasid/adobe_1_tall.swf",
+      "blob": "c46d3cd468f6237fd84273a5ad1a430922fd3cdb",
+      "width": 936,
+      "height": 1794,
+      "file": "art-review/abbasid/parts/adobe_1_tall.webp",
+      "sha256": "14d456301a01db76bf3a3638b4ae3ddd13db2bafdd92cd702ec0ea8c6b940389",
+      "sourceSha256": "528805f9cd861ac49dbff1aa2ed05f418cf7513098f250a4ba46e353163bffdf",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/adobe_1_tall.swf",
+      "size": [
+        936,
+        1794
+      ]
+    },
+    {
+      "name": "archway_x",
+      "path": "source/abbasid/archway_x.swf",
+      "blob": "f8a719aa37f59d35f6e06102ca4cecc539d0e66e",
+      "width": 511,
+      "height": 669,
+      "file": "art-review/abbasid/parts/archway_x.webp",
+      "sha256": "a0fd3b909d7e7c64eabdf5f674173252df08edf33368b22623c10787fd2a0f99",
+      "sourceSha256": "3e8ec6abb50063845fbd9dcde46c8b18fd233e03dc2974514b7d80b2538b7b4c",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/archway_x.swf",
+      "size": [
+        511,
+        669
+      ]
+    },
+    {
+      "name": "bridge_wood_1",
+      "path": "source/abbasid/bridge_wood_1.swf",
+      "blob": "4203d110bc84dac407ab6a146abefebc31fd99bb",
+      "width": 492,
+      "height": 191,
+      "file": "art-review/abbasid/parts/bridge_wood_1.webp",
+      "sha256": "c5d658544b828e93b811d1bb3107dd35c7b1af56b1255d23abab3d6accc402e5",
+      "sourceSha256": "b8beb7a873e52857d8d886618adbf8df745c14181c114511d894c4342351acd0",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/bridge_wood_1.swf",
+      "size": [
+        492,
+        191
+      ]
+    },
+    {
+      "name": "building_ruins_1",
+      "path": "source/abbasid/building_ruins_1.swf",
+      "blob": "298561567d27398d73ebe3cf4087c4f9ff4585ef",
+      "width": 990,
+      "height": 256,
+      "file": "art-review/abbasid/parts/building_ruins_1.webp",
+      "sha256": "c3501d4d39669870177b54f2afef7443c3824f19c0eca981c0c06c6bd26d9ffe",
+      "sourceSha256": "46146e0095dccf3317ae2748a09bb8f9b738cbd72ae523b7aa3b747d9feb0be1",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/building_ruins_1.swf",
+      "size": [
+        990,
+        256
+      ]
+    },
+    {
+      "name": "building_tan_top",
+      "path": "source/abbasid/building_tan_top.swf",
+      "blob": "c8f2de02e859420018e74822be6010a18f60f03c",
+      "width": 1007,
+      "height": 228,
+      "file": "art-review/abbasid/parts/building_tan_top.webp",
+      "sha256": "1dc6cfb73837a7ad92b1c037f6678a86a81f8703369ff4cfe3002f244a10c881",
+      "sourceSha256": "11b2d543bee253f2da2b3d8b3fad21664f8eac9db7ec34509ed272d657622df0",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/building_tan_top.swf",
+      "size": [
+        1007,
+        228
+      ]
+    },
+    {
+      "name": "ground_tiles_1",
+      "path": "source/abbasid/ground_tiles_1.swf",
+      "blob": "7c031ebcf382c5c1c840e8c1064bb253b060c248",
+      "width": 1305,
+      "height": 192,
+      "file": "art-review/abbasid/parts/ground_tiles_1.webp",
+      "sha256": "f920e6e884730db637637f3ac549a24bb7ceaa3825332389386f1a8822f12f86",
+      "sourceSha256": "ae8e6b268cf375dfaf2185bdab94be9052bf2db8762f33daf8607f4581601991",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/ground_tiles_1.swf",
+      "size": [
+        1300,
+        191
+      ]
+    },
+    {
+      "name": "river_1",
+      "path": "source/abbasid/river_1.swf",
+      "blob": "537d95aaa5fab0694d15ad6daa7a1f45ab8f1334",
+      "width": 617,
+      "height": 638,
+      "file": "art-review/abbasid/parts/river_1.webp",
+      "sha256": "a2fd35b5071a8a92445313e22b8bb9600163108731ec8bc06e517922ba3e7ba7",
+      "sourceSha256": "776ef2b3d3565d4bb2fa08a1873f12646ae22173d200d57186c3a002d43c8aff",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/river_1.swf",
+      "size": [
+        617,
+        638
+      ]
+    },
+    {
+      "name": "street_tree_1",
+      "path": "source/abbasid/street_tree_1.swf",
+      "blob": "e0779628becf54cb994117dd486fb806bcb519f4",
+      "width": 333,
+      "height": 649,
+      "file": "art-review/abbasid/parts/street_tree_1.webp",
+      "sha256": "8747e1f82e3bd5fa0cccf7b52c7a38c442450fb5513d7320ffa5de1ade4de05a",
+      "sourceSha256": "df447e237f330a05a72980c2e7f1553246e6eb579bab39d6d6149eefdad379b5",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/street_tree_1.swf",
+      "size": [
+        333,
+        649
+      ]
+    },
+    {
+      "name": "tree_house_01",
+      "path": "source/abbasid/tree_house_01.swf",
+      "blob": "5827ebff74c363fec91a27330adf336086607589",
+      "width": 404,
+      "height": 379,
+      "file": "art-review/abbasid/parts/tree_house_01.webp",
+      "sha256": "5bfea4edd17348a7fdafe7b46e454b1d118944274e0384b3f519129beef8a4d6",
+      "sourceSha256": "fcc76c20def6334150410dfd3e666ed0d4d778fbbba72e4389bde67551f0f897",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/abbasid/tree_house_01.swf",
+      "size": [
+        404,
+        379
+      ]
+    }
+  ]
+}

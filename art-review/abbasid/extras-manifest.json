@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "4a92046a0eec5c5796e1605163ea0ca41130b321",
+  "license": "CC0-1.0",
+  "items": [
+    {
+      "name": "fountain_complete",
+      "path": "source/ix/fountain_complete.swf",
+      "blob": "c4b453f0ac0b934d4aa67202eb07cfce19ff7603",
+      "width": 273,
+      "height": 283,
+      "file": "art-review/abbasid/parts/fountain_complete.webp",
+      "sha256": "09015825374eb0ec68ce327a291e2ff5bd33682ed9dbb0b797074d5819fa0783",
+      "sourceSha256": "3118346e72594d2c47719630ae32ac70c14bfeee1f956c12e91466f11053e3f4",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/ix/fountain_complete.swf",
+      "size": [
+        273,
+        283
+      ]
+    },
+    {
+      "name": "boat",
+      "path": "source/firebog/boat.swf",
+      "blob": "c59dd973c8f24e78a2aff2692b7ad1b138d002d6",
+      "width": 228,
+      "height": 85,
+      "file": "art-review/abbasid/parts/boat.webp",
+      "sha256": "eda5af4ca575170bb158fd0b93ed0e6c923ef1b591c970294878538351b10290",
+      "sourceSha256": "3b80d0c7ab2538f832368a856c615ce6a0372844289ad987bfc64eb85cca03cf",
+      "sourceUrl": "https://github.com/tinyspeck/glitch-locations/blob/4a92046a0eec5c5796e1605163ea0ca41130b321/source/firebog/boat.swf",
+      "size": [
+        209,
+        71
+      ]
+    }
+  ]
+}

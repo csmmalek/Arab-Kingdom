@@ -1,59 +1,66 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACKS, buildPacks, packById, usd, BASE } from '../js/core/pricing.js';
-import { PRIZES, pickPrize, targetRotation, landedIndex, applyPrize, totalWeight, SEGMENTS } from '../js/core/wheel.js';
+import { purchase, winReward } from '../js/core/economy.js';
+import { CONFIG } from '../js/config/game.js';
+const player = () => ({ coins: 2000, lives: 5, lifeAt: 123, boosters: { hammer: 0, arrow: 0, cannon: 0, shuffle: 0 } });
 
-test('أول باقة جواهر: 100 جوهرة مقابل 0.99$', () => {
-  assert.deepEqual({ gems: PACKS[0].gems, usd: PACKS[0].usd }, { gems: BASE.gems, usd: BASE.usd });
-  assert.equal(usd(PACKS[0].usd), '$0.99');
+test('لا تُخصم عملات لتعبئة القلوب الممتلئة', () => {
+  const p = player(), before = structuredClone(p);
+  assert.equal(purchase(p, 'lives', CONFIG), 'full');
+  assert.deepEqual(p, before);
+});
+test('تعبئة القلوب الناقصة تخصم مرة وتلغي المؤقت', () => {
+  const p = player(); p.lives = 2;
+  assert.equal(purchase(p, 'lives', CONFIG), 'ok');
+  assert.equal(p.lives, CONFIG.maxLives);
+  assert.equal(p.lifeAt, 0);
+  assert.equal(p.coins, 2000 - CONFIG.prices.lives);
+  const balance = p.coins;
+  assert.equal(purchase(p, 'lives', CONFIG), 'full');
+  assert.equal(p.coins, balance);
+});
+test('لا تتغير المحفظة أو الأدوات عند نقص العملات', () => {
+  const p = player(); p.coins = 10;
+  const before = structuredClone(p);
+  assert.equal(purchase(p, 'cannon', CONFIG), 'funds');
+  assert.deepEqual(p, before);
+});
+test('الحزمة تمنح واحدة من كل مساعدة بسعر الخصم', () => {
+  const p = player();
+  assert.equal(purchase(p, 'bundle', CONFIG), 'ok');
+  assert.deepEqual(Object.values(p.boosters), [1, 1, 1, 1]);
+  assert.equal(p.coins, 2000 - Math.round((300 + 400 + 600 + 200) * .75));
+});
+test('المساعدة غير المخزنة سابقاً تبدأ من واحد وليس NaN', () => {
+  const p = player(); delete p.boosters.hammer;
+  assert.equal(purchase(p, 'hammer', CONFIG), 'ok');
+  assert.equal(p.boosters.hammer, 1);
+});
+test('رفض المنتجات غير المعروفة والأسعار غير الصالحة', () => {
+  for (const value of [NaN, -1, Infinity, undefined]) {
+    const p = player(), before = structuredClone(p);
+    assert.equal(purchase(p, 'hammer', { ...CONFIG, prices: { ...CONFIG.prices, hammer: value } }), 'invalid');
+    assert.deepEqual(p, before);
+  }
+  assert.equal(purchase(player(), 'unknown', CONFIG), 'invalid');
 });
 
-test('عدد الجواهر يتزايد وسعر الجوهرة ينخفض 10% مع كل باقة', () => {
-  for (let i = 1; i < PACKS.length; i++) {
-    assert.ok(PACKS[i].gems > PACKS[i - 1].gems, `pack ${i}`);
-    const ratio = PACKS[i].perGem / PACKS[i - 1].perGem;
-    assert.ok(Math.abs(ratio - 0.9) < 0.02, `pack ${i} ratio ${ratio}`);
-    assert.equal(PACKS[i].discount, Math.round((1 - 0.9 ** i) * 100 + 1e-9));
+test('رفض رصيد أو مخزون تالف دون خصم العملات', () => {
+  for (const change of [{ coins: NaN }, { coins: '2000' }, { boosters: { hammer: -1 } }, { boosters: { hammer: '2' } }]) {
+    const p = { ...player(), ...change }, before = structuredClone(p);
+    assert.equal(purchase(p, 'hammer', CONFIG), 'invalid');
+    assert.deepEqual(p, before);
   }
 });
-
-test('كل باقة أرخص من سعرها الأساسي ومُقرَّبة للسينت', () => {
-  for (const p of PACKS) {
-    assert.ok(p.usd <= p.base, p.id);
-    if (p.gems > BASE.gems) assert.ok(p.usd < p.base, p.id);
-    assert.ok(Math.abs(Math.round(p.usd * 100) - p.usd * 100) < 1e-6);
-    assert.ok(p.usd > 0);
-  }
-  assert.equal(packById('gems-1000').gems, 1000);
-  assert.equal(packById('nope'), null);
-  assert.equal(buildPacks([100, 200]).length, 2);
+test('شراء المساعدات لا يقبل أسعار العملات الكسرية', () => {
+ const p = player();
+ assert.equal(purchase(p, 'hammer', { ...CONFIG, prices: { ...CONFIG.prices, hammer: .5 } }), 'invalid');
+ assert.equal(p.coins, 2000);
 });
 
-test('العجلة: الأوزان موجبة وكل جائزة قابلة للاختيار', () => {
-  assert.equal(PRIZES.length, SEGMENTS);
-  assert.ok(totalWeight() > 0);
-  const hits = new Set();
-  for (let k = 0; k < 5000; k++) hits.add(pickPrize(k / 5000).id);
-  assert.equal(hits.size, PRIZES.length);
-  assert.equal(pickPrize(0).id, PRIZES[0].id);
-  assert.equal(pickPrize(0.999999).id, PRIZES.at(-1).id);
-});
-
-test('الزاوية النهائية تحدد الجائزة الصحيحة لكل قطاع', () => {
-  for (let i = 0; i < SEGMENTS; i++) {
-    for (const jitter of [-12, 0, 12]) {
-      const rot = targetRotation(i, 6, jitter);
-      assert.equal(landedIndex(rot), i, `segment ${i} jitter ${jitter}`);
-    }
-  }
-});
-
-test('تطبيق الجوائز يحترم سقف القلوب ويحوّلها لعملات عند الامتلاء', () => {
-  const p = { lives: 3 };
-  assert.equal(applyPrize({ type: 'lives', amount: 3 }, p, 5).lives, 2);
-  const full = applyPrize({ type: 'lives', amount: 3 }, { lives: 5 }, 5);
-  assert.equal(full.lives, 0);
-  assert.equal(full.coins, 120);
-  assert.equal(applyPrize({ type: 'gems', amount: 15 }, p, 5).gems, 15);
-  assert.equal(applyPrize({ type: 'booster', booster: 'hammer' }, p, 5).booster, 'hammer');
+test('win rewards cannot farm stars by replaying the same result', () => {
+  assert.deepEqual(winReward(0, 2, 10, CONFIG), { stars: 2, coins: 100 });
+  assert.deepEqual(winReward(2, 2, 10, CONFIG), { stars: 0, coins: 25 });
+  assert.deepEqual(winReward(2, 3, 10, CONFIG), { stars: 1, coins: 25 });
+  assert.throws(() => winReward(0, 8, 10, CONFIG));
 });

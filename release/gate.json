@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "hold": true,
+  "reason": "User requested no further Android builds until all remaining scope is completed.",
+  "requirements": [
+    {
+      "id": "external-art",
+      "status": "pending",
+      "evidence": "Eight generated backgrounds replaced by verified CC0-part compositions after user-approved restyle; other reference-derived/undocumented groups and human visual acceptance remain. assets/scenes/LICENSED-SCENES.md."
+    },
+    {
+      "id": "cloud-layout-editor",
+      "status": "pending",
+      "evidence": "026 and layout verifier v5 are live; strict SQL, publication/retry and immutable replay tests pass. Real owner-account acceptance remains; see docs/published-level-layouts.ar.md."
+    },
+    {
+      "id": "audio-human-review",
+      "status": "pending",
+      "evidence": "Technical audio checks pass; tools/acceptance/ provides runtime-file listening and evidence capture. Human in-game listening acceptance remains."
+    },
+    {
+      "id": "admin-complete-scope",
+      "status": "pending",
+      "evidence": "docs/FULL-GAME-AUDIT.ar.md: complete moderation/configuration/error and sync-health scope still needs acceptance."
+    },
+    {
+      "id": "live-multi-account",
+      "status": "pending",
+      "evidence": "No completed real two-account acceptance. Live Realtime health was inconsistent; delivery requires an actual subscription test. See docs/remaining-scope-status.ar.md."
+    },
+    {
+      "id": "physical-android",
+      "status": "pending",
+      "evidence": "Headless CPU throttling is not a medium/low Android device test."
+    },
+    {
+      "id": "full-regression",
+      "status": "pending",
+      "evidence": "22/22 regression groups and 340 unit tests pass after the licensed scene restyle. Still requires final rerun after unresolved asset-rights changes and human/device/account acceptance; docs/qa/remaining-scope-regression.json."
+    }
+  ]
+}

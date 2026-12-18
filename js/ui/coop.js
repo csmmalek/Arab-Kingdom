@@ -1,12 +1,12 @@
-// مساعدة الأصدقاء الحقيقية عبر Firebase (بدون أي بوتات أو لاعبين وهميين)
+// مساعدة الأصدقاء الحقيقية عبر Supabase (بدون أي بوتات أو لاعبين وهميين)
 import { db, save } from './store.js';
 import { el, btn, modal, toast, closeAll } from './dom.js';
 import { t } from './i18n.js';
 import { avatar } from './avatar.js';
-import { getFirebaseState } from '../firebase/client.js';
-import { listFriends } from '../firebase/social.js';
-import { requestClanHelp } from '../firebase/clans.js';
-import { friendlyFirebaseError } from '../firebase/errors.js';
+import { getCloudState } from '../cloud/client.js';
+import { listFriends } from '../cloud/social.js';
+import { requestClanHelp } from '../cloud/clans.js';
+import { cloudError } from '../cloud/errors.js';
 import { openAccount } from './account.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ export function coopLeft() {
 }
 
 export function openCoop(level = 1) {
-  const fb = getFirebaseState();
+  const fb = getCloudState();
   if (!fb.configured || !fb.user) {
     toast(t('cloudNeedSignIn'));
     openAccount();
@@ -54,7 +54,7 @@ export function openCoop(level = 1) {
     picked = rows[0] || null;
     draw();
   }).catch((err) => {
-    list.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, db.settings.lang)));
+    list.replaceChildren(el('p', { class: 'note err' }, cloudError(err, db.settings.lang)));
   });
 
   const m = modal(t('coop'), [
@@ -71,7 +71,7 @@ export function openCoop(level = 1) {
         toast(t('helpRequested'));
         m.close();
       } catch (err) {
-        toast(friendlyFirebaseError(err, db.settings.lang));
+        toast(cloudError(err, db.settings.lang));
         e.currentTarget.disabled = false;
       }
     }, 'blue') : null,

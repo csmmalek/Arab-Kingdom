@@ -1,0 +1,7 @@
+{
+  "sourceCommit": "a8a22bf4e7a6ffcc01cb6de45d0a933cc257a5a6",
+  "module": "https://github.com/csmmalek/Arab-Kingdom/raw/a8a22bf4e7a6ffcc01cb6de45d0a933cc257a5a6/supabase/functions/verify-round/layout-bundle.mjs",
+  "bundleFile": "layout-bundle.mjs",
+  "bundleSha256": "2745165f47b76cdf52cf7f0303621c862d7278abf7ffb906ecc248560018b9ff",
+  "note": "deployment.ts is the deployed pinned-module entry; index.ts remains the self-contained gzip alternative. JWT checked against Auth inside either entry."
+}

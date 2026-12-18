@@ -1,0 +1,191 @@
+{
+  "results": [
+    {
+      "profile": "wooden",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 2,
+      "medianMs": 233.30000000000007,
+      "p95Ms": 233.30000000000007,
+      "drawCalls": 42,
+      "geometries": 34,
+      "textures": 9
+    },
+    {
+      "profile": "silver",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 4,
+      "medianMs": 33.30000000000018,
+      "p95Ms": 183.32600000000002,
+      "drawCalls": 42,
+      "geometries": 34,
+      "textures": 9
+    },
+    {
+      "profile": "crystal",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 2,
+      "medianMs": 249.96199999999953,
+      "p95Ms": 249.96199999999953,
+      "drawCalls": 44,
+      "geometries": 36,
+      "textures": 9
+    },
+    {
+      "profile": "golden",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 2,
+      "medianMs": 233.3000000000011,
+      "p95Ms": 233.3000000000011,
+      "drawCalls": 42,
+      "geometries": 34,
+      "textures": 9
+    },
+    {
+      "profile": "dragon",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 2,
+      "medianMs": 266.59999999999854,
+      "p95Ms": 266.59999999999854,
+      "drawCalls": 44,
+      "geometries": 36,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 3,
+      "medianMs": 33.400000000001455,
+      "p95Ms": 199.89999999999782,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "COMMON",
+      "state": "CELEBRATION",
+      "frames": 3,
+      "medianMs": 33.400000000001455,
+      "p95Ms": 233.28800000000047,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "RARE",
+      "state": "CELEBRATION",
+      "frames": 4,
+      "medianMs": 33.30000000000291,
+      "p95Ms": 200,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "EPIC",
+      "state": "CELEBRATION",
+      "frames": 4,
+      "medianMs": 33.400000000001455,
+      "p95Ms": 199.99199999999837,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "LEGENDARY",
+      "state": "CELEBRATION",
+      "frames": 1,
+      "medianMs": 266.7000000000007,
+      "p95Ms": 266.7000000000007,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "profile": "arabian",
+      "rarity": "MYTHICAL",
+      "state": "CELEBRATION",
+      "frames": 3,
+      "medianMs": 33.30000000000291,
+      "p95Ms": 216.59999999999854,
+      "drawCalls": 45,
+      "geometries": 37,
+      "textures": 9
+    },
+    {
+      "cards": true,
+      "frames": 3,
+      "medianMs": 33.400000000001455,
+      "p95Ms": 399.98799999999756,
+      "drawCalls": 40,
+      "geometries": 27,
+      "textures": 2
+    }
+  ],
+  "audio": [
+    {
+      "file": "assets/sounds/cards/card-flip.ogg",
+      "duration": 0.7208163265306122,
+      "peak": 0.32764002680778503
+    },
+    {
+      "file": "assets/sounds/cards/wrapper-open.ogg",
+      "duration": 1.08124716553288,
+      "peak": 1.0239907503128052
+    },
+    {
+      "file": "assets/sounds/cards/wrapper-tear.ogg",
+      "duration": 0.810907029478458,
+      "peak": 0.14447174966335297
+    },
+    {
+      "file": "assets/sounds/ui/card-collect.ogg",
+      "duration": 0.7774603174603174,
+      "peak": 0.3372526168823242
+    },
+    {
+      "file": "assets/sounds/cards/card-slide.ogg",
+      "duration": 0.6007709750566893,
+      "peak": 0.27789750695228577
+    },
+    {
+      "file": "assets/sounds/cards/pack-slide.ogg",
+      "duration": 0.495578231292517,
+      "peak": 0.1342674046754837
+    },
+    {
+      "file": "assets/sounds/chest/wood-creak.ogg",
+      "duration": 0.6610204081632653,
+      "peak": 0.42751193046569824
+    },
+    {
+      "file": "assets/sounds/chest/wood-shake.ogg",
+      "duration": 0.8301360544217687,
+      "peak": 0.44547829031944275
+    },
+    {
+      "file": "assets/sounds/chest/hinge-open.ogg",
+      "duration": 0.9189569160997733,
+      "peak": 1.0368266105651855
+    },
+    {
+      "file": "assets/sounds/chest/lock-click.ogg",
+      "duration": 0.445827664399093,
+      "peak": 0.44668832421302795
+    },
+    {
+      "file": "assets/sounds/chest/metal-latch.ogg",
+      "duration": 0.2613151927437642,
+      "peak": 1.1110584735870361
+    }
+  ]
+}

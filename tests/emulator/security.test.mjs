@@ -1,10 +1,10 @@
+import {serverTimestamp as adminTimestamp} from '../../functions/src/db.js';
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import * as fsClient from '../../functions/node_modules/firebase/firestore/dist/index.mjs';
-import { initializeApp as initAdminApp, deleteApp as deleteAdminApp, getApps as getAdminApps } from '../../functions/node_modules/firebase-admin/lib/app/index.js';
-import { getFirestore as getAdminFirestore } from '../../functions/node_modules/firebase-admin/lib/firestore/index.js';
+import { initializeApp as initAdminApp, deleteApp as deleteAdminApp, getApps as getAdminApps } from '../../functions/src/emulator-sdk.js';
+import { getFirestore as getAdminFirestore } from '../../functions/src/emulator-sdk.js';
 import * as economy from '../../functions/src/economy.js';
 import * as orders from '../../functions/src/orders.js';
 import * as social from '../../functions/src/social.js';
@@ -12,6 +12,7 @@ import * as clans from '../../functions/src/clans.js';
 import * as chat from '../../functions/src/chat.js';
 
 const requireFromFunctions = createRequire(new URL('../../functions/package.json', import.meta.url));
+const fsClient = requireFromFunctions('firebase/firestore');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = requireFromFunctions('@firebase/rules-unit-testing');
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT || 'cybernetic-arc-w4cnq';
@@ -139,10 +140,10 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
   await economy.initPlayerProfile(adminDb, bobAuth, { name: 'Bob' });
   await economy.initPlayerProfile(adminDb, charlieAuth, { name: 'Charlie' });
   await adminDb.doc('admins/admin_uid').set({ role: 'admin' });
-  await adminDb.doc('admins/bob_uid').set({ role: 'admin' }); // even if bob had marker, unverified context below must be denied!
+  await adminDb.doc('admins/unverified_admin_uid').set({ role: 'admin' }); // even if bob had marker, unverified context below must be denied!
 
   const ord = await orders.createGemOrder(adminDb, aliceAuth, {
-    packId: 'gems-250',
+    packId: 'gems-2500',
     phone: '+966501112233',
     requestId: 'emu_ord_1',
   });
@@ -159,13 +160,13 @@ test('2. Emulator: خصوصية الرسائل الخاصة وأرقام اله�
     reason: 'مخالفة',
     status: 'open',
     adminNote: '',
-    createdAt: fsClient.serverTimestamp(),
-    updatedAt: fsClient.serverTimestamp(),
+    createdAt: adminTimestamp(),
+    updatedAt: adminTimestamp(),
   });
 
   const aliceDb = testEnv.authenticatedContext('alice_uid', { email_verified: true }).firestore();
   const bobDb = testEnv.authenticatedContext('bob_uid', { email_verified: true }).firestore();
-  const bobUnverifiedAdminDb = testEnv.authenticatedContext('bob_uid', { email_verified: false }).firestore();
+  const bobUnverifiedAdminDb = testEnv.authenticatedContext('unverified_admin_uid', { email_verified: false }).firestore();
   const charlieDb = testEnv.authenticatedContext('charlie_uid', { email_verified: true }).firestore();
   const adminDbClient = testEnv.authenticatedContext('admin_uid', { email_verified: true }).firestore();
 
@@ -224,7 +225,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     /Cannot skip locked levels/,
   );
 
-  const sess = await economy.startLevelSession(adminDb, aliceAuth, { level: 1 }, { nowMs: t0 });
+  const sess = await economy.startLevelSession(adminDb, aliceAuth, { level: 1 }, { nowMs: t0 + 1000 });
   const bobDb = testEnv.authenticatedContext('bob_uid', { email_verified: true }).firestore();
 
   // Bob cannot read or mutate Alice's server level_session via Firestore rules
@@ -239,7 +240,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     { nowMs: t0 + 10_000 },
   );
   assert.equal(res.wallet.level, 2);
-  assert.equal(res.wallet.coins, 2000 + 50 + 40);
+  assert.equal(res.wallet.coins, 500 + 50 + 40);
 
   // Replay with a brand-new requestId MUST fail
   await assert.rejects(
@@ -254,7 +255,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
 
   // Gem order approval happens strictly once
   const ord = await orders.createGemOrder(adminDb, aliceAuth, {
-    packId: 'gems-100',
+    packId: 'gems-1000',
     phone: '+966501112233',
     requestId: 'emu_ord_dup_1',
   });
@@ -263,7 +264,7 @@ test('3. Emulator: منع تكرار مكافأة المرحلة أو الموا
     decision: 'approved',
     requestId: 'emu_rev_1',
   });
-  assert.equal(rev.newGemsBalance, 150);
+  assert.equal(rev.newGemsBalance, 1050);
 
   await assert.rejects(
     orders.reviewGemOrder(adminDb, adminAuth, {

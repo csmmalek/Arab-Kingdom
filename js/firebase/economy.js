@@ -1,3 +1,4 @@
+import {outbox} from './outbox.js';
 // Server-authoritative economy operations & gem top-up order service
 import { callFunction, getServices } from './client.js';
 import { handleFirestoreError, OperationType } from './errors.js';
@@ -20,6 +21,7 @@ export async function spinWheelServer(paid = false, requestId = newRequestId('wh
 }
 
 export async function openChestServer(chestType = 'daily_gift', requestId = newRequestId('chest')) {
+  if(chestType==='daily_gift')return outbox.submit('daily',{chestType},requestId,new Date().toISOString().slice(0,10));
   return callFunction('openChest', { chestType, requestId });
 }
 
@@ -31,7 +33,7 @@ export async function recordLevelResult(
   { level, won, stars = 0, movesLeft = 0, lostLife = false, sessionId = '' },
   requestId = newRequestId('lvl'),
 ) {
-  return callFunction('recordLevelResult', { level, won, stars, movesLeft, lostLife, sessionId, requestId });
+  return outbox.submit('result',{level,won,stars,movesLeft,lostLife,sessionId},requestId);
 }
 
 export async function consumeInGameItem(kind, itemKey = '', requestId = newRequestId('use')) {

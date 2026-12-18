@@ -1,9 +1,9 @@
 // باقات الجواهر (العملة المدفوعة) — حساب نقي بلا DOM.
-// السعر الأساسي: 100 جوهرة = 0.99$. كل باقة تالية أرخص بـ10% لكل جوهرة عن سابقتها.
-export const BASE = { gems: 100, usd: 0.99 };
+// السعر الأساسي: 1000 جوهرة = 0.99$. كل باقة تالية أرخص بـ10% لكل جوهرة عن سابقتها.
+export const BASE = { gems: 1000, usd: 0.99 };
 export const DISCOUNT_STEP = 0.1;
 
-const SIZES = [100, 250, 500, 1000, 2500, 5000];
+const SIZES = [1000, 2500, 5000, 10000, 25000, 50000];
 
 const cents = (n) => Math.round(n * 100) / 100;
 
@@ -17,7 +17,7 @@ export function buildPacks(sizes = SIZES) {
       gems,
       usd: cents(raw),
       discount: Math.round((1 - (1 - DISCOUNT_STEP) ** i) * 100 + 1e-9), // نسبة الخصم التراكمية
-      perGem: cents(raw / gems * 100) / 100,
+      perGem: raw / gems,
       base: cents(gems * perGem),
     };
   });

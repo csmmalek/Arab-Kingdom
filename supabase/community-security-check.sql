@@ -1,0 +1,73 @@
+-- Management connection only; synthetic users, no real account data. All fixtures rolled back.
+begin;
+create temporary table ak_test as select gen_random_uuid() a,gen_random_uuid() b,gen_random_uuid() c,null::uuid clan,null::uuid round_id,gen_random_uuid() request,gen_random_uuid() pack_request,gen_random_uuid() order_id;
+grant all on ak_test to authenticated,service_role;
+insert into auth.users(id) select a from ak_test union all select b from ak_test union all select c from ak_test;
+select set_config('request.jwt.claim.sub',(select b::text from ak_test),true);set local role authenticated;select public.ak_init_player('Bob',1);reset role;
+select set_config('request.jwt.claim.sub',(select c::text from ak_test),true);set local role authenticated;select public.ak_init_player('Carol',1);reset role;
+select set_config('request.jwt.claim.sub',(select a::text from ak_test),true);
+set local role authenticated;
+do $$ declare r jsonb;s jsonb;begin
+ perform public.ak_init_player('Alice',1);r:=public.ak_player_profile();if r->>'bio'<>'' or (r->>'playerId')::int<1000000 then raise exception 'Profile failed';end if;
+ perform public.ak_community('profile','{"avatar":2,"bio":"Hello"}');
+ r:=public.ak_community('createClan','{"name":"Test alliance","isOpen":false}');update ak_test set clan=(r->>'clanId')::uuid;
+ perform public.ak_community('friendRequest',jsonb_build_object('targetUid',(select b from ak_test)));
+ r:=public.ak_collection('pack','{"kind":"silver","quantity":1,"currency":"gems"}',(select pack_request from ak_test));
+ s:=public.ak_collection('pack','{"kind":"silver","quantity":1,"currency":"gems"}',(select pack_request from ak_test));
+ if not(s->>'duplicate')::boolean or jsonb_array_length(s->'cards')<>1 then raise exception 'Pack duplicate failed';end if;
+ s:=public.ak_collection();if s->'wallet'->>'gems'<>'30' then raise exception 'Pack charged twice';end if;
+ begin perform public.ak_collection('tier','{"tier":50}',gen_random_uuid());raise exception 'unearned tier allowed' using errcode='XX000';exception when sqlstate 'P0001' then null;end;
+ perform public.ak_community('backupPut','{"revision":0,"data":{"version":1}}');
+ begin perform public.ak_community('backupPut','{"revision":0,"data":{}}');raise exception 'backup overwrite allowed' using errcode='XX000';exception when sqlstate '40001' then null;end;
+ begin update public.ak_wallets set gems=9999;raise exception 'direct wallet allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+ begin insert into public.ak_admins values(auth.uid());raise exception 'self admin allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+ begin perform public.ak_community('adminState');raise exception 'nonadmin access' using errcode='XX000';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub',(select b::text from ak_test),true);set local role authenticated;
+do $$ declare r jsonb;begin
+ begin perform public.ak_community('joinClan',jsonb_build_object('clanId',(select clan from ak_test)));raise exception 'closed clan allowed' using errcode='XX000';exception when sqlstate 'P0001' then null;end;
+ perform public.ak_community('requestJoin',jsonb_build_object('clanId',(select clan from ak_test)));
+ perform public.ak_community('friendAccept',jsonb_build_object('targetUid',(select a from ak_test)));
+ perform public.ak_community('sendMessage',jsonb_build_object('channel','dm','targetId',(select a from ak_test),'text','Hello Alice'));
+ r:=public.ak_community('order',jsonb_build_object('id',(select order_id from ak_test),'packId','g1000','phone','+967700000000'));if r->>'status'<>'pending' then raise exception 'Order failed';end if;
+ r:=public.ak_begin_round(1,(select request from ak_test));update ak_test set round_id=(r->>'id')::uuid;
+ r:=public.ak_begin_round(1,(select request from ak_test));if r->>'id'<>(select round_id::text from ak_test) then raise exception 'Start duplicate mismatch';end if;
+ r:=public.ak_player_profile();if r->>'lives'<>'4' then raise exception 'Heart debited twice';end if;
+ begin perform public.ak_settle_round((select round_id from ak_test),auth.uid(),true,3,10,'{}');raise exception 'forged settlement allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+insert into public.ak_admins select a from ak_test;
+select set_config('request.jwt.claim.sub',(select a::text from ak_test),true);set local role authenticated;
+do $$ declare r jsonb;begin
+ perform public.ak_community('reviewJoin',jsonb_build_object('clanId',(select clan from ak_test),'targetUid',(select b from ak_test),'decision','accepted'));
+ r:=public.ak_community('messages',jsonb_build_object('channel','dm','targetId',(select b from ak_test)));if jsonb_array_length(r)<>1 then raise exception 'DM missing';end if;
+ perform public.ak_community('reviewOrder',jsonb_build_object('id',(select order_id from ak_test),'decision','approved'));
+ perform public.ak_community('reviewOrder',jsonb_build_object('id',(select order_id from ak_test),'decision','approved'));
+end $$;
+reset role;
+set local role service_role;
+select public.ak_settle_round((select round_id from ak_test),(select b from ak_test),true,3,10,'{}');
+select public.ak_settle_round((select round_id from ak_test),(select b from ak_test),true,3,10,'{}');
+reset role;
+select set_config('request.jwt.claim.sub',(select b::text from ak_test),true);set local role authenticated;
+do $$ declare r jsonb;begin
+ r:=public.ak_player_profile();if r->>'gems'<>'1050' or r->>'level'<>'2' or r->>'stars'<>'3' or r->>'coins'<>'2100' then raise exception 'Settlement/order incorrect: %',r;end if;
+ r:=public.ak_collection();if r->>'points'<>'50' then raise exception 'Season duplicate points';end if;
+ r:=public.ak_community('events','{"period":"weekly"}');if r->>'points'<>'50' then raise exception 'Weekly event missing';end if;
+ begin perform public.ak_community('eventClaim','{"period":"weekly","tier":5}');raise exception 'Unearned event chest allowed' using errcode='XX000';exception when sqlstate 'P0001' then null;end;
+ perform public.ak_community('block',jsonb_build_object('targetUid',(select a from ak_test)));
+ begin perform public.ak_community('sendMessage',jsonb_build_object('channel','dm','targetId',(select a from ak_test),'text','blocked'));raise exception 'blocked DM allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub',(select c::text from ak_test),true);set local role authenticated;
+do $$ begin
+ begin perform public.ak_community('messages',jsonb_build_object('channel','dm','targetId',(select a from ak_test)));raise exception 'third party DM visible' using errcode='XX000';exception when insufficient_privilege then null;end;
+ begin perform public.ak_community('messages',jsonb_build_object('channel','clan','targetId',(select clan from ak_test)));raise exception 'nonmember chat visible' using errcode='XX000';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub','',true);set local role anon;
+do $$ begin begin perform public.ak_community('players');raise exception 'anonymous access' using errcode='XX000';exception when insufficient_privilege then null;end;end $$;
+reset role;
+rollback;
+select 'PASS profiles, cards debit/retry, season, backup conflicts, private chat, blocks, alliance membership, top-up review, verified settlement, weekly points, no self-admin/forged results/direct writes/anonymous access; fixtures rolled back' as result;

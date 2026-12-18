@@ -1,3 +1,33 @@
+import {inboxBadge,openInbox} from './inbox.js';
+import {trialForId} from '../core/kingdom-trials.js';
+import {openKingdomTrials} from './kingdom-trials.js';
+import {roundBrief} from './round-brief.js';
+import {homeRegionProgress} from './home-region-progress.js';
+import {powerLightEntry} from './power-light.js';
+import {dailyJourney,journeySummary} from '../core/journal.js';
+import {loadLocalRound} from './local-round.js';
+import {openSupabaseShop} from './supabase-shop.js';
+import {beginRound} from '../cloud/rounds.js';
+import {communityBody} from './community.js';
+import {openCollection,openCloudSeason} from './collection.js';
+import {openCloudBackup} from './cloud-backup.js';
+import {localLivesText,localLives} from './local-lives.js';
+import {GAMEPLAY_MUSIC} from '../config/gameplay-music.js';
+import {openLocalShop} from './local-shop.js';
+import {claimLocalDaily} from '../core/local-rewards.js';
+import {loadJournal,journeyOwner,updateLocalWallet} from './journal.js';
+import {openExpedition} from './expedition.js';
+import {openSyncStatus} from './sync-status.js';
+import {openDailyJourney} from './daily-journey.js';
+import {openSupabaseAccount} from './supabase-account.js';
+import {featureEntry} from './feature-entry.js';
+import {bossForId} from '../core/bosses.js';
+import {openKingdoms} from './kingdoms.js';
+import {openGarden,loadLocalGarden} from './garden.js';
+import {requestClanJoin,reviewClanJoin,getClanJoinRequests} from '../cloud/clans.js';
+import {openClanSettings,CLAN_BADGES} from './clan-settings.js';
+import {transferClanLeadership} from '../cloud/clans.js';
+import { scenery } from './scenery.js';
 import { CONFIG } from '../config/game.js';
 import { db, save, me, refreshLives, applyServerProfile } from './store.js';
 import { sound } from './sound.js';
@@ -9,13 +39,12 @@ import { chatBody } from './chat.js';
 import { openCoop } from './coop.js';
 import { FRAMES } from '../config/frames.js';
 import { PACKS, usd } from '../core/pricing.js';
-import { FREE_MS } from '../core/wheel.js';
 import { setPref } from './prefs.js';
 import { avatar } from './avatar.js';
 import { openWheel } from './wheel.js';
 import { eventBadges, openEventHub } from './events.js';
 import { openAccount, cloudStatus, isCloudAdmin, cloudState } from './account.js';
-import { getFirebaseState } from '../firebase/client.js';
+import { getCloudState,community,refreshProfile } from '../cloud/client.js';
 import {
   buyCoinPack,
   buyBooster,
@@ -25,7 +54,7 @@ import {
   createGemOrder,
   listMyGemOrders,
   fetchSupportWhatsApp,
-} from '../firebase/economy.js';
+} from '../cloud/economy.js';
 import {
   sendFriendRequest,
   respondFriendRequest,
@@ -37,7 +66,7 @@ import {
   listIncomingRequests,
   listOutgoingRequests,
   listDiscoverablePlayers,
-} from '../firebase/social.js';
+} from '../cloud/social.js';
 import {
   createClan,
   joinClan,
@@ -50,22 +79,22 @@ import {
   getClanDetails,
   getClanMembers,
   getClanHelpRequests,
-} from '../firebase/clans.js';
-import { submitReport } from '../firebase/moderation.js';
-import { syncProfileNow, updateCosmeticProfile, fetchLeaderboard } from '../firebase/profile.js';
-import { normalizePhone, buildWhatsAppUrl } from '../firebase/validators.js';
-import { friendlyFirebaseError } from '../firebase/errors.js';
+} from '../cloud/clans.js';
+import { submitReport } from '../cloud/moderation.js';
+import { syncProfileNow, updateCosmeticProfile, fetchLeaderboard } from '../cloud/profile.js';
+import { normalizePhone, buildWhatsAppUrl } from '../cloud/validators.js';
+import { cloudError } from '../cloud/errors.js';
 
 const stage = () => document.getElementById('stage');
 let tab = 'home';
 
-const fbLang = () => (db.settings.lang === 'en' ? 'en' : 'ar');
-const isFbSignedIn = () => {
-  const f = getFirebaseState();
+const cloudLang = () => (db.settings.lang === 'en' ? 'en' : 'ar');
+const isCloudSignedIn = () => {
+  const f = getCloudState();
   return !!(f.configured && f.user);
 };
-function requireFbSignIn() {
-  if (!isFbSignedIn()) {
+function requireCloudSignIn() {
+  if (!isCloudSignedIn()) {
     toast(t('cloudNeedSignIn'));
     openAccount();
     return false;
@@ -95,36 +124,46 @@ function refreshMusicBtn() {
 }
 function topbar() {
   const p = me();
-  const signed = isFbSignedIn();
+  const signed = isCloudSignedIn();
   const timer = signed ? refreshLives(p) : null;
-  const livesText = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
-  return el('header', { class: 'topbar', dir: 'ltr' },
-    resource('bar_heart', livesText, 'lives', () => go('shop')),
-    resource('bar_coin', num(signed ? p.coins : 0), 'coins', () => { shopTab = 'coins'; go('shop'); }),
-    resource('bar_gem', num(signed ? (p.gems ?? 0) : 0), 'gems', () => { shopTab = 'gems'; go('shop'); }),
+  const localWallet=loadJournal().wallet;
+  const livesText = signed ? (p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)) : `${p.lives>=CONFIG.maxLives?CONFIG.maxLives:p.lives}${p.lives>=CONFIG.maxLives?' MAX':''}`;
+  const profile=btn([avatar(p,'home-profile-avatar'),el('span',{class:'home-profile-copy'},el('strong',{},p.name||'Player'),el('small',{},`★ ${num(signed?p.stars:journeySummary(loadJournal()).bestStars)} · ${signed?(db.settings.lang==='en'?'Cloud':'سحابي'):(db.settings.lang==='en'?'Local':'محلي')}`)),signed?inboxBadge():null],()=>openSupabaseAccount(),'home-profile',{'aria-label':db.settings.lang==='en'?'Player profile':'ملف اللاعب'});
+  return el('header', { class: `topbar${tab==='home'?' home-topbar':''}`, dir: 'ltr' },tab==='home'?profile:null,
+    resource('bar_heart', tab==='home'&&!signed?localLivesText():livesText, 'lives', () => go('shop')),
+    resource('bar_coin', num(tab==='home'&&!signed?localWallet.coins:p.coins), 'coins', () => {if(tab==='home')return signed?openSupabaseShop(p.uid):openLocalShop(()=>go('shop'));shopTab = 'coins'; go('shop'); }),
+    resource('bar_gem', num(tab==='home'&&!signed?localWallet.gems:p.gems), 'gems', () => {if(tab==='home')return signed?openSupabaseShop(p.uid):openLocalShop(()=>go('shop'));shopTab = 'gems'; go('shop'); }),
     musicBtn(),
     btn('', openSettings, 'icon settingsbtn', { 'aria-label': t('settings') }));
 }
+// Profile updates patch resource text only: preserve open dialogs, chat and input.
+export function updateLobbyResources(){
+ const bar=document.querySelector('.screen.lobby .topbar');if(!bar||!isCloudSignedIn())return;
+ const p=me(),timer=refreshLives(p),values={coins:num(p.coins),gems:num(p.gems),lives:p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives)};
+ for(const [id,value] of Object.entries(values)){const node=bar.querySelector(`#${id}`);if(node&&node.textContent!==value)node.textContent=value;}
+ const name=bar.querySelector('.home-profile-copy strong');if(name)name.textContent=p.name||'Player';
+ const stars=bar.querySelector('.home-profile-copy small');if(stars)stars.textContent=`★ ${num(p.stars)} · ${db.settings.lang==='en'?'Cloud':'سحابي'}`;
+}
 function navIcon(k) { return k === 'chat' ? 'nav_icons/chat.svg' : `nav_icons/${k}`; }
 function navbar() {
-  const items = [['shop', CONFIG.flags.shop], ['home', true], ['chat', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
+  const items = [['shop', CONFIG.flags.shop], ['chat', true], ['home', true], ['leaders', CONFIG.flags.leaderboard], ['clans', CONFIG.flags.clans]];
   return el('nav', { class: 'navbar' }, items.filter(([, on]) => on).map(([k]) =>
-    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click'); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
+    el('button', { class: `nav ${tab === k ? 'selected' : ''}`, type: 'button', 'data-tab': k, onclick: () => { sound.play('click');if(k==='shop')return isCloudSignedIn()?openSupabaseShop(me().uid):openLocalShop(()=>go('shop')); go(k); } }, img(navIcon(k), '', t(k)), el('span', {}, t(k)))));
 }
 export function go(name = tab) {
   tab = name;
   closeAll();
-  const body = { home, shop, chat, leaders, clans }[tab]();
-  stage().replaceChildren(el('section', { class: `screen lobby ${tab}` }, topbar(), el('main', {}, body), navbar()));
+  const body = { home, shop, chat, leaders:()=>[communityBody('leaders')], clans:()=>[communityBody('clans')] }[tab]();
+  stage().replaceChildren(el('section', { class: `screen lobby ${tab}` }, scenery(tab === 'home'), topbar(), el('main', {}, body), navbar()));
 }
 function chat() { return [chatBody(() => go('chat'))]; }
 setInterval(() => {
   const n = document.getElementById('lives');
   if (n) {
-    const signed = isFbSignedIn();
+    const signed = isCloudSignedIn();
     const p = me();
     const timer = signed ? refreshLives(p) : null;
-    n.textContent = signed ? (timer ? `${p.lives} · ${timer}` : `${p.lives} MAX`) : '0';
+    n.textContent = tab==='home'&&!signed?localLivesText():p.lives>=CONFIG.maxLives?`${p.lives} MAX`:timer?`${p.lives} · ${timer}`:String(p.lives);
   }
 }, 1000);
 
@@ -136,16 +175,16 @@ const HELPERS = [
 const helperName = { rocket: 'rocketPiece', propeller: 'propeller', light: 'lightball' };
 
 function preGame(n) {
-  if (!requireFbSignIn()) return;
+  if (!requireCloudSignIn()) return;
   const p = me();
-  const level = generateLevel(n, db.overrides.levels?.[n]);
+  const level = generateLevel(n, db.overrides.levels?.[n],2);
   const picked = new Set();
   let startBtn = null;
   let starting = false;
 
   const start = async () => {
     if (starting) return;
-    if (!requireFbSignIn()) return;
+    if (!requireCloudSignIn()) return;
     const pieces = [];
     if (picked.size > 0) {
       starting = true;
@@ -161,7 +200,7 @@ function preGame(n) {
       } catch (err) {
         starting = false;
         if (startBtn) startBtn.disabled = false;
-        toast(friendlyFirebaseError(err, fbLang()));
+        toast(cloudError(err, cloudLang()));
         return;
       }
     }
@@ -182,8 +221,7 @@ function preGame(n) {
   });
   startBtn = btn(t('start'), start, 'gold');
   modal(t('prepare'), [
-    el('div', { class: 'prep-level' }, `${t('level')} ${n}`,
-      level.tier !== 'normal' ? el('span', { class: `tier-pill ${level.tier}` }, t(level.tier === 'super' ? 'tierSuper' : 'tierHard')) : null),
+    el('div', { class: 'prep-level' }, `${t('level')} ${n}`),
     el('div', { class: 'prep-goals' }, level.goals.map((g) => el('div', { class: 'prep-goal' }, img(goalArt(g.type), 'goal-ico'), el('b', {}, String(g.count))))),
     el('h3', { class: 'section-title' }, `🧩 ${t('helpers')}`),
     el('div', { class: 'helpers-row' }, cards),
@@ -195,7 +233,7 @@ function preGame(n) {
 }
 
 export function play(n, opts = {}) {
-  if (!opts.test && !requireFbSignIn()) return;
+  if(!opts.test)return playGardenLocal(n);
   const p = me();
   if (!opts.test) {
     refreshLives(p);
@@ -206,50 +244,74 @@ export function play(n, opts = {}) {
   stage().replaceChildren(startLevel(n, { ...opts, onExit: (next) => (next ? play(next, opts) : go('home')) }));
 }
 
+let launchingJourney=false;
+async function playGardenLocal(level,{offline=false,prepared=false}={}){
+ if(launchingJourney)return;
+ const progress=loadLocalGarden();
+ const next=Array.from({length:500},(_,i)=>i+1).find(n=>!progress.wonLevels.includes(n))||500;
+ const n=level||(!offline&&isCloudSignedIn()&&navigator.onLine!==false?me().level:next);
+ const cloud=!offline&&isCloudSignedIn()&&navigator.onLine!==false&&n<=me().level&&!db.overrides.levels?.[n];
+ if(!prepared&&!loadLocalRound(journeyOwner(),n)){roundBrief(generateLevel(n,db.overrides.levels?.[n],2),{cloud,onStart:()=>playGardenLocal(n,{offline,prepared:true})});return;}
+ let onlineSession=null;
+ if(!offline&&isCloudSignedIn()&&navigator.onLine!==false&&n<=me().level&&!db.overrides.levels?.[n]){
+  launchingJourney=true;try{onlineSession=await beginRound(n);}catch(error){modal(db.settings.lang==='en'?'Cloud round unavailable':'تعذرت الجولة السحابية',[el('p',{},db.settings.lang==='en'?'No cloud reward is promised without a verified round. Retry the same level or play a local round.':'لن تُمنح مكافأة سحابية دون توثيق. أعد محاولة نفس المرحلة أو العب محليًا.'),btn(db.settings.lang==='en'?'Retry pending round':'إعادة محاولة الجولة المعلقة',()=>{closeAll();playGardenLocal(error.pendingLevel||n);},'gold'),btn(db.settings.lang==='en'?'Play locally':'لعب محلي',()=>{closeAll();playGardenLocal(n,{offline:true});},'blue')]);return;}finally{launchingJourney=false;}
+ }
+ if(!onlineSession&&!loadLocalRound(journeyOwner(),n)&&localLives().count<=0){toast(db.settings.lang==='en'?'No hearts. A heart regenerates every 25 minutes.':'نفدت القلوب؛ يتجدد قلب كل 25 دقيقة.');return;}
+ closeAll();stage().replaceChildren(startLevel(n,{test:true,gardenPractice:true,onlineSession,onExit:target=>target?playGardenLocal(target,{offline}):go('home')}));
+}
+
+function playTrial(id){
+ const trial=trialForId(id);if(!trial)return;
+ closeAll();stage().replaceChildren(startLevel(1,{test:true,free:true,trialId:id,onExit:target=>target?playTrial(id):(go('home'),openKingdomTrials(playTrial))}));
+}
+
+function playGuardian(id){
+ const boss=bossForId(id);if(!boss)return;
+ if(localLives().count<=0){toast(db.settings.lang==='en'?'No hearts':'نفدت القلوب');return;}
+ closeAll();stage().replaceChildren(startLevel(boss.level,{test:true,gardenPractice:true,bossId:id,onExit:target=>target?playGuardian(id):go('home')}));
+}
+
 function home() {
-  const p = me();
-  const fb = getFirebaseState();
-  const signed = isFbSignedIn();
-  const wheelAt = Number(fb.profile?.lastWheelAt || 0);
+  const p = {...me(),level:isCloudSignedIn()&&navigator.onLine!==false?me().level:Array.from({length:500},(_,i)=>i+1).find(n=>!loadLocalGarden().wonLevels.includes(n))||500};
+  const fb = getCloudState();
+  const signed = isCloudSignedIn();
   const todayUtc = new Date().toISOString().slice(0, 10);
-  const claimedToday = signed && fb.profile?.lastDailyGiftDay === todayUtc;
+  const journal=loadJournal(),daily=dailyJourney(journal),summary=journeySummary(journal);
+  const claimedToday = journal.wallet.lastGiftDay === todayUtc;
 
   return [
     el('h1', { class: 'brand' }, CONFIG.name),
+    homeRegionProgress(()=>playGardenLocal()),
+    el('div',{class:'home-shortcuts home-rail-left','aria-label':db.settings.lang==='en'?'Kingdom activities':'أنشطة المملكة'},
+      featureEntry({label:db.settings.lang==='en'?'Kingdoms':'الممالك',art:'nav_icons/home',onOpen:()=>openKingdoms(playGardenLocal,playGuardian,playTrial),className:'atlas-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Garden':'الحديقة',art:'ui_icons/garden-tree.svg',onOpen:()=>openGarden(()=>playGardenLocal()),className:'garden-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Companions':'المرافقون',art:'hud_elements/avatar1',onOpen:()=>openExpedition('companions'),className:'companions-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Relics':'التحف',art:'ui_icons/crown_s',onOpen:()=>openExpedition('relics'),className:'relics-entry'})),
+    el('div',{class:'home-shortcuts home-rail-right','aria-label':db.settings.lang==='en'?'Events and goals':'الأحداث والأهداف'},
+      featureEntry({label:db.settings.lang==='en'?'Events':'الأحداث',art:'ui_icons/gift',onOpen:()=>openEventHub(),className:'events-entry'}),
+      featureEntry({label:t('wheel'),art:'ui_icons/royal-wheel.svg',onOpen:()=>openWheel(),className:'wheel-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Cards':'البطاقات',art:'ui_icons/collection-book.svg',onOpen:openCollection,className:'cards-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Season pass':'السيزون باس',art:'ui_icons/season-banner.svg',onOpen:openCloudSeason,className:'season-entry'}),
+      featureEntry({label:db.settings.lang==='en'?'Tasks':'المهام',art:'ui_icons/trophy',onOpen:openDailyJourney,className:'tasks-entry',badge:`${daily.tasks.filter(t=>t.done).length}/3`})),
+    powerLightEntry(signed&&navigator.onLine!==false?fb.profile?.winStreak||0:summary.currentStreak),
     el('div', { class: db.finishedAll ? 'level-banner done' : 'level-banner' }, db.finishedAll ? t('comingSoon') : `${t('level')} ${p.level}`),
-    el('div', { class: 'castle' }, img('full_screens/lobby_castle', '', CONFIG.name),
-      el('button', { class: 'wheel-fab', type: 'button', 'aria-label': t('wheel'), title: t('wheel'),
-        onclick: () => { sound.play('click'); openWheel(); } },
-        img('ui_icons/wheel.svg', 'wheel-art'),
-        signed && Date.now() - wheelAt >= FREE_MS ? el('i', { class: 'dot' }) : null),
-      eventBadges()),
     el('div', { class: 'play-row' },
       btn(img('ui_icons/gift', '', t('gift')), () => {
-        if (!requireFbSignIn()) return;
-        let claiming = false;
-        const claimBtn = btn(`${t('claim')} 🪙 100`, async () => {
-          if (claiming) return;
-          claiming = true;
-          claimBtn.disabled = true;
-          try {
-            const res = await openChestServer('daily_gift');
-            if (res?.profile) applyServerProfile(res.profile);
-            sound.play('win');
-            toast(`${t('won')} 🪙 ${res?.reward?.coins || 100}`);
-            go();
-          } catch (err) {
-            toast(friendlyFirebaseError(err, fbLang()));
-            claiming = false;
-            claimBtn.disabled = false;
-          }
-        }, 'gold');
+        if(signed){const status=el('p',{class:'note',role:'status'});modal(t('gift'),[el('p',{},db.settings.lang==='en'?'Daily cloud chest · 100 coins, once per UTC day.':'صندوق سحابي يومي · 100 عملة مرة واحدة لكل يوم UTC.'),btn(t('claim'),async e=>{e.currentTarget.disabled=true;try{const r=await community('daily');await refreshProfile().catch(()=>{});status.textContent=r.duplicate?t('claimed'):'+100 🪙';}catch(error){status.textContent=cloudError(error,db.settings.lang);e.currentTarget.disabled=false;}},'gold'),status]);return;}
+        const owner=journeyOwner();
+        const claimBtn=btn(`${t('claim')} 🪙 100`,()=>{
+          if(!updateLocalWallet(owner,w=>claimLocalDaily(w)))return toast(db.settings.lang==='en'?'Already claimed or save failed':'تم الجمع سابقًا أو تعذر الحفظ');
+          sound.play('reward');toast(db.settings.lang==='en'?'+100 local coins saved':'+100 عملة محلية محفوظة');go('home');
+        },'gold');
         modal(t('gift'), [
           img('ui_icons/gift', 'hero'),
+          el('p',{class:'note'},db.settings.lang==='en'?'Device-local daily gift. No sign-in required; not a cloud or paid balance. Device-clock dependent.':'هدية يومية محلية دون تسجيل، وليست رصيدًا سحابيًا أو مدفوعًا. تعتمد على ساعة الجهاز.'),
           claimedToday ? el('p', {}, t('claimed')) : claimBtn,
+          btn(db.settings.lang==='en'?'Synchronization status':'حالة المزامنة',openSyncStatus,'blue small'),
         ]);
       }, 'round', { 'aria-label': t('gift') }),
-      btn([el('b', {}, t('play')), el('small', {}, `${t('level')} ${p.level}`)], () => play(p.level), 'big play'),
-      btn(img('ui_icons/trophy', '', t('quests')), () => modal(t('quests'), [[10, 25, 50, 100, 250, 500].map((g) => el('div', { class: 'row' }, el('span', {}, `${t('level')} ${g}`), el('b', {}, p.level > g || (g === 500 && p.level === 500) ? '✓' : `${Math.min(p.level, g)}/${g}`)))]), 'round', { 'aria-label': t('quests') })),
+      btn([el('b', {}, `${t('level')} ${p.level}`),el('small',{},t('start'))], () => play(p.level), 'big play'),
+      btn(img('ui_icons/trophy', '', t('quests')), openDailyJourney, 'round', { 'aria-label': t('quests') })),
   ];
 }
 
@@ -259,7 +321,7 @@ let cachedSupportWa = '';
 let shopBusy = false;
 
 async function orderPack(pack, phoneInput, triggerBtn) {
-  if (!requireFbSignIn()) return;
+  if (!requireCloudSignIn()) return;
   const p = me();
   const cleanPhone = normalizePhone(phoneInput?.value || lastPhone);
   if (!cleanPhone) {
@@ -294,7 +356,7 @@ async function orderPack(pack, phoneInput, triggerBtn) {
       btn(t('ok'), () => { closeAll(); go('shop'); }, 'blue small'),
     ]);
   } catch (err) {
-    toast(friendlyFirebaseError(err, fbLang()));
+    toast(cloudError(err, cloudLang()));
   } finally {
     shopBusy = false;
     if (triggerBtn) triggerBtn.disabled = false;
@@ -302,7 +364,7 @@ async function orderPack(pack, phoneInput, triggerBtn) {
 }
 
 function gemShop() {
-  const signed = isFbSignedIn();
+  const signed = isCloudSignedIn();
   const phoneInput = el('input', {
     class: 'field',
     type: 'tel',
@@ -327,7 +389,7 @@ function gemShop() {
         el('span', {}, el('b', { dir: 'ltr' }, `#${o.id}`), el('small', {}, `${num(o.gems)} ${t('gems')} · ${usd(o.usd)} · ${o.phone || ''}`)),
         el('b', { class: `status ${o.status}` }, statusLabel(o.status)))));
     }).catch((err) => {
-      ordersBox.replaceChildren(el('h3', {}, `🧾 ${t('myOrders')}`), el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang())));
+      ordersBox.replaceChildren(el('h3', {}, `🧾 ${t('myOrders')}`), el('p', { class: 'note err' }, cloudError(err, cloudLang())));
     });
   }
 
@@ -355,14 +417,14 @@ function frameCard(f) {
   const owned = (p.frames || []).includes(f.id);
   const equipped = p.frame === f.id;
   const runCloud = async (triggerBtn, fn) => {
-    if (!requireFbSignIn() || shopBusy) return;
+    if (!requireCloudSignIn() || shopBusy) return;
     shopBusy = true;
     triggerBtn.disabled = true;
     try {
       await fn();
       go('shop');
     } catch (err) {
-      toast(friendlyFirebaseError(err, fbLang()));
+      toast(cloudError(err, cloudLang()));
       triggerBtn.disabled = false;
     } finally {
       shopBusy = false;
@@ -395,11 +457,12 @@ function frameCard(f) {
     action);
 }
 
-function shop() {
+function shop(){const user=getCloudState().user;return [el('div',{class:'community-panel'},el('h2',{},db.settings.lang==='en'?'Kingdom shop':'متجر المملكة'),btn(db.settings.lang==='en'?'Local tools':'أدوات الرحلة المحلية',()=>openLocalShop(),'blue'),btn(db.settings.lang==='en'?'Cloud account shop':'متجر الحساب السحابي',()=>user?openSupabaseShop(user.uid):openAccount(),'gold'))];}
+function legacyShop() {
   const p = me();
   const pr = CONFIG.prices;
   const runServerBuy = async (triggerBtn, fn, msg = t('bought')) => {
-    if (!requireFbSignIn() || shopBusy) return;
+    if (!requireCloudSignIn() || shopBusy) return;
     shopBusy = true;
     triggerBtn.disabled = true;
     try {
@@ -409,7 +472,7 @@ function shop() {
       toast(typeof msg === 'function' ? msg(res) : msg);
       go('shop');
     } catch (err) {
-      toast(friendlyFirebaseError(err, fbLang()));
+      toast(cloudError(err, cloudLang()));
       triggerBtn.disabled = false;
     } finally {
       shopBusy = false;
@@ -436,7 +499,7 @@ function shop() {
         card('ui_icons/gift', t('bundle'), bundle, () => buyBooster({ boosterKey: 'bundle', bundle: true })),
         ['hammer', 'arrow', 'cannon', 'shuffle'].map((k) =>
           card(`boosters/${k}`, `${t(k)} (${p.boosters[k] || 0})`, pr[k], () => buyBooster({ boosterKey: k }))),
-        card('ui_icons/shield', t('lives'), pr.lives, () => buyBooster({ boosterKey: 'lives' })),
+        card('ui_icons/life-heart.svg', t('lives'), pr.lives, () => buyBooster({ boosterKey: 'lives' })),
       ];
     },
     chests: () => [
@@ -488,7 +551,7 @@ function memberRow(pl, i, action) {
 }
 
 function clans() {
-  const fb = getFirebaseState();
+  const fb = getCloudState();
   const container = el('div');
 
   if (!fb.configured) {
@@ -513,10 +576,12 @@ function clans() {
     if (triggerBtn) triggerBtn.disabled = true;
     try {
       await fn();
+      const fresh=await syncProfileNow();
+      if(fresh?.profile)applyServerProfile(fresh.profile);
       if (okMsg) toast(okMsg);
       go('clans');
     } catch (err) {
-      toast(friendlyFirebaseError(err, fbLang()));
+      toast(cloudError(err, cloudLang()));
       if (triggerBtn) triggerBtn.disabled = false;
     }
   };
@@ -528,7 +593,7 @@ function clans() {
       container.replaceChildren(
         el('div', { class: 'cloud-board' },
           el('p', { class: 'note' }, t('evNoClanNote')),
-          btn(t('search'), () => { clanTab = 'search'; go('clans'); }, 'gold small')),
+          btn(t('search'), () => { clanTab = 'search'; go('clans'); }, 'gold small'),btn(t('createClan'),()=>openClanSettings(null,async()=>{const fresh=await syncProfileNow();if(fresh?.profile)applyServerProfile(fresh.profile);go('clans');}),'blue small')),
       );
     } else {
       Promise.all([
@@ -561,6 +626,7 @@ function clans() {
           if (m.uid !== myUid) {
             if (myRole === 'leader') {
               actBox.append(
+                btn(db.settings.lang==='en'?'Transfer leadership':'نقل القيادة',()=>{let used=false;const confirm=modal(t('settings'),[el('p',{},`${db.settings.lang==='en'?'Transfer leadership to':'نقل القيادة إلى'} ${m.name||m.uid}؟`),btn(t('ok'),(ev)=>{if(used)return;used=true;runAction(ev.currentTarget,()=>transferClanLeadership(clan.id,m.uid),'✓').finally(()=>{confirm.close();});},'gold')]);},'blue small'),
                 m.role === 'co'
                   ? btn(t('demoteMember'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'member'), '✓'), 'blue small')
                   : btn(t('promoteCo'), (ev) => runAction(ev.currentTarget, () => setClanMemberRole(clan.id, m.uid, 'co'), '✓'), 'gold small'),
@@ -576,10 +642,12 @@ function clans() {
         container.replaceChildren(
           el('div', { class: 'clan-flag' },
             img('hud_elements/clanflag', 'bg'),
-            el('h2', {}, clan.name),
+            el('h2', {}, `${CLAN_BADGES[clan.badge||0]||CLAN_BADGES[0]} ${clan.name}`),
+            el('p',{},clan.description||''),
+            el('small',{},`${clan.isOpen===false?'🔒':'🌐'} · ${t('level')} ${clan.minLevel||1}+`),
             el('p', {}, `${t('members')}: ${clan.memberCount || sorted.length}/50 · ${t('score')}: ${num(clan.score || 0)}`)),
           el('div', { class: 'clan-actions' },
-            btn(`🏆 ${t('evTitle')}`, () => openEventHub(), 'gold small'),
+            myRole === 'leader' ? btn(t('settings'),()=>openClanSettings(clan,()=>go('clans')),'gold small') : null,
             btn(`❤ ${t('requestHelp')}`, (ev) => runAction(ev.currentTarget, () => requestClanHelp(), t('helpRequested')), 'gold small'),
             btn(`🚪 ${t('leaveClan')}`, (ev) => runAction(ev.currentTarget, () => leaveClan(), '✓'), 'blue small')),
           helpCards.length ? el('h3', { class: 'section-title' }, `❤ ${t('helpRequests')}`) : null,
@@ -587,7 +655,8 @@ function clans() {
           el('h3', { class: 'section-title' }, `👥 ${t('members')}`),
           ...memberCards,
         );
-      }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+        if(['leader','co'].includes(myRole)){const requests=el('div');container.append(requests);getClanJoinRequests(clan.id).then(rows=>{if(!container.isConnected)return;requests.replaceChildren(el('h3',{},db.settings.lang==='en'?'Join requests':'طلبات الانضمام'),...rows.map(r=>el('div',{class:'row card'},el('span',{},r.name||r.uid),btn('✓',(ev)=>runAction(ev.currentTarget,()=>reviewClanJoin(clan.id,r.uid,'accepted'),'✓'),'gold small'),btn('✕',(ev)=>runAction(ev.currentTarget,()=>reviewClanJoin(clan.id,r.uid,'rejected'),'✓'),'blue small'))));}).catch(err=>{requests.textContent=cloudError(err,cloudLang());});}
+      }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, cloudError(err, cloudLang()))));
     }
   } else if (clanTab === 'friends') {
     Promise.all([
@@ -651,7 +720,7 @@ function clans() {
       }
 
       container.replaceChildren(...parts.filter(Boolean));
-    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, cloudError(err, cloudLang()))));
   } else {
     const clanNameInput = el('input', { class: 'field', placeholder: t('clanName'), maxlength: 30, 'aria-label': t('clanName') });
     const searchInput = el('input', { class: 'field', placeholder: t('search'), 'aria-label': t('search') });
@@ -670,7 +739,7 @@ function clans() {
           el('span', {}, el('b', {}, cl.name || cl.id), el('small', {}, `👥 ${num(cl.memberCount || 0)}/50 · ⭐ ${num(cl.score || 0)}`)),
           p.clanId === cl.id
             ? el('b', {}, t('joined'))
-            : btn(t('join'), (ev) => runAction(ev.currentTarget, () => joinClan(cl.id).then(() => { clanTab = 'myTeam'; }), '✓ ' + (cl.name || cl.id)), 'gold small'))));
+            : btn(cl.isOpen===false?(db.settings.lang==='en'?'Request to join':'طلب انضمام'):`${t('join')}${(cl.minLevel||1)>p.level?' · '+t('level')+' '+cl.minLevel:''}`, (ev) => runAction(ev.currentTarget, () => (cl.isOpen===false?requestClanJoin(cl.id):joinClan(cl.id)).then(() => {if(cl.isOpen!==false) clanTab = 'myTeam';}), '✓ ' + (cl.name || cl.id)), 'gold small',{disabled:(cl.minLevel||1)>p.level}))));
       };
       searchInput.addEventListener('input', (e) => draw(e.target.value));
       draw();
@@ -678,15 +747,11 @@ function clans() {
         el('div', { class: 'cloud-board' },
           el('h3', {}, `🛡 ${t('createClan')}`),
           clanNameInput,
-          btn(t('createClan'), (ev) => {
-            const nm = clanNameInput.value.trim();
-            if (nm.length < 3) return toast(t('clanName'));
-            runAction(ev.currentTarget, () => createClan({ name: nm }).then(() => { clanTab = 'myTeam'; }), '✓ ' + nm);
-          }, 'gold small')),
+          btn(t('createClan'), () => openClanSettings(null,async()=>{const fresh=await syncProfileNow();if(fresh?.profile)applyServerProfile(fresh.profile);clanTab='myTeam';go('clans');})          , 'gold small')),
         searchInput,
         listBox,
       );
-    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+    }).catch((err) => container.replaceChildren(el('p', { class: 'note err' }, cloudError(err, cloudLang()))));
   }
 
   return [
@@ -699,7 +764,7 @@ let boardTab = 'players';
 function leaders() {
   const pic = (x) => (x.avatar !== undefined ? avatar(x) : img('ui_icons/shield', 'avatar'));
   const box = el('div');
-  if (!isFbSignedIn()) {
+  if (!isCloudSignedIn()) {
     box.append(el('div', { class: 'cloud-board' },
       el('p', { class: 'note' }, t('cloudNeedSignIn')),
       btn(t('cloudSignIn'), () => openAccount(), 'gold small')));
@@ -719,7 +784,7 @@ function leaders() {
           [1, 0, 2].map((i) => list[i] && el('div', { class: `step p${i + 1}` }, pic(list[i]), el('strong', {}, list[i].name), el('span', {}, num(list[i].value)), el('b', {}, `#${i + 1}`)))),
         ...list.slice(3).map((x, i) => el('div', { class: 'row card' }, el('b', {}, `#${i + 4}`), pic(x), el('span', {}, x.name), el('b', {}, num(x.value)))),
       );
-    }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
+    }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, cloudError(err, cloudLang()))));
   }
   return [tabs(['players', 'teams'], boardTab, (k) => { boardTab = k; go('leaders'); }), box];
 }
@@ -754,33 +819,38 @@ export function openSettings() {
     return wrap;
   };
 
+  const volumeSlider=(key,label)=>{
+    const slider=el('input',{type:'range',min:0,max:100,step:1,value:Math.round((Number(s[key])||0)*100),'aria-label':label});
+    slider.addEventListener('input',()=>{s[key]=Number(slider.value)/100;sound.syncVolumes();});slider.addEventListener('change',save);return line(label,slider);
+  };
   const adminSlot = el('div', { class: 'row wrap' });
   let m = null;
 
   const sections = () => [
     el('h3', {}, `🔊 ${t('audio')}`),
+    volumeSlider('musicVolume',s.lang==='en'?'Music volume':'مستوى الموسيقى'),
+    volumeSlider('sfxVolume',s.lang==='en'?'Effects volume':'مستوى المؤثرات'),
     line(t('music'), toggle('music')),
     line(t('sfx'), toggle('sfx')),
     line(t('vibration'), toggle('vibration')),
+    btn(s.lang==='en'?'Music credits':'مصادر الموسيقى وحقوقها',()=>modal(s.lang==='en'?'Music credits':'حقوق موسيقى اللعب',[el('p',{},'Kevin MacLeod (incompetech.com)'),...GAMEPLAY_MUSIC.map(track=>el('p',{},track.title)),el('p',{},'Licensed under Creative Commons: By Attribution 3.0 — unmodified recordings.'),el('a',{href:'https://creativecommons.org/licenses/by/3.0/',target:'_blank',rel:'noopener noreferrer'},'CC BY 3.0'),el('a',{href:'assets/audio/gameplay-music/CREDITS.md',target:'_blank',rel:'noopener noreferrer'},s.lang==='en'?'Full sources and credits':'المصادر والنسب الكامل')]),'blue small'),
     el('h3', {}, `🎛 ${t('display')}`),
     line(t('quality'), seg('quality')),
     line(t('animations'), seg('anim')),
-    line(t('fps'), seg('fps')),
-    line(t('theme'), seg('theme')),
     line(t('contrast'), toggle('contrast')),
-    line(t('powerSave'), toggle('power')),
     el('h3', {}, `🔔 ${t('notifications')}`),
     line(t('notifications'), toggle('notifications')),
-    el('small', { class: 'note' }, t('prefsNote')),
     el('h3', {}, `☁️ ${t('cloudTitleShort')}`),
     (() => {
       const c = cloudState();
       return btn(c.configured ? `☁️ ${t('cloudTitle')} — ${cloudStatus()}` : `☁️ ${t('cloudNone')}`, () => { m.close(); openAccount(); }, 'blue small');
     })(),
+    isCloudSignedIn()?btn(s.lang==='en'?'Notifications':'الإشعارات',openInbox,'blue small'):null,
     adminSlot,
+    !cloudState().isAdmin&&isCloudSignedIn()?btn(s.lang==='en'?'Developer access':'وصول المطور',async()=>{const {openAdmin}=await import('./admin.js');openAdmin();},'blue small'):null,
     btn(`${t('language')}: ${s.lang === 'en' ? 'English' : 'العربية'}`, () => { s.lang = s.lang === 'en' ? 'ar' : 'en'; save(); document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; go(); openSettings(); }),
     btn(t('support'), () => {
-      if (!requireFbSignIn()) return;
+      if (!requireCloudSignIn()) return;
       const area = el('textarea', { class: 'field', rows: 3, maxlength: 500, 'aria-label': t('reason') });
       const errEl = el('p', { class: 'note err' });
       let sending = false;
@@ -795,23 +865,14 @@ export function openSettings() {
           f.close();
           toast(t('reportSent'));
         } catch (err) {
-          errEl.textContent = friendlyFirebaseError(err, fbLang());
+          errEl.textContent = cloudError(err, cloudLang());
           sending = false;
           sendBtn.disabled = false;
         }
       }, 'gold');
       const f = modal(t('reason'), [area, errEl, sendBtn]);
     }),
-    btn(t('saveProgress'), async () => {
-      if (!requireFbSignIn()) return;
-      try {
-        const res = await syncProfileNow(p.name, p.avatar);
-        if (res?.profile) applyServerProfile(res.profile);
-        toast(t('cloudSynced'));
-      } catch (err) {
-        toast(friendlyFirebaseError(err, fbLang()));
-      }
-    }),
+    btn(t('saveProgress'),openCloudBackup),
     el('small', { class: 'note' }, `v${CONFIG.version}`),
   ];
 
@@ -819,6 +880,9 @@ export function openSettings() {
   m = modal(t('settings'), body);
   isCloudAdmin().then((ok) => {
     if (!ok || adminSlot.childElementCount) return;
+    adminSlot.append(btn(s.lang==='en'?'3D treasure studio':'استوديو الكنوز ثلاثي الأبعاد',async()=>{(await import('../../src/chest/OpeningReview.js')).openOpeningReview();},'gold'));
+    adminSlot.append(btn(s.lang==='en'?'Resource manager':'إدارة الموارد',async()=>{(await import('./resources.js')).openResources();},'gold'));
+    adminSlot.append(btn(db.settings.lang==='en'?'Local developer tools':'لوحة التطوير المحلية',async()=>{const {openDeveloperTools}=await import('./developer-tools.js');openDeveloperTools();},'blue small'));
     adminSlot.append(btn('🛠 Admin · ☁️', async () => { const { openAdmin } = await import('./admin.js'); openAdmin(); }, 'gold'));
   }).catch(() => {});
   return m;

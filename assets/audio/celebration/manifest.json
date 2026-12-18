@@ -1,0 +1,39 @@
+{
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "commit": "b7729283e47d38f203d85560cfda5b2c1fd6fc7e",
+  "files": [
+    {
+      "event": "win",
+      "file": "victory-bright.ogg",
+      "bytes": 16981,
+      "sha256": "88da900ec74a79fb845f2dcf2068383998833a9ee1b87a23f074924781af5700",
+      "gitBlob": "f01f42f49bf3b074bb42ac65060dc8c472b49856",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Jingle sounds (85 sounds)/jingles_PIZZA/jingles_PIZZA03.ogg"
+    },
+    {
+      "event": "match",
+      "file": "match.ogg",
+      "bytes": 8617,
+      "sha256": "4bf9649c949b826dfa7a4f72bda51cfef2998c5204c78d00b9ec6214cd76fc43",
+      "gitBlob": "e9845969e7683974c48a5fa98123a4c8b36f6756",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipLay1.ogg"
+    },
+    {
+      "event": "match2",
+      "file": "match2.ogg",
+      "bytes": 10220,
+      "sha256": "ddf1c43252a067cea107294af0142da7f5c0efe4c730f7bfd695ef7ec881eded",
+      "gitBlob": "7cac151a3c6ec8d31ed3ccf965606a61af5fc389",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipLay2.ogg"
+    },
+    {
+      "event": "match3",
+      "file": "match3.ogg",
+      "bytes": 9651,
+      "sha256": "1d6ab64e525ca94a7bd06e52f9c0c0b011622e86ce57e4681a53c89342fb60a1",
+      "gitBlob": "f92e7bdd97982aad1b9fb02b1e385468675cb5dc",
+      "source": "https://github.com/iwenzhou/kenney/blob/b7729283e47d38f203d85560cfda5b2c1fd6fc7e/Audio (295 files)/Casino sounds (50 sounds)/chipLay3.ogg"
+    }
+  ]
+}

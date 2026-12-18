@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "active": false,
+  "branch": "arena/07a1cce1-arab-kingdom",
+  "reason": "User explicitly requested an APK now, followed by continued work, overriding the prior no-build instruction for this preview only. Acceptance items remain pending.",
+  "completedRun": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50171727044",
+  "release": "https://github.com/csmmalek/Arab-Kingdom/releases/tag/apk-75"
+}

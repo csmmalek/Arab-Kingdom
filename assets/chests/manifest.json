@@ -1,0 +1,67 @@
+{
+  "source": "source/quaternius-animated-chest.glb",
+  "license": "CC0-1.0",
+  "derivativeNote": "Quaternius animated base; Arab Kingdom material treatments, geometry ornaments and supplemental lock clips. Not Blender-authored.",
+  "models": {
+    "wooden": {
+      "file": "wooden.glb",
+      "bytes": 410300,
+      "sha256": "5ba26621ee4c94f927f21279be68faa63f5315a5fc0b87d0b128f56bf4e1201c",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    },
+    "silver": {
+      "file": "silver.glb",
+      "bytes": 410288,
+      "sha256": "6bb0ebf1bddd5b380530c1f257391e1cd8c9c63971ec3a2760a4f14e381b4d9e",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    },
+    "crystal": {
+      "file": "crystal.glb",
+      "bytes": 413980,
+      "sha256": "6a200aac0cd0dda8b1153f6df6a343b468812d3122363f99a20362e768cbc831",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    },
+    "golden": {
+      "file": "golden.glb",
+      "bytes": 410220,
+      "sha256": "93182d3b36adb3acdca311fcba9a74a6d917ad9544a39ad0c46a0a20238b82e5",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    },
+    "dragon": {
+      "file": "dragon.glb",
+      "bytes": 413972,
+      "sha256": "ead387ea5a22c4495efa8eff7fd3008816a4d54235821d34ee0454c4e96850df",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    },
+    "arabian": {
+      "file": "arabian.glb",
+      "bytes": 427596,
+      "sha256": "6974b0b7b8a2db4fb0c1f6ea0bdd0294da8792f66d5ab600fc86e22aa25c4d8e",
+      "clips": [
+        "Chest_Close",
+        "Chest_Open",
+        "AK_Unlock"
+      ]
+    }
+  }
+}

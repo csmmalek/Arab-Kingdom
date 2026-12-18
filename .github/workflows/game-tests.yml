@@ -1,0 +1,41 @@
+name: Local game tests (no APK or deployment)
+on:
+  push:
+    paths:
+      - 'js/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'art-review/**'
+      - 'supabase/**'
+      - 'tools/**'
+      - 'functions/**'
+      - 'netlify-server/**'
+      - 'package.json'
+      - '.github/workflows/game-tests.yml'
+  pull_request:
+    paths:
+      - 'js/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'art-review/**'
+      - 'supabase/**'
+      - 'tools/**'
+      - 'functions/**'
+      - 'netlify-server/**'
+      - 'package.json'
+      - '.github/workflows/game-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies required by the complete test suite
+        run: |
+          npm ci --prefix functions --no-audit --no-fund
+          npm ci --prefix netlify-server --no-audit --no-fund
+      - run: npm test

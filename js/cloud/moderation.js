@@ -1,0 +1,11 @@
+import {community} from './client.js';
+export const submitReport=p=>community('report',p);
+export const listMyReports=()=>community('myReports');
+export const adminListReports=async()=>(await community('adminState')).reports;
+export const adminResolveReport=({reportId,status})=>community('adminReport',{id:reportId,status});
+export const adminBanPlayer=({targetUid})=>community('adminBan',{targetUid,banned:true});
+export const adminUnbanPlayer=targetUid=>community('adminBan',{targetUid,banned:false});
+export const adminUpdatePublicConfig=p=>community('adminConfig',p);
+export const adminListGemOrders=()=>community('adminOrders');
+export const adminReviewGemOrder=p=>community('reviewOrder',p);
+export const adminListTransactions=()=>community('adminTransactions');

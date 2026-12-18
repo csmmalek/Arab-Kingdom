@@ -1,0 +1,38 @@
+name: Test cloud integration (no deployment)
+on:
+  push:
+    paths:
+      - 'cloudflare-worker/**'
+      - 'js/core/cloud-profile.js'
+      - 'js/ui/cloud-*.js'
+      - 'tests/cloud-*.test.mjs'
+      - '.github/workflows/cloud-tests.yml'
+  pull_request:
+    paths:
+      - 'cloudflare-worker/**'
+      - 'js/core/cloud-profile.js'
+      - 'js/ui/cloud-*.js'
+      - 'tests/cloud-*.test.mjs'
+      - '.github/workflows/cloud-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies required by the complete test suite
+        run: |
+          npm ci --prefix functions --no-audit --no-fund
+          npm ci --prefix netlify-server --no-audit --no-fund
+      - run: npm test
+      - run: npm ci --prefix cloudflare-worker
+      - run: npm test --prefix cloudflare-worker
+      - name: Bundle only (never publish)
+        working-directory: cloudflare-worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy --dry-run --outdir ../.arena/worker-bundle

@@ -1,0 +1,17 @@
+{
+  "status": "audition-only-not-enabled",
+  "title": "Success Fanfare Trumpets.mp3",
+  "author": "FunWithSound",
+  "license": "CC0-1.0",
+  "originalSource": "https://freesound.org/people/FunWithSound/sounds/456966/",
+  "mirrorRepository": "GameWithPixels/PixelsApp",
+  "mirrorCommit": "8e0478994945606841a7d358ed6f33a5c381047d",
+  "mirrorPath": "Assets/Spoken Numbers/Fanfare Trumpets.mp3",
+  "gitBlob": "3dd81529e1233dcdca948f0eb40c7060c15ca71c",
+  "file": "success-trumpets.mp3",
+  "bytes": 101181,
+  "sha256": "2aac70494cfb8e4442b815c9f8b9153ea55dda6626bd676d23cfe4a29a9a50dc",
+  "sourceDurationSeconds": 4.437,
+  "processing": "None. Downloaded existing MP3 bytes; no synthesis, mixing, pitch changes or trimming.",
+  "note": "A trumpet/brass fanfare candidate, not the inaccessible Myinstants WINNERS file. Player listening approval is still pending."
+}

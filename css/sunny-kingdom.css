@@ -1,0 +1,129 @@
+/* Shared garden / carved wood / gold shell. Keep piece colors, obstacle damage,
+   rarity colors and mechanical board geometry independent from this theme. */
+:root{
+ --deep:#35200e;--sapphire:#734016;--ice:#78b948;--sky:#b6da77;
+ --frost:#fff0c9;--snow:#fff8e5;--gold:#ffd164;--amber:#b56b20;
+ --royal-ink:#48290f;--royal-panel:#754217;--royal-panel-raised:#955a25;
+ --royal-jade:#9ad15c;--royal-gold:#ffdc83;--royal-gold-dark:#a26622;
+ --royal-text:#fff7e2;--royal-muted:#f0d5ab;--royal-line:#dfad5e99;
+ --royal-focus:#fff1a2;--shadow-panel:0 12px 32px #2b200f80;
+ --shadow-inset:inset 0 1px 0 #fff2c74d;
+}
+html,body{background:#243c22}
+#app{background:#80ba58 url('../assets/gameplay/garden-castle.webp') center/cover no-repeat}
+.sunny-scenery{opacity:1;filter:none}
+.sunny-scenery .scene-shade{background:linear-gradient(#25491322,transparent 30%,#324b1522 65%,#29401877)}
+.screen:not(.game)::before,.dialog::after,.snowfall{display:none}
+.overlay{background:#273719bb}
+.dialog{border:3px solid #e9b655;background:linear-gradient(#89501deb,#5e3415f5),url('../assets/ui-kenney/wood.png') center/180px 220px;box-shadow:0 0 0 2px #75431b,0 12px 30px #18271388,inset 0 1px 0 #fff1b966}
+.dialog-title,.level-banner,.ribbon{background:linear-gradient(#a9672b99,#64330fbb),url('../assets/ui-kenney/wood.png') center/100% 100%;border:2px solid #e7b150;border-radius:14px;color:#fff1c4;text-shadow:0 2px 1px #542b0e;box-shadow:inset 0 1px 0 #ffe8a255,0 3px 0 #71431488}
+.dialog-title{margin-top:-19px}
+.btn:not(.icon):not(.round):not(.close):not(.reference-pause):not(.feature-entry):not(.home-profile){border-image:none;border:2px solid #e7b356;border-bottom:4px solid #784016;border-radius:13px;background:linear-gradient(#c1853e44,#85471988),url('../assets/ui-kenney/wood.png') center/100% 100%;color:#fff6de;text-shadow:0 2px 1px #552b0d;box-shadow:inset 0 1px 0 #ffeab966,0 2px 3px #30220d33}
+.btn.gold,.btn.big{background:linear-gradient(#bde961,#68a829 60%,#4d8e20)!important;border-color:#f8df7f!important;border-bottom-color:#3e711a!important;color:#fff9d8!important;text-shadow:0 2px 1px #395914!important}
+.btn.tab.selected{background:linear-gradient(#9abd52,#517f26)!important;color:#fff8cf}
+.btn.round,.btn.close{background:radial-gradient(circle at 35% 25%,#c5904c,#784018 72%);border-color:#ffce69}
+.dialog .field,.field,.dialog select,.dialog textarea{background:#4d2c13;color:#fff4db;border-color:#c8944c;box-shadow:inset 0 2px 4px #2f1a0c55}
+.field::placeholder{color:#dfc49d;opacity:1}
+.dialog .note,.lobby .note{color:#f5e0b9}
+.lobby .brand{color:#ffe19a;text-shadow:0 2px 1px #57300d,0 4px 7px #3c521c88}
+.row,.lobby .card,.kingdom-card,.atlas-level,.journal-stats,.journey-streak,.community-panel,.supabase-product{background:linear-gradient(135deg,#92602ee8,#57341de8);border-color:#e3ba70;color:#fff5de}
+.row small,.kingdom-caption p,.atlas-notice,.atlas-level small{color:#f0d7ab}
+.atlas-level.complete{background:#49752b}.atlas-level.current{background:#856027}
+.feature-disc{background:radial-gradient(circle at 35% 25%,#cb934e,#744316 72%);border-color:#ffdd8d;box-shadow:inset 0 0 0 3px #a16c29,inset 0 2px 6px #fff4,0 4px 6px #34451d77}
+.feature-label{text-shadow:0 2px 2px #35451d,0 0 4px #34451d}
+.home .home-profile .avatar-wrap{background:linear-gradient(#b88845,#65421d)}
+.home .home-power-light{background:linear-gradient(#6e572ce8,#3e5425eb);border-color:#dfc47b;color:#fff4d6}
+.home .home-power-light small{color:#efdfb8}
+.home .home-journey-status,.demo-notice{background:#49632cdd;border-color:#e3c680;color:#fff2cb}
+.screen.lobby>.ice-navbar,.navbar{border:2px solid #f0c364;background:linear-gradient(#aa713377,#59300ebd),url('../assets/ui-kenney/wood.png') center/100% 100%;box-shadow:inset 0 1px 0 #ffebb288,0 5px 12px #2c381b77;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav-slider{border-color:#ffdb88;background:linear-gradient(#b9d96088,#6c982eaa);box-shadow:inset 0 1px 0 #fff4c8,0 0 10px #ffd77d22}
+.ice-navbar .nav{color:#fff0ca;text-shadow:0 2px 2px #48280c}
+.ice-navbar .nav.selected img{filter:drop-shadow(0 0 5px #ffdc84aa)}
+.home .topbar{background:linear-gradient(#52692b66,transparent)}
+.wheel-stage::after{background:radial-gradient(#b58235,#75451a)}
+.opening-overlay{background:#253716ed}
+.opening-overlay>.dialog{background:radial-gradient(ellipse at 50% 30%,#8c6b2b,#3b3217 70%);border-color:#e4bb60}
+.opening-rewards{background:linear-gradient(90deg,#5a451b00,#8b702f99,#5a451b00)}
+.opening-review-selects select{background:#5e3d1c;color:#fff3d7;border-color:#c69b52}
+.opening-status{color:#f0d6ac}
+@media(prefers-reduced-motion:reduce){.sunny-scenery{animation:none}}
+/* Replace the old baked-in icy currency frames, including their icicles. */
+.topbar .res{height:36px;border:2px solid #f5ce74;border-bottom-color:#9c6528;border-radius:13px;background:linear-gradient(#ad733b,#6e3d17);box-shadow:inset 0 1px 1px #fff4b877,0 2px 2px #34501e55}
+.topbar .res img.bg{visibility:hidden}
+.topbar .res::before{content:'';position:absolute;left:-2px;top:-4px;width:32%;height:calc(100% + 8px);background:center/contain no-repeat;z-index:2;pointer-events:none}
+.topbar .bar_heart::before{background-image:url('../assets/ui_icons/life-heart.svg')}
+.topbar .bar_coin::before{background-image:url('../assets/rewards/coin.svg')}
+.topbar .bar_gem::before{background-image:url('../assets/rewards/gems.svg')}
+.topbar .res::after{content:'+';position:absolute;right:1px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:19%;height:78%;border:1px solid #fff0b6;border-radius:7px;background:linear-gradient(#ffe7a0,#d89a39);color:#76441b;font:900 20px/1 sans-serif;text-shadow:0 1px #fff3cc}
+.topbar .res span{inset:0 20% 0 29%;color:#fff7df;text-shadow:0 2px 1px #4b2b0c}
+.home-topbar>.home-profile{background:linear-gradient(110deg,#75471ee8,#8b5e2e80,transparent)}
+.season-tier,.guide-card,.journey-streak,.journey-title,.replay-library,.collection-summary{background:linear-gradient(#87572e,#573719);border-color:#d1a05a}
+.guide-card p,.guide-unlock,.journey-streak small{color:#f3deb8}
+.guide-tip{background:#52371799;color:#fff0c8}
+.settingsbtn{filter:sepia(.85) saturate(1.3)}
+.ice-navbar .nav img{filter:drop-shadow(0 3px 3px #30210c66)}
+@media(max-height:650px){.home-topbar>.res{height:30px}}
+input[type=range],input[type=checkbox],progress{accent-color:#a2c64e}
+/* Preserve readable error/success and rarity colors; only the shell is themed. */
+/* Victory: dedicated garden celebration, not the generic settings dialog. */
+.victory-overlay{background:radial-gradient(ellipse at 50% 35%,#41692999,#1c351bdc);backdrop-filter:none}
+.victory-overlay .dialog{width:min(100%,430px);border:3px solid #ffdb80;border-radius:28px;background:linear-gradient(#fff4d5,#f7dda3);box-shadow:0 0 0 5px #986125,0 18px 45px #12260c99;overflow:hidden;color:#624020}
+.victory-overlay .dialog-title{margin:0;padding:17px 20px 8px;background:none;border:0;box-shadow:none;color:#835019;text-shadow:0 2px #fff7dd;font-size:30px;min-width:0}
+.victory-overlay .dialog-body{padding:0 20px 20px;gap:12px}
+.victory-art{height:270px;overflow:visible;justify-content:flex-start;padding-top:5px}
+.victory-medal{width:190px;height:190px;border:0;border-radius:0;background:none;box-shadow:none;font-size:0}
+.victory-medal>img{width:100%;height:100%;object-fit:contain}
+.victory-halo{width:290px;height:290px;top:-10px;background:repeating-conic-gradient(from 0deg,#f4c45300 0deg 12deg,#e8b34455 12deg 24deg)}
+.victory-stars{gap:6px;margin-top:-7px;align-items:center}
+.victory-star{display:block;width:68px;height:68px;font-size:0;filter:drop-shadow(0 3px 0 #b97625)}
+.victory-star:nth-child(2){width:86px;height:86px;margin-top:-15px}
+.victory-star img{width:100%;height:100%;object-fit:contain}
+.victory-star.empty{filter:grayscale(1);opacity:.3}
+.victory-overlay .dialog-body>p{padding:10px 12px;background:#fff8e6;border:1px solid #d7b96e;border-radius:15px;color:#654522;font-size:17px;font-weight:800}
+.victory-overlay .dialog-body>.btn{width:100%;min-height:51px;font-size:20px}
+.victory-overlay .dialog-body>.btn:last-child{background:none!important;border:0!important;box-shadow:none;color:#745128;text-shadow:none;font-size:16px;min-height:36px}
+@media(max-height:650px){.victory-overlay .dialog-title{padding-top:9px;font-size:25px}.victory-art{height:200px}.victory-medal{width:135px;height:135px}.victory-stars .victory-star{width:54px;height:54px}.victory-stars .victory-star:nth-child(2){width:66px;height:66px}.victory-overlay .dialog-body{padding-bottom:12px;gap:7px}.victory-overlay .dialog-body>p{font-size:14px;padding:6px}.victory-overlay .dialog-body>.btn{min-height:44px}}
+.victory-overlay .dialog>.close{top:8px;inset-inline-end:8px;width:32px;height:32px;z-index:3}
+/* Small segmented controls must not inherit legacy image-slice dimensions. */
+.settings .seg{align-items:center;gap:5px}
+.settings .seg-btn{flex:0 0 auto;min-height:36px;line-height:1.4;padding:4px 9px;border-width:2px 2px 3px;border-radius:11px}
+.settings .seg-btn.on{background:linear-gradient(#9fc452,#60852e);color:#fff6ce;opacity:1;filter:none}
+.settings>.btn{flex-shrink:0;line-height:1.45}
+.admin-section{display:flex;flex-direction:column;gap:9px;min-width:0}
+.admin-section:has([role=alert]){padding:12px;border:1px solid #efca7d;border-radius:13px;background:#533819}
+.player-public-id{color:#ffe9a7;direction:ltr;letter-spacing:.08em}
+/* Living garden: a few independently moving foreground/background layers. */
+.garden-life{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;isolation:isolate}
+.garden-life *{pointer-events:none}
+.garden-flight{position:absolute;inset:0;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+.butterfly-route{animation-name:garden-butterfly-trip;animation-duration:24s;animation-delay:-8s}
+.butterfly-route.second{animation-duration:31s;animation-delay:-21s}
+.garden-butterfly{position:absolute;display:block;width:28px;height:24px;animation:garden-hover 2.3s ease-in-out infinite alternate}
+.butterfly-wing{position:absolute;top:1px;width:13px;height:21px;box-shadow:inset 0 0 0 1px #91592777;background:radial-gradient(ellipse at 30% 28%,#fff4b6 5%,#ffd05b 35%,#e99338 72%);border-radius:80% 25% 65% 35%;animation:garden-wing .32s ease-in-out infinite alternate}
+.butterfly-wing.left{left:1px;transform-origin:right center}
+.butterfly-wing.right{right:1px;transform-origin:left center;border-radius:25% 80% 35% 65%;animation-delay:-.16s}
+.rose .butterfly-wing{background:radial-gradient(ellipse at 30% 28%,#ffe2f3 5%,#f38fc1 35%,#b960b3 72%)}
+.butterfly-body{position:absolute;left:13px;top:5px;width:3px;height:18px;background:#79552d;border-radius:70%}
+.bird-route{animation:garden-bird-trip 36s linear -12s infinite}
+.garden-bird{position:absolute;width:45px;height:34px;object-fit:contain;animation:garden-hover 1.2s ease-in-out infinite alternate}
+.garden-sprig{position:absolute;bottom:7%;width:76px;height:110px;object-fit:contain;transform-origin:50% 100%;animation:garden-sway 6s ease-in-out infinite alternate}
+.sprig-left{left:-20px}.sprig-right{right:-20px;animation-delay:-3s;scale:-1 1}
+.garden-river-glint{position:absolute;left:32%;bottom:15%;width:32%;height:14px;border-radius:50%;background:linear-gradient(90deg,transparent,#fff4bd66,transparent);animation:garden-glint 5s ease-in-out infinite}
+@keyframes garden-butterfly-trip{0%{transform:translate(16%,49%)}20%{transform:translate(45%,39%)}43%{transform:translate(73%,50%)}65%{transform:translate(55%,58%)}83%{transform:translate(26%,60%)}100%{transform:translate(16%,49%)}}
+@keyframes garden-bird-trip{0%,100%{transform:translate(-15%,25%);opacity:0}8%{opacity:1}32%{transform:translate(42%,30%);opacity:1}55%{transform:translate(104%,23%);opacity:0}56%,99%{transform:translate(-15%,25%);opacity:0}}
+@keyframes garden-wing{from{transform:scaleX(.25) rotate(-8deg)}to{transform:scaleX(1) rotate(8deg)}}
+@keyframes garden-hover{from{transform:translateY(-3px) rotate(-4deg)}to{transform:translateY(3px) rotate(4deg)}}
+@keyframes garden-sway{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+@keyframes garden-glint{0%,100%{transform:translateX(-8%) scaleX(.7);opacity:.1}50%{transform:translateX(8%) scaleX(1.15);opacity:.6}}
+.ambient-paused,.ambient-paused *{animation-play-state:paused!important}
+html[data-anim=off] .garden-life,html[data-power=on] .garden-life{display:none}
+html[data-anim=reduced] .garden-flight,html[data-anim=reduced] .garden-river-glint,html[data-quality=low] .garden-flight.second{display:none}
+html[data-anim=reduced] .garden-sprig{animation:none}
+@media(prefers-reduced-motion:reduce){.garden-life{display:none}}
+/* Stop hidden home work behind a modal as well as on app suspension. */
+#app:has(#modals>.overlay) .garden-life,#app:has(#modals>.overlay) .garden-life *{animation-play-state:paused!important}
+.home .living-king[role=button]{cursor:pointer;touch-action:manipulation}
+/* Explicit physical origin: RTL static-position must not start creatures offscreen. */
+.garden-butterfly,.garden-bird{left:0;top:0}
+
+.home-profile{position:relative}.inbox-count{position:absolute;top:0;right:0;min-width:18px;padding:2px 4px;border-radius:12px;background:#c82e39;color:white;font:bold 11px/1.2 sans-serif;border:1px solid #ffe19c;pointer-events:none}.inbox-count[hidden]{display:none}.inbox-text{white-space:pre-wrap;overflow-wrap:anywhere}

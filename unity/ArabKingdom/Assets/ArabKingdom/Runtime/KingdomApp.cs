@@ -1,0 +1,148 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace ArabKingdom
+{
+    public sealed class KingdomApp : MonoBehaviour
+    {
+        Canvas canvas; RectTransform root, boardRoot; MatchBoard model;
+        readonly Image[,] tiles=new Image[8,8];
+        readonly Color[] colors={new Color(1,.72f,.16f),new Color(.94f,.22f,.29f),new Color(.2f,.77f,.98f),new Color(.66f,.36f,.95f),new Color(.35f,.88f,.6f)};
+        Text status; Sprite[] pieces; int generation;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void StartApp()
+        {
+            if(FindObjectOfType<KingdomApp>()!=null)return;
+            new GameObject("Arab Kingdom — Unity").AddComponent<KingdomApp>();
+        }
+        void Awake()
+        {
+            Application.targetFrameRate=60;
+            if(FindObjectOfType<EventSystem>()==null)new GameObject("Input",typeof(EventSystem),typeof(StandaloneInputModule));
+            var go=new GameObject("Canvas",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(430,932);scaler.matchWidthOrHeight=0;
+            root=go.GetComponent<RectTransform>();
+            var names=new[]{"lion","crown","diamond","hexagon","pearl"};pieces=new Sprite[5];
+            for(int i=0;i<5;i++){var texture=Resources.Load<Texture2D>("Pieces/"+names[i]);if(texture!=null)pieces[i]=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);}
+            Home();
+        }
+        GameObject Box(string name,Transform parent,Color color,Vector2 pos,Vector2 size)
+        {
+            var g=new GameObject(name,typeof(RectTransform),typeof(Image));g.transform.SetParent(parent,false);var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=new Vector2(.5f,.5f);r.sizeDelta=size;r.anchoredPosition=pos;g.GetComponent<Image>().color=color;return g;
+        }
+        Text Label(string text,Transform parent,Vector2 pos,Vector2 size,int font=28)
+        {
+            var g=new GameObject("Text",typeof(RectTransform),typeof(Text));g.transform.SetParent(parent,false);var r=g.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=new Vector2(.5f,.5f);r.sizeDelta=size;r.anchoredPosition=pos;
+            var t=g.GetComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.fontSize=font;t.alignment=TextAnchor.MiddleCenter;t.color=Color.white;t.text=text;return t;
+        }
+        void Button(string text,Vector2 pos,Action action)
+        {
+            var g=Box(text,root,new Color(.13f,.6f,.47f),pos,new Vector2(300,68));Label(text,g.transform,Vector2.zero,new Vector2(290,60));g.AddComponent<Button>().onClick.AddListener(()=>action());
+        }
+        void Clear()
+        {
+            generation++;StopAllCoroutines();foreach(Transform child in root){child.gameObject.SetActive(false);Destroy(child.gameObject);}
+            Box("Background",root,new Color(.035f,.09f,.19f),Vector2.zero,new Vector2(2000,4000));
+        }
+        void Home()
+        {
+            Clear();Label("ARAB KINGDOM",root,new Vector2(0,240),new Vector2(400,80),36);
+            Label("UNITY REBUILD · LOCAL PROTOTYPE",root,new Vector2(0,170),new Vector2(410,50),17);
+            Label("New board. Independent simulation.\nYour existing account is untouched.",root,new Vector2(0,55),new Vector2(390,100),22);
+            Button("PLAY NEW BOARD",new Vector2(0,-80),Play);
+            Label("Cloud, restoration and boosters: pending migration",root,new Vector2(0,-230),new Vector2(390,90),18);
+        }
+        void Play()
+        {
+            Clear();model=new MatchBoard(Environment.TickCount);
+            status=Label("",root,new Vector2(0,300),new Vector2(410,90),25);
+            var panel=Box("Board",root,new Color(.08f,.2f,.32f),Vector2.zero,new Vector2(408,408));boardRoot=panel.GetComponent<RectTransform>();panel.AddComponent<RectMask2D>();
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)
+            {
+                var g=Box("Cell "+x+","+y,boardRoot,Color.white,new Vector2((x-3.5f)*49,(y-3.5f)*49),new Vector2(44,44));tiles[x,y]=g.GetComponent<Image>();
+                var input=g.AddComponent<TileGesture>();input.App=this;input.X=x;input.Y=y;
+            }
+            Button("HOME",new Vector2(0,-330),Home);Label("Swipe neighbouring pieces\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
+        }
+        void Refresh()
+        {
+            status.text="MOVES  "+model.Moves+"     COLLECTED  "+model.Collected;
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x))Paint(x,y);
+        }
+        void Paint(int x,int y){var k=model[x,y];tiles[x,y].sprite=pieces[k];tiles[x,y].color=pieces[k]!=null?Color.white:colors[k];}
+        public bool CanStartGesture(int x) => model!=null && !model.Locked(x) && model.Moves>0;
+        public void Swipe(int x,int y,Vector2 delta)
+        {
+            if(delta.magnitude<18)return;
+            int dx=0,dy=0;if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y))dx=delta.x>0?1:-1;else dy=delta.y>0?1:-1;
+            if(model.TrySwap(x,y,x+dx,y+dy,out var turn)){StartCoroutine(Present(turn,generation));Refresh();}
+        }
+        static Vector2 CellPosition(int x,int y) => new Vector2((x-3.5f)*49,(y-3.5f)*49);
+        void SetKind(Image image,int kind)
+        {
+            image.sprite=pieces[kind];image.color=pieces[kind]!=null?Color.white:colors[kind];
+        }
+        IEnumerator Present(MatchBoard.Turn turn,int version)
+        {
+            // Only this transaction's images are changed. Other column animations remain independent.
+            var first=tiles[turn.AX,turn.AY].rectTransform;
+            var second=tiles[turn.BX,turn.BY].rectTransform;
+            Vector2 from=CellPosition(turn.AX,turn.AY),to=CellPosition(turn.BX,turn.BY);
+            float time=0;
+            while(time<.12f)
+            {
+                time+=Time.unscaledDeltaTime;float t=Mathf.SmoothStep(0,1,time/.12f);
+                first.anchoredPosition=Vector2.Lerp(from,to,t);second.anchoredPosition=Vector2.Lerp(to,from,t);yield return null;
+            }
+            first.anchoredPosition=from;second.anchoredPosition=to;
+            foreach(var step in turn.Steps)
+            {
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y]);tiles[x,y].enabled=true;}
+                time=0;
+                while(time<.13f)
+                {
+                    time+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(time/.13f);
+                    foreach(int p in step.Removed)
+                    {
+                        var image=tiles[p%8,p/8];image.transform.localScale=Vector3.one*(1-t);
+                        var color=image.color;color.a=1-t;image.color=color;
+                    }
+                    yield return null;
+                }
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].enabled=false;tiles[x,y].transform.localScale=Vector3.one;}
+                var moving=new System.Collections.Generic.List<Image>();
+                foreach(var fall in step.Falls)
+                {
+                    var g=Box("Falling piece",boardRoot,Color.white,CellPosition(fall.X,fall.FromY),new Vector2(44,44));
+                    var image=g.GetComponent<Image>();image.raycastTarget=false;SetKind(image,fall.Kind);moving.Add(image);
+                }
+                time=0;
+                while(time<.3f)
+                {
+                    time+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(time/.3f);float ease=t*t;
+                    for(int i=0;i<moving.Count;i++)
+                    {
+                        var fall=step.Falls[i];moving[i].rectTransform.anchoredPosition=Vector2.Lerp(CellPosition(fall.X,fall.FromY),CellPosition(fall.X,fall.ToY),ease);
+                    }
+                    yield return null;
+                }
+                foreach(var image in moving){image.gameObject.SetActive(false);Destroy(image.gameObject);}
+                foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.After[x,y]);tiles[x,y].enabled=true;}
+            }
+            if(version!=generation)yield break;
+            model.Complete(turn);Refresh();
+            if(model.Moves==0)status.text="ROUND COMPLETE · "+model.Collected+" collected";
+        }
+
+    }
+    public sealed class TileGesture : MonoBehaviour,IPointerDownHandler,IPointerUpHandler
+    {
+        public KingdomApp App;public int X,Y;Vector2 start;bool armed;
+        public void OnPointerDown(PointerEventData data){start=data.position;armed=App.CanStartGesture(X);}
+        public void OnPointerUp(PointerEventData data){if(armed)App.Swipe(X,Y,data.position-start);armed=false;}
+    }
+}

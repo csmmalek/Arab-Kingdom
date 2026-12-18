@@ -1,12 +1,16 @@
+import {mountAuthCallback} from './ui/auth-callback.js';
+import {mountOutbox} from './cloud/outbox.js';
+import { mountViewport } from './ui/viewport.js';
 import { db, me, activeBan } from './ui/store.js';
 import { sound } from './ui/sound.js';
 import { el, A } from './ui/dom.js';
 import { t } from './ui/i18n.js';
 import { applyPrefs } from './ui/prefs.js';
-import { go } from './ui/screens.js';
-import { mountWeather } from './ui/weather.js';
+import { go, updateLobbyResources } from './ui/screens.js';
 import { initBackendUi } from './ui/account.js';
 
+mountViewport();
+document.documentElement.lang=db.settings.lang;
 document.documentElement.dir = db.settings.lang === 'en' ? 'ltr' : 'rtl';
 applyPrefs();
 const stage = document.getElementById('stage');
@@ -40,16 +44,19 @@ const refreshLobbyIfVisible = () => {
     renderBanned(b);
     return;
   }
-  if (document.querySelector('.screen.lobby') && !document.querySelector('.dialog')) {
+  if (document.querySelector('.screen.lobby') && !document.querySelector('.dialog') && !document.querySelector('.community-panel')) {
     go();
   }
 };
 
 const ban = activeBan();
 if (ban) renderBanned(ban);
-else { go('home'); mountWeather(); }
+else { go('home');  }
 
+mountOutbox();
+mountAuthCallback();
+document.addEventListener('supabase:recovery',async()=>{const {openAccount}=await import('./ui/account.js');openAccount();});
 initBackendUi();
-document.addEventListener('firebase:profile', refreshLobbyIfVisible);
-document.addEventListener('firebase:auth', refreshLobbyIfVisible);
+document.addEventListener('supabase:profile',()=>{const b=activeBan();if(b)renderBanned(b);else updateLobbyResources();});
+document.addEventListener('supabase:auth', refreshLobbyIfVisible);
 addEventListener('pointerdown', () => sound.syncMusic(), { once: true });

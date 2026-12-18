@@ -136,6 +136,9 @@ test('شراء العملات والمعززات والإطارات والعجل
   const db = createMockDb();
   const u1 = authOf('user_1');
   await economy.initPlayerProfile(db, u1, { name: 'Hero' });
+  assert.equal((await db.doc('users/user_1').get()).data().coins,500);
+  // Spending scenario starts with an explicitly funded fixture, not the welcome balance.
+  await db.doc('users/user_1').set({coins:2000},{merge:true});
 
   // Buy coin pack 0: 10 gems -> +500 coins
   const r1 = await economy.buyCoinPack(db, u1, { packIndex: 0, requestId: 'req_coin_1' });
@@ -252,10 +255,10 @@ test('حدود معدل الطلبات (Rate Limiting) تمنع الإغراق',
 
   // Window count cap on gem orders (max 5 per 10 min)
   for (let i = 0; i < 5; i++) {
-    await orders.createGemOrder(db, u1, { packId: 'gems-100', phone: '+966501234567', requestId: `rl_ord_${i}` }, { nowMs: 6_000_000 + i * 5000 });
+    await orders.createGemOrder(db, u1, { packId: 'gems-1000', phone: '+966501234567', requestId: `rl_ord_${i}` }, { nowMs: 6_000_000 + i * 5000 });
   }
   await assert.rejects(
-    orders.createGemOrder(db, u1, { packId: 'gems-100', phone: '+966501234567', requestId: 'rl_ord_6' }, { nowMs: 6_030_000 }),
+    orders.createGemOrder(db, u1, { packId: 'gems-1000', phone: '+966501234567', requestId: 'rl_ord_6' }, { nowMs: 6_030_000 }),
     /Rate limit/,
   );
 });
@@ -271,17 +274,17 @@ test('طلبات شحن الجواهر: إنشاء بالهاتف + موافقة
   await db.doc('admins/admin_1').set({ role: 'admin' });
 
   const ord = await orders.createGemOrder(db, buyer, {
-    packId: 'gems-250',
+    packId: 'gems-2500',
     phone: '+966 501234567',
     requestId: 'ord_req_1',
   });
-  assert.equal(ord.gems, 250);
+  assert.equal(ord.gems, 2500);
   assert.equal(ord.status, 'pending');
   assert.equal(ord.phone, '+966501234567');
 
   // Duplicate order requestId returns same orderId without creating a second order
   const ordDup = await orders.createGemOrder(db, buyer, {
-    packId: 'gems-250',
+    packId: 'gems-2500',
     phone: '+966 501234567',
     requestId: 'ord_req_1',
   });
@@ -306,8 +309,8 @@ test('طلبات شحن الجواهر: إنشاء بالهاتف + موافقة
     decision: 'approved',
     requestId: 'rev_req_3',
   });
-  assert.equal(rev.gemsCredited, 250);
-  assert.equal(rev.newGemsBalance, 300);
+  assert.equal(rev.gemsCredited, 2500);
+  assert.equal(rev.newGemsBalance, 2550);
 
   // Different requestId cannot approve an already approved order again
   await assert.rejects(
@@ -386,7 +389,7 @@ test('أدوات التحقق في العميل وبناء رابط واتساب
   assert.equal(reqId.length >= 10, true);
   const url = validators.buildWhatsAppUrl('+966 50-000-1111', {
     orderId: 'ORD123',
-    packId: 'gems-250',
+    packId: 'gems-2500',
     gems: 250,
     usd: 2.25,
     phone: '+966501234567',
@@ -395,4 +398,46 @@ test('أدوات التحقق في العميل وبناء رابط واتساب
   assert.equal(url.startsWith('https://wa.me/966500001111?text='), true);
   assert.equal(decodeURIComponent(url).includes('ORD123'), true);
   assert.equal(decodeURIComponent(url).includes('+966501234567'), true);
+});
+
+test('clan settings are leader-only; closed/min-level joins blocked and leadership transferred atomically',async()=>{
+ const db=createMockDb(),leader=authOf('clan_leader'),member=authOf('clan_member'),outsider=authOf('clan_outsider');
+ for(const auth of [leader,member,outsider])await economy.initPlayerProfile(db,auth,{name:auth.uid});
+ await assert.rejects(clans.createClan(db,leader,{name:'ab'}),/Invalid clan settings/);
+ const made=await clans.createClan(db,leader,{name:'Ice Palace',description:'Original',badge:2,minLevel:1,isOpen:true});
+ const clanId=made.clanId;
+ await clans.joinClan(db,member,{clanId});
+ await assert.rejects(clans.updateClanSettings(db,member,{clanId,name:'Stolen'}),/Only clan leader/);
+ await clans.updateClanSettings(db,leader,{clanId,name:'Royal Ice',description:'New description',badge:4,minLevel:10,isOpen:false});
+ const changed=(await db.doc(`clans/${clanId}`).get()).data();assert.equal(changed.badge,4);assert.equal(changed.description,'New description');
+ await assert.rejects(clans.joinClan(db,outsider,{clanId}),/closed/);
+ await clans.updateClanSettings(db,leader,{clanId,name:'Royal Ice',badge:4,minLevel:10,isOpen:true});
+ await assert.rejects(clans.joinClan(db,outsider,{clanId}),/Required level/);
+ await assert.rejects(clans.leaveClan(db,leader),/Transfer leadership/);
+ await assert.rejects(clans.transferClanLeadership(db,member,{clanId,targetUid:leader.uid}),/Only clan leader/);
+ await assert.rejects(clans.transferClanLeadership(db,leader,{clanId,targetUid:outsider.uid}),/Target member/);
+ await clans.transferClanLeadership(db,leader,{clanId,targetUid:member.uid});
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().ownerUid,member.uid);
+ assert.equal((await db.doc(`users/${member.uid}`).get()).data().clanRole,'leader');
+ assert.equal((await db.doc(`users/${leader.uid}`).get()).data().clanRole,'co');
+ await assert.rejects(clans.updateClanSettings(db,leader,{clanId,name:'Old leader'}),/Only clan leader/);
+ await clans.leaveClan(db,leader);
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,1);
+});
+
+test('closed clan join requests require officer review and cannot grant membership twice',async()=>{
+ const db=createMockDb(),leader=authOf('req_leader'),applicant=authOf('req_player'),other=authOf('req_other');
+ for(const auth of [leader,applicant,other])await economy.initPlayerProfile(db,auth,{name:auth.uid});
+ const {clanId}=await clans.createClan(db,leader,{name:'Requests',isOpen:false});
+ await clans.requestClanJoin(db,applicant,{clanId});await clans.requestClanJoin(db,applicant,{clanId});
+ assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,1);
+ await assert.rejects(clans.reviewClanJoin(db,other,{clanId,targetUid:applicant.uid,decision:'accepted'}),/Leader or co-leader/);
+ await clans.reviewClanJoin(db,leader,{clanId,targetUid:applicant.uid,decision:'accepted'});
+ const duplicate=await clans.reviewClanJoin(db,leader,{clanId,targetUid:applicant.uid,decision:'accepted'});
+ assert.equal(duplicate.deduplicated,true);assert.equal((await db.doc(`clans/${clanId}`).get()).data().memberCount,2);
+ assert.equal((await db.doc(`users/${applicant.uid}`).get()).data().clanId,clanId);
+ await clans.requestClanJoin(db,other,{clanId});
+ await clans.reviewClanJoin(db,leader,{clanId,targetUid:other.uid,decision:'rejected'});
+ assert.equal((await db.doc(`users/${other.uid}`).get()).data().clanId,'');
+ await assert.rejects(clans.reviewClanJoin(db,leader,{clanId,targetUid:other.uid,decision:'accepted'}),/already reviewed/);
 });

@@ -1,0 +1,126 @@
+{
+  "repository": "https://github.com/csmmalek/RELICS-OF-THE-KINGDOM",
+  "revision": "13f50340bab154a1c7dd9a7203328efaaa6f83eb",
+  "assets": [
+    {
+      "source": "app/src/main/res/raw/sfx_ui_click.wav",
+      "path": "assets/relics/audio/sfx_ui_click.wav",
+      "bytes": 910,
+      "sha256": "a278830a6492a1b3f06f0d788caabe4538e390934da4f149aa99d19cc24239ef"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_valid_swap.wav",
+      "path": "assets/relics/audio/sfx_valid_swap.wav",
+      "bytes": 8078,
+      "sha256": "d809164c962e2c32932c61ec86dc3858532843ce971ce306750ffed4b9768ef1"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_invalid_swap.wav",
+      "path": "assets/relics/audio/sfx_invalid_swap.wav",
+      "bytes": 21344,
+      "sha256": "8a7943509640cdfe62cfef846db26f3de457935257a673e229b1dc2afafffcfa"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_match_3.wav",
+      "path": "assets/relics/audio/sfx_match_3.wav",
+      "bytes": 11216,
+      "sha256": "760dd7d54b5ff945df7e91bcc6558153b45beeaafd8db0cd16b27d2ecc171012"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_match_5.wav",
+      "path": "assets/relics/audio/sfx_match_5.wav",
+      "bytes": 44650,
+      "sha256": "61ba65cf044e1c0c028863a6c0b0a3343d18c31d52092bca6465d91fc7471a46"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_bomb.wav",
+      "path": "assets/relics/audio/sfx_bomb.wav",
+      "bytes": 20506,
+      "sha256": "3cc0c38e5c6d585f6e5c9db3a40920f57a678f8ee7c3207be501131d0e3d70dc"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_ice_break.wav",
+      "path": "assets/relics/audio/sfx_ice_break.wav",
+      "bytes": 17288,
+      "sha256": "b34f801b1b41663853a87775db6aac8932de8779aacb186db3da6a99489dfa0c"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_victory.wav",
+      "path": "assets/relics/audio/sfx_victory.wav",
+      "bytes": 34586,
+      "sha256": "367d33a49455e53e5ac8819ea81cf635d660ee5bb09c08def338b216100911fd"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_defeat.wav",
+      "path": "assets/relics/audio/sfx_defeat.wav",
+      "bytes": 59114,
+      "sha256": "b54f96c6a8d0b984b796c22f582bd3f0e9a266cb3d2660f3dc0aeb2e2b9476fc"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_hammer.wav",
+      "path": "assets/relics/audio/sfx_hammer.wav",
+      "bytes": 24812,
+      "sha256": "b43781e4ab31886717605540e9ce3371d865da6011cd7a053f450b28290562c4"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_lightning.wav",
+      "path": "assets/relics/audio/sfx_lightning.wav",
+      "bytes": 48588,
+      "sha256": "e979d9de525864dabb63835195569bfb2a92909150b7cb348aef5f3a86c56318"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_reward.wav",
+      "path": "assets/relics/audio/sfx_reward.wav",
+      "bytes": 39768,
+      "sha256": "f00e52383df33ffd691cfad136d972c7a146022e6703f9e8ae5671e4797d3faf"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_piece_land.wav",
+      "path": "assets/relics/audio/sfx_piece_land.wav",
+      "bytes": 4560,
+      "sha256": "66de4f3764b8cd432eec80cb9fcad2b4b64e01c73f3437957405414013afb1fc"
+    },
+    {
+      "source": "app/src/main/res/raw/sfx_cascade_combo.wav",
+      "path": "assets/relics/audio/sfx_cascade_combo.wav",
+      "bytes": 27704,
+      "sha256": "ca0efa99f85a1e9c372b3675cc2014f118f8cd5b6558f1b8e6d434b4cc051913"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_explosion_0.webp",
+      "path": "assets/relics/fx/explosion_0.webp",
+      "bytes": 54248,
+      "sha256": "51e9c02b9934c0b89ca74534c13644c252fe2586dbd250f099556726e254d341"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_explosion_1.webp",
+      "path": "assets/relics/fx/explosion_1.webp",
+      "bytes": 57982,
+      "sha256": "02eb58b6d6ab6d19391fd5560a373a86b5ea613b7001ba2f6b07432834219e2a"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_explosion_2.webp",
+      "path": "assets/relics/fx/explosion_2.webp",
+      "bytes": 59194,
+      "sha256": "d023024f904437fc6924fdad26880a118acbccae1e01d98aad802f1552bab5d7"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_ice_burst_0.png",
+      "path": "assets/relics/fx/ice_burst_0.png",
+      "bytes": 9972,
+      "sha256": "9e6ebeadc8b7fe33a6a69bda04b1ca3ebe70dd126774f23f7a6acdf7fcc4af96"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_ice_burst_1.png",
+      "path": "assets/relics/fx/ice_burst_1.png",
+      "bytes": 8264,
+      "sha256": "880982e9e2bf667dae82e175dfb0227aabe2b3cb5235d0385a3662bc268dd981"
+    },
+    {
+      "source": "app/src/main/res/drawable-nodpi/ext_fx_ice_burst_2.png",
+      "path": "assets/relics/fx/ice_burst_2.png",
+      "bytes": 8435,
+      "sha256": "aa7957a1376e8b1ca5b285cc812f5f398c26e38b52d8508b8c7f8c5cbc30b84f"
+    }
+  ]
+}

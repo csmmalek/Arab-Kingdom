@@ -1,0 +1,122 @@
+{
+  "environment": "Headless Chromium desktop sandbox, deterministic production GameView fixtures. Single observation per scenario, not device FPS or a statistical benchmark.",
+  "baselineCommit": "0a30e6c",
+  "runs": {
+    "before": [
+      {
+        "scenario": "tnt",
+        "cpuSlowdown": 1,
+        "animationStarts": 402,
+        "computedAnimationEnumerations": 391,
+        "longTasksOver50ms": 1,
+        "maxLongTaskMs": 51,
+        "maxRenderMs": 51,
+        "maxEngineStepMs": 2.8
+      },
+      {
+        "scenario": "tnt+tnt",
+        "cpuSlowdown": 1,
+        "animationStarts": 425,
+        "computedAnimationEnumerations": 417,
+        "longTasksOver50ms": 1,
+        "maxLongTaskMs": 232,
+        "maxRenderMs": 231.7,
+        "maxEngineStepMs": 4.5
+      },
+      {
+        "scenario": "tnt+light",
+        "cpuSlowdown": 1,
+        "animationStarts": 471,
+        "computedAnimationEnumerations": 417,
+        "longTasksOver50ms": 1,
+        "maxLongTaskMs": 192,
+        "maxRenderMs": 190.6,
+        "maxEngineStepMs": 0.6
+      }
+    ],
+    "after-pool": [
+      {
+        "scenario": "tnt",
+        "cpuSlowdown": 1,
+        "animationStarts": 244,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 0,
+        "maxLongTaskMs": 0,
+        "maxRenderMs": 3.1,
+        "maxEngineStepMs": 2.2
+      },
+      {
+        "scenario": "tnt+tnt",
+        "cpuSlowdown": 1,
+        "animationStarts": 266,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 0,
+        "maxLongTaskMs": 0,
+        "maxRenderMs": 2.8,
+        "maxEngineStepMs": 0.7
+      },
+      {
+        "scenario": "tnt+light",
+        "cpuSlowdown": 1,
+        "animationStarts": 311,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 0,
+        "maxLongTaskMs": 0,
+        "maxRenderMs": 3.4,
+        "maxEngineStepMs": 0.6
+      },
+      {
+        "scenario": "light+light",
+        "cpuSlowdown": 1,
+        "animationStarts": 266,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 0,
+        "maxLongTaskMs": 0,
+        "maxRenderMs": 3.9,
+        "maxEngineStepMs": 0.9
+      }
+    ],
+    "after-pool-cpu4": [
+      {
+        "scenario": "tnt",
+        "cpuSlowdown": 4,
+        "animationStarts": 244,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 2,
+        "maxLongTaskMs": 54,
+        "maxRenderMs": 45.7,
+        "maxEngineStepMs": 24.3
+      },
+      {
+        "scenario": "tnt+tnt",
+        "cpuSlowdown": 4,
+        "animationStarts": 266,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 2,
+        "maxLongTaskMs": 64,
+        "maxRenderMs": 53.8,
+        "maxEngineStepMs": 4.5
+      },
+      {
+        "scenario": "tnt+light",
+        "cpuSlowdown": 4,
+        "animationStarts": 311,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 3,
+        "maxLongTaskMs": 71,
+        "maxRenderMs": 24.5,
+        "maxEngineStepMs": 11.1
+      },
+      {
+        "scenario": "light+light",
+        "cpuSlowdown": 4,
+        "animationStarts": 266,
+        "computedAnimationEnumerations": 0,
+        "longTasksOver50ms": 1,
+        "maxLongTaskMs": 58,
+        "maxRenderMs": 23.4,
+        "maxEngineStepMs": 17.7
+      }
+    ]
+  }
+}

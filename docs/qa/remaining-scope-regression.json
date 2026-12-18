@@ -1,0 +1,210 @@
+{
+  "startedAt": "2026-12-17T22:38:59.398Z",
+  "scope": "Synthetic SQL, mocked browser and source tests; not live accounts, listening or physical devices.",
+  "buildPerformed": false,
+  "checks": [
+    {
+      "name": "unit",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 9996,
+      "log": ".arena/remaining-scope-regression/unit.log"
+    },
+    {
+      "name": "level-config-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2663,
+      "log": ".arena/remaining-scope-regression/level-config-sql.log"
+    },
+    {
+      "name": "level-layout-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3276,
+      "log": ".arena/remaining-scope-regression/level-layout-sql.log"
+    },
+    {
+      "name": "event-rules-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2760,
+      "log": ".arena/remaining-scope-regression/event-rules-sql.log"
+    },
+    {
+      "name": "staff-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2680,
+      "log": ".arena/remaining-scope-regression/staff-sql.log"
+    },
+    {
+      "name": "inbox-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2771,
+      "log": ".arena/remaining-scope-regression/inbox-sql.log"
+    },
+    {
+      "name": "social-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3114,
+      "log": ".arena/remaining-scope-regression/social-sql.log"
+    },
+    {
+      "name": "vault-sql",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 3493,
+      "log": ".arena/remaining-scope-regression/vault-sql.log"
+    },
+    {
+      "name": "supabase-cutover",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 52380,
+      "log": ".arena/remaining-scope-regression/supabase-cutover.log"
+    },
+    {
+      "name": "action-audio",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 10638,
+      "log": ".arena/remaining-scope-regression/action-audio.log"
+    },
+    {
+      "name": "audio",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 5518,
+      "log": ".arena/remaining-scope-regression/audio.log"
+    },
+    {
+      "name": "music-playlist",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 12442,
+      "log": ".arena/remaining-scope-regression/music-playlist.log"
+    },
+    {
+      "name": "game-feel",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 10373,
+      "log": ".arena/remaining-scope-regression/game-feel.log"
+    },
+    {
+      "name": "hero-fx",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 6625,
+      "log": ".arena/remaining-scope-regression/hero-fx.log"
+    },
+    {
+      "name": "mobile-dialog",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 2502,
+      "log": ".arena/remaining-scope-regression/mobile-dialog.log"
+    },
+    {
+      "name": "local-round",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 11607,
+      "log": ".arena/remaining-scope-regression/local-round.log"
+    },
+    {
+      "name": "offline-primary",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 7348,
+      "log": ".arena/remaining-scope-regression/offline-primary.log"
+    },
+    {
+      "name": "recovery",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 11230,
+      "log": ".arena/remaining-scope-regression/recovery.log"
+    },
+    {
+      "name": "human-acceptance",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 1833,
+      "log": ".arena/remaining-scope-regression/human-acceptance.log"
+    },
+    {
+      "name": "licensed-scenes",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 7123,
+      "log": ".arena/remaining-scope-regression/licensed-scenes.log"
+    },
+    {
+      "name": "restoration-regions",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 15475,
+      "log": ".arena/remaining-scope-regression/restoration-regions.log"
+    },
+    {
+      "name": "home-reset",
+      "status": "pass",
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "durationMs": 6722,
+      "log": ".arena/remaining-scope-regression/home-reset.log"
+    }
+  ],
+  "finishedAt": "2026-12-17T22:42:11.979Z",
+  "passed": 22,
+  "failed": 0,
+  "sourceBaseCommit": "f805b45538f9b63d2bf536b5825de2017fcc54cc",
+  "testedWorktree": "Post-APK75 licensed Kenney pieces and UI wood/shield replacements, before documentation/report commit."
+}

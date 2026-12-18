@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "file": "rocket.mp3",
+      "bytes": 31053,
+      "sha256": "f6ad598cef2e34a91e925bcf2a2fede7de2114046edb01656d0be551416119f3",
+      "repository": "ShaleGame/ShaleGame",
+      "commit": "6bb39c29e776f0db9891b6daf41f0d655c7abffb",
+      "path": "Assets/Sounds/521377__jarusca__rocket-launch.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/ShaleGame/ShaleGame/blob/6bb39c29e776f0db9891b6daf41f0d655c7abffb/Assets/Sounds/521377__jarusca__rocket-launch.mp3"
+    },
+    {
+      "file": "rotor.mp3",
+      "bytes": 26990,
+      "sha256": "c395bc54cbf02fc700338e3d5bc602942856455470203e0773c2307102a74161",
+      "repository": "factory797/quadplay",
+      "commit": "a68809c34b70653d543f8ac27e8b67dd50f6ec84",
+      "path": "sounds/loop-helicopter.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/factory797/quadplay/blob/a68809c34b70653d543f8ac27e8b67dd50f6ec84/sounds/loop-helicopter.mp3"
+    },
+    {
+      "file": "blast.wav",
+      "bytes": 149320,
+      "sha256": "d9b5f98603066ee151e7c3b3429f1d2e60d4f55058ad122101d1c3aa46a8bdc1",
+      "repository": "zuujis-cc0/opengameart-sound-effect",
+      "commit": "ab006b44403a6a01cd85bfe149f324e6bd4c8a3f",
+      "path": "150-combat-sound-effects/150gameeffectsounds/03_explosions_destruction/explosion_crunch_000_48kHz_16bit_0.78s_e875be4e_s04.wav",
+      "license": "CC0-1.0",
+      "source": "https://github.com/zuujis-cc0/opengameart-sound-effect/blob/ab006b44403a6a01cd85bfe149f324e6bd4c8a3f/150-combat-sound-effects/150gameeffectsounds/03_explosions_destruction/explosion_crunch_000_48kHz_16bit_0.78s_e875be4e_s04.wav"
+    }
+  ]
+}

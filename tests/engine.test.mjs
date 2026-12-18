@@ -36,13 +36,13 @@ test('أربعة ألوان في أغلب المراحل وخمسة في الأ�
 test('كل العوائق الستة عشر تظهر ضمن المراحل', () => {
   const seen = new Set();
   for (let n = 1; n <= TOTAL_LEVELS; n++) generateLevel(n).blockers.forEach((b) => seen.add(b.type));
-  assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).sort());
+  assert.deepEqual([...seen].sort(), Object.keys(BLOCKERS).filter(t=>!BLOCKERS[t].royal).sort());
 });
 
 test('تصنيف الأشكال إلى قطع خاصة', () => {
   const cases = [
-    [[[0,0],[0,1],[0,2],[0,3]], 'rocketV'],
-    [[[0,0],[1,0],[2,0],[3,0]], 'rocketH'],
+    [[[0,0],[0,1],[0,2],[0,3]], 'rocketH'],
+    [[[0,0],[1,0],[2,0],[3,0]], 'rocketV'],
     [[[0,0],[0,1],[0,2],[0,3],[0,4]], 'light'],
     [[[0,0],[0,1],[0,2],[1,0],[2,0]], 'tnt'],
     [[[0,0],[0,1],[1,0],[1,1]], 'propeller'],

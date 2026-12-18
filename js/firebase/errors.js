@@ -31,14 +31,18 @@ export function buildFirestoreErrorInfo(error, operationType, path, auth) {
 }
 
 export function handleFirestoreError(error, operationType, path, auth) {
-  const errInfo = buildFirestoreErrorInfo(error, operationType, path, auth);
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const original=String(error?.code||'').replace(/^firestore\//,'');
+  const code=original==='permission-denied'||/insufficient permissions|permission.denied/i.test(error?.message||'')?'permission-denied':original==='unavailable'?'unavailable':'unknown';
+  throw Object.assign(new Error(code==='permission-denied'?'Permission denied':'Cloud request failed'),{code:`firestore/${code}`});
 }
 
 export function friendlyFirebaseError(err, lang = 'ar') {
   const raw = String(err?.code || err?.message || err || '');
   const ar = lang !== 'en';
+  if(raw.includes('outbox/pending'))return ar?'حُفظ الطلب على الجهاز بانتظار تأكيد السيرفر. ستتم إعادة المحاولة تلقائيًا عند توفر الاتصال؛ الرصيد لم يُضف بعد.':'Request saved on this device awaiting server confirmation. It will retry automatically when connected; no balance has been granted yet.';
+  if(raw.includes('outbox/already-confirmed'))return ar?'أكد السيرفر هذا الطلب سابقًا؛ حدّث الحساب لعرض الرصيد.':'Server already confirmed this request; refresh your account balance.';
+  if(raw.includes('outbox/rejected'))return ar?'لم يقبل السيرفر الطلب أو انتهت صلاحيته. بقي التقدم المحلي محفوظًا، ولم تُضف مكافأة سحابية.':'Server rejected the request or it expired. Local progress remains saved; no cloud reward was granted.';
+  if(raw.startsWith('outbox/'))return ar?'تعذر حفظ أو إرسال الطلب بأمان. تحقق من الحساب ومساحة الجهاز؛ لا تمسح بيانات التطبيق.':'Could not safely save or send the request. Check the account and device storage; do not clear app data.';
   if (raw.includes('permission-denied') || raw.includes('PERMISSION_DENIED')) {
     return ar ? 'لا تملك صلاحية تنفيذ هذه العملية' : 'Permission denied';
   }
@@ -75,6 +79,13 @@ export function friendlyFirebaseError(err, lang = 'ar') {
   if (raw.includes('Not enough coins')) {
     return ar ? 'العملات لا تكفي' : 'Not enough coins';
   }
+  if(raw.includes('popup-closed-by-user')||raw.includes('cancelled-popup-request'))return ar?'أُغلقت نافذة Google قبل اكتمال الدخول. إن لم تغلقها أنت، اضغط زر Google مجددًا لتجربة طريقة اختيار الحساب البديلة.':'Google sign-in closed before completion. If you did not close it, press Google again to try the alternate account chooser.';
+  if(raw.includes('popup-blocked'))return ar?'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.':'The browser blocked the Google popup. Allow popups, then try again.';
+  if(raw.includes('google-no-accounts'))return ar?'لم تعثر خدمات Google على حساب متاح. تحقق من حسابات Google في إعدادات الهاتف وحدّث خدمات Google Play.':'Google services found no available account. Check device Google accounts and update Google Play services.';
+  if(raw.includes('google-android-config'))return ar?'إعداد Google لهذا التطبيق غير مكتمل: يجب تسجيل اسم الحزمة وبصمة توقيع APK في Google Cloud. لا تحذف حسابك أو بياناتك.':'Google Android setup is incomplete: register this APK package and signing SHA-1 in Google Cloud. Do not delete your account or data.';
+  if(raw.includes('google-client-config-missing'))return ar?'معرّف Google Web OAuth غير مضبوط في إعدادات اللعبة.':'Google Web OAuth client ID is missing from game configuration.';
+  if(raw.includes('google-in-progress'))return ar?'نافذة تسجيل Google مفتوحة؛ أكملها أولًا.':'Google sign-in is already open; complete it first.';
+  if(raw.includes('google-id-token-missing')||raw.includes('google-native-failed'))return ar?'لم يكتمل تسجيل Google الأصلي. تأكد من وجود حساب Google على الهاتف وتحديث خدمات Google Play، ثم أعد المحاولة.':'Native Google sign-in did not complete. Check that the device has a Google account and current Google Play services, then retry.';
   if (raw.includes('capacitor-google-native-plugin-required')) {
     return ar
       ? 'تسجيل Google داخل تطبيق Android يتطلب تفعيل إضافة Capacitor Native وSHA-1؛ استخدم البريد أو حساب الضيف حالياً'

@@ -1,4 +1,4 @@
-// تخزين تفضيلات الجهاز وحالة الجلسة الحالية (الأرصدة والتقدم الموثوقان يأتيان من Firebase فقط)
+// تخزين تفضيلات الجهاز وحالة الجلسة الحالية (الأرصدة والتقدم الموثوقان يأتيان من Supabase فقط)
 import { CONFIG } from '../config/game.js';
 import { SOUNDS } from '../config/sounds.js';
 
@@ -14,15 +14,15 @@ const emptyPlayer = (name = 'Player', extra = {}) => ({
   uid: '',
   name,
   email: '',
-  coins: 0,
+  coins: CONFIG.startCoins,
   gems: 0,
   stars: 0,
   level: 1,
-  lives: 0,
+  lives: CONFIG.maxLives,
   lifeAt: 0,
   boosters: { hammer: 0, arrow: 0, cannon: 0, shuffle: 0 },
   frames: [],
-  frame: '',
+  frame: '',cosmetic:'',playerId:null,bio:'',
   helped: 0,
   helpers: { rocket: 0, propeller: 0, light: 0 },
   clanId: '',
@@ -51,6 +51,7 @@ function fresh() {
     rescue: { level: 0, count: 0 },
     wheel: { at: 0, spins: 0 },
     settings: {
+      masterVolume:1,musicVolume:1,sfxVolume:1,
       music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
       quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
     },
@@ -77,6 +78,7 @@ export function migrate(d) {
   }
   for (const p of d.players) {
     p.uid ??= '';
+    if(!p.uid&&!p.localWelcomeV1){p.coins=CONFIG.startCoins;p.lives=CONFIG.maxLives;p.localWelcomeV1=true;}
     p.gems ??= 0;
     p.coins ??= 0;
     p.lives ??= 0;
@@ -105,7 +107,8 @@ export function migrate(d) {
   d.events.meta ??= {};
   d.events.cheer ??= { date: '', used: 0 };
   d.settings = {
-    music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
+    masterVolume:1,musicVolume:1,sfxVolume:1,
+      music: true, sfx: true, vibration: true, notifications: false, lang: 'ar',
     quality: 'high', anim: 'full', fps: 60, contrast: false, power: false, theme: 'ice',
     ...(d.settings || {}),
   };
@@ -165,6 +168,9 @@ export function applyServerProfile(remote) {
   if (remote.boosters) p.boosters = { hammer: 0, arrow: 0, cannon: 0, shuffle: 0, ...remote.boosters };
   if (remote.helpers) p.helpers = { rocket: 0, propeller: 0, light: 0, ...remote.helpers };
   if (Array.isArray(remote.frames)) p.frames = [...remote.frames];
+  if (remote.bio !== undefined) p.bio=remote.bio||'';
+  if (remote.cosmetic !== undefined) p.cosmetic=remote.cosmetic||'';
+  if (remote.playerId !== undefined) p.playerId=remote.playerId;
   if (remote.frame !== undefined) p.frame = remote.frame || '';
   if (remote.helped !== undefined) p.helped = Number(remote.helped) || 0;
   p.clanId = remote.clanId || '';
@@ -196,7 +202,7 @@ export function activeBan() {
 }
 
 export function createOrder() {
-  throw new Error('استخدم createGemOrder عبر Firebase');
+  throw new Error('استخدم createGemOrder عبر Supabase');
 }
 export const pendingOrders = () => 0;
 export const openReports = () => 0;

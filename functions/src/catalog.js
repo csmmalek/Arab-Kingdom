@@ -3,7 +3,7 @@
 export const GAME_DEFAULTS = {
   maxLives: 5,
   lifeMinutes: 25,
-  startCoins: 2000,
+  startCoins: 500,
   startGems: 50,
   winCoins: 50,
   startBoosters: { hammer: 3, arrow: 2, cannon: 2, shuffle: 3 },
@@ -12,9 +12,9 @@ export const GAME_DEFAULTS = {
   maxClanMembers: 50,
 };
 
-export const BASE_GEM_PRICE = { gems: 100, usd: 0.99 };
+export const BASE_GEM_PRICE = { gems: 1000, usd: 0.99 };
 export const DISCOUNT_STEP = 0.1;
-const GEM_SIZES = [100, 250, 500, 1000, 2500, 5000];
+const GEM_SIZES = [1000, 2500, 5000, 10000, 25000, 50000];
 const cents = (n) => Math.round(n * 100) / 100;
 
 export const GEM_PACKS = GEM_SIZES.map((gems, i) => {

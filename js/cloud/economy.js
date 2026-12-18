@@ -1,0 +1,16 @@
+import {purchase} from '../supabase/commerce.js';
+import {getCloudState,community,refreshProfile} from './client.js';
+import {COIN_PACKS} from '../core/commerce.js';
+import {beginRound} from './rounds.js';
+const buy=async id=>{const uid=getCloudState().user?.uid;const r=await purchase(uid,id);await refreshProfile().catch(()=>{});return r;};
+export const buyCoinPack=index=>buy('coin:'+COIN_PACKS[index]?.id);
+export const buyBooster=({boosterKey})=>buy('tool:'+boosterKey);
+export const buyFrame=()=>Promise.reject(Error('Use card album cosmetics'));
+export const spinWheelServer=()=>Promise.reject(Error('Use Supabase wheel'));
+export const openChestServer=type=>type==='daily_gift'?community('daily'):buy('chest:'+type);
+export const startLevelSessionServer=beginRound;
+export const recordLevelResult=()=>Promise.reject(Error('A verified replay is required'));
+export const consumeInGameItem=()=>Promise.reject(Error('Tools are settled atomically with a verified replay'));
+export const createGemOrder=p=>community('order',{...p,id:crypto.randomUUID()});
+export const listMyGemOrders=()=>community('orders');
+export const fetchSupportWhatsApp=async()=>(await community('state')).config?.whatsappPhone||'';

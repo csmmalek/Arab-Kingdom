@@ -9,7 +9,8 @@ const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
 const isRocket = (s) => s === 'rocketH' || s === 'rocketV';
 
 export class Game {
-  constructor(level, seed) {
+  constructor(level, seed, lightPower = 1) {
+    this.lightPower=lightPower===2?2:1;
     this.level = level;
     this.rng = makeRng(seed ?? level.seed);
     this.nextId = 1;
@@ -139,8 +140,9 @@ export class Game {
 
   // ---------- الضرر ----------
   /** source: match | adj | blast */
-  damageBlocker(obj, source, ctx, i) {
+  damageBlocker(obj, source, ctx, i, colors) {
     const def = BLOCKERS[obj.type];
+    if(obj.type==='colorbox'&&source!=='blast'&&!colors?.has(def.color))return false;
     if (def.dmg === 'key') return false;
     if (def.dmg === 'blast' && source !== 'blast') return false;
     if (def.dmg === 'match' && source === 'adj') return false;
@@ -149,14 +151,14 @@ export class Game {
     ctx.hit.add(obj.id);
     obj.hp -= obj.type === 'armored' && source === 'blast' ? 2 : 1;
     obj.last = this.turn;
-    const broken = obj.hp <= 0;
-    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type, blockerId: obj.id, broken });
+    ctx.fx.push({ type: 'crack', cell: i, blocker: obj.type, hp: Math.max(0, obj.hp), max: obj.max, destroyed: obj.hp <= 0 });
     if (obj.type === 'node') ctx.nodes.push(i);
-    if (broken) {
+    if (obj.hp <= 0) {
       for (const cell of this.cells) {
         if (cell.block === obj) cell.block = null;
         if (cell.over === obj) cell.over = null;
       }
+      if (obj.type === 'powder') ctx.queue.push({ i, special: 'powder' });
       if (obj.type === 'glaze') this.glazeBroken = true;
       this.goal(obj.type);
     }
@@ -189,12 +191,11 @@ export class Game {
     this.goal('key');
     this.keysLeft--;
     if (this.keysLeft <= 0) for (const c of this.cells) if (c.block?.type === 'royallock') {
-      const id = c.block.id;
       c.block = null;
-      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock', blockerId: id, broken: true });
+      ctx.fx.push({ type: 'crack', cell: c.i, blocker: 'royallock', hp: 0, max: 1, destroyed: true });
     }
   }
-  newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [], transformed: false, transformQueue: [] }; }
+  newCtx() { return { hit: new Set(), keep: new Set(), cleared: [], fx: [], queue: [], nodes: [], transformed:false, transformQueue:[] }; }
 
   // ---------- القطع الخاصة ----------
   area(r, c, radius) {
@@ -206,22 +207,29 @@ export class Game {
   line(r, c, horizontal) {
     return Array.from({ length: N }, (_, k) => (horizontal ? key(r, k) : key(k, c)));
   }
-  pickTarget(exclude = new Set(), ctx = null) {
+  pickTarget(exclude = new Set()) {
     const wanted = new Set(this.goals.filter((g) => g.left > 0).map((g) => g.type));
     let best = -1, bestScore = -1;
     for (const cell of this.cells) {
       if (cell.void || exclude.has(cell.i)) continue;
-      if (cell.piece && ctx?.keep?.has(cell.piece.id)) continue;
-      const b = cell.block || (cell.over && (cell.over.type !== 'gate' || cell.over.closed) ? cell.over : null);
+      const b = cell.block || cell.over;
       let score = -1;
-      if (b && b.type !== 'royallock') score = wanted.has(b.type) ? 100 : 35;
-      else if (cell.piece?.key) score = 95;
-      else if (cell.piece && wanted.has(cell.piece.color)) score = 55;
+      if (b && b.type !== 'royallock') score = wanted.has(b.type) ? 100 : 60;
+      else if (cell.piece?.key) score = 90;
+      else if (cell.piece && wanted.has(cell.piece.color)) score = 40;
       else if (cell.piece) score = 1;
       score += this.rng() * 5;
       if (score > bestScore) { bestScore = score; best = cell.i; }
     }
     return best;
+  }
+  lightTargets(color){
+    const colors=[color];
+    if(this.lightPower===2){
+      const counts=new Map();for(const cell of this.cells)if(cell.piece&&!cell.piece.special&&cell.piece.color!==color)counts.set(cell.piece.color,(counts.get(cell.piece.color)||0)+1);
+      const second=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];if(second)colors.push(second);
+    }
+    return this.cells.filter(cell=>cell.piece&&!cell.piece.special&&colors.includes(cell.piece.color)).map(cell=>cell.i);
   }
   fire(item, ctx) {
     const r = Math.floor(item.i / N), c = item.i % N;
@@ -230,17 +238,18 @@ export class Game {
     switch (item.special) {
       case 'rocketH': ctx.fx.push({ type: 'row', r, from: item.i }); blast(this.line(r, c, true)); break;
       case 'rocketV': ctx.fx.push({ type: 'col', c, from: item.i }); blast(this.line(r, c, false)); break;
+      case 'powder': ctx.fx.push({ type: 'blast', cell: item.i, radius: 1 }); blast(this.area(r, c, 1)); break;
       case 'tnt': ctx.fx.push({ type: 'blast', cell: item.i, radius: 2 }); blast(this.area(r, c, 2)); break;
       case 'light': {
         const color = this.commonColor();
-        const list = this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === color).map((x) => x.i);
-        ctx.fx.push({ type: 'zap', from: item.i, to: list, color });
+        const list = this.lightTargets(color);
+        ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: item.i, to: list });
         blast(list);
         break;
       }
       case 'propeller': {
         blast(near());
-        const t = this.pickTarget(new Set([item.i]), ctx);
+        const t = this.pickTarget(new Set([item.i]));
         if (t < 0) break;
         ctx.fx.push({ type: 'fly', from: item.i, to: t });
         if (item.carry) this.fire({ i: t, special: item.carry }, ctx);
@@ -267,7 +276,7 @@ export class Game {
         const i = ctx.nodes.shift();
         const horizontal = (this.turn + i) % 2 === 0;
         const r = Math.floor(i / N), c = i % N;
-        ctx.fx.push(horizontal ? { type: 'row', r, from: i } : { type: 'col', c, from: i });
+        ctx.fx.push(horizontal ? { type: 'row', r } : { type: 'col', c });
         this.line(r, c, horizontal).forEach((j) => this.hitCell(j, 'blast', ctx));
       }
     }
@@ -300,9 +309,9 @@ export class Game {
       if (special === 'light') {
         this.consume(at, ctx);
         const list = targetColor
-          ? this.cells.filter((x) => x.piece && !x.piece.special && x.piece.color === targetColor).map((x) => x.i)
+          ? this.lightTargets(targetColor)
           : [];
-        ctx.fx.push({ type: 'zap', from: at, to: list, color: targetColor });
+        ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: at, to: list, color: targetColor });
         blast(list);
       } else {
         this.consume(at, ctx);
@@ -319,8 +328,8 @@ export class Game {
     } else if (has('light')) {
       const other = sa === 'light' ? sb : sa;
       const color = this.commonColor();
-      const list = this.cells.filter((x) => this.movable(x) && !x.piece.special && x.piece.color === color).map((x) => x.i);
-      ctx.fx.push({ type: 'zap', from: b, to: list, color });
+      const list = this.lightTargets(color).filter(i=>this.movable(this.cells[i]));
+      ctx.fx.push({ type: 'zap',...(this.lightPower===2?{powered:true}:{}), from: b, to: list, color });
       for (const i of list) {
         const special = isRocket(other) ? (this.rng() < 0.5 ? 'rocketH' : 'rocketV') : other;
         this.cells[i].piece.special = special;
@@ -403,13 +412,12 @@ export class Game {
     const longest = Math.max(0, ...lines.map((r) => r.cells.length));
     if (longest >= 5) return 'light';
     if (lines.some((r) => r.horizontal) && lines.some((r) => !r.horizontal)) return 'tnt';
-    // متعامد مع اتجاه الصف الأربعة (أفقي -> صاروخ عمودي، عمودي -> صاروخ أفقي)
-    if (longest === 4) return lines.find((r) => r.cells.length === 4).horizontal ? 'rocketV' : 'rocketH';
+    if (longest === 4) return lines.find((r) => r.cells.length === 4).horizontal ? 'rocketH' : 'rocketV';
     if (group.runs.some((r) => r.square)) return 'propeller';
     return null;
   }
   resolveMatches(groups, preferred, ctx) {
-    const adj = new Set();
+    const adj = new Set(),adjColors=new Map();
     for (const g of groups) {
       const special = this.specialFor(g);
       let spot = null;
@@ -420,21 +428,21 @@ export class Game {
       for (const i of g.cells) {
         for (const [dr, dc] of DIRS) {
           const y = Math.floor(i / N) + dr, x = (i % N) + dc;
-          if (inB(y, x) && !g.cells.has(key(y, x))) adj.add(key(y, x));
+          if (inB(y, x) && !g.cells.has(key(y, x))) {const at=key(y,x);adj.add(at);if(!adjColors.has(at))adjColors.set(at,new Set());adjColors.get(at).add(this.cells[i].piece?.color);}
         }
         if (i === spot) {
           const p = this.cells[i].piece;
           this.goal(p.color);
           p.special = special;
           ctx.keep.add(p.id);
-          ctx.fx.push({ type: 'create', cell: i, special });
+          ctx.fx.push({ type: 'create', cell: i,special });
         } else this.hitCell(i, 'match', ctx);
       }
     }
     for (const i of adj) {
       const cell = this.cells[i];
-      if (cell.block) this.damageBlocker(cell.block, 'adj', ctx, i);
-      else if (cell.over) this.damageBlocker(cell.over, 'adj', ctx, i);
+      if (cell.block) this.damageBlocker(cell.block, 'adj', ctx, i,adjColors.get(i));
+      else if (cell.over) this.damageBlocker(cell.over, 'adj', ctx, i,adjColors.get(i));
     }
   }
 
@@ -526,8 +534,8 @@ export class Game {
     for (;;) {
       this.drain(ctx);
       if (ctx.fx.length) this.snap(ctx.fx, 'clear');
-      const fallMoves = this.gravity();
-      this.snap([], 'fall', { moves: fallMoves });
+      const moves=this.gravity();
+      this.snap([], 'fall',{moves});
       const groups = this.findMatches();
       if (!groups.length || chain++ > 60) break;
       ctx = this.newCtx();
@@ -571,12 +579,11 @@ export class Game {
     this.settleAfterTurn();
   }
   settleAfterTurn() {
-    const fallMoves = this.gravity();
-    if (fallMoves.length) this.snap([], 'fall', { moves: fallMoves });
-    const groups = this.findMatches();
-    if (groups.length) {
+    const moves=this.gravity();
+    this.snap([], 'fall',{moves});
+    if (this.findMatches().length) {
       const ctx = this.newCtx();
-      this.resolveMatches(groups, [], ctx);
+      this.resolveMatches(this.findMatches(), [], ctx);
       this.settle(ctx);
     }
   }
@@ -642,7 +649,9 @@ export class Game {
     if (a === b) {
       if (!A?.piece?.special || !this.movable(A)) return false;
       this.moves--;
+      if(this._pending?.ctx.transformQueue?.length){this.moves++;return false;}
       const pend = this._ensurePending();
+      if(pend.published){pend.ctx=this.newCtx();pend.published=false;}
       const special = A.piece.special;
       this.consume(a, pend.ctx);
       pend.ctx.queue.push({ i: a, special });
@@ -650,11 +659,13 @@ export class Game {
       if (pend.phase !== 'resolveSwap') pend.phase = 'clear';
       return true;
     }
+    if(this._pending?.ctx.transformQueue?.length)return false;
     if (!this.validSwap(a, b)) return false;
     this.moves--;
     this.swapPieces(a, b);
     this.snap([], 'swap', { cells: [a, b] });
     const pend = this._ensurePending();
+    if(pend.published){pend.ctx=this.newCtx();pend.published=false;}
     pend.pendingSwaps.push({ a, b });
     pend.turnsToClose += 1;
     pend.phase = 'resolveSwap';
@@ -666,13 +677,16 @@ export class Game {
     if (this.status !== 'playing') return false;
     const r = Math.floor(i / N), c = i % N;
     if (name === 'shuffle') {
+      if(this.hasPending())return false;
       if (!this.shuffle()) return false;
       this.snap([{ type: 'shuffle' }], 'shuffle');
       this.checkEnd();
       this.snap([], 'end');
       return true;
     }
+    if(this._pending?.ctx.transformQueue?.length)return false;
     const pend = this._ensurePending();
+    if(pend.published){pend.ctx=this.newCtx();pend.published=false;}
     const ctx = pend.ctx;
     const cell = this.cells[i];
     if (name === 'hammer') {
@@ -729,6 +743,7 @@ export class Game {
       }
       this.drain(pend.ctx);
       if (pend.ctx.fx.length) this.snap(pend.ctx.fx, 'clear', { chain: pend.chain });
+      pend.published=true;
       pend.phase = 'gravity';
       return 'clear';
     }
@@ -749,6 +764,7 @@ export class Game {
       pend.preferred = [];
       this.drain(pend.ctx);
       if (pend.ctx.fx.length) this.snap(pend.ctx.fx, 'clear', { chain: pend.chain });
+      pend.published=true;
       pend.phase = 'gravity';
       return 'clear';
     }

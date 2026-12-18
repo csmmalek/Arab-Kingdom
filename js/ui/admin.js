@@ -1,240 +1,94 @@
-// لوحة المشرف السحابية — متصلة حصراً بـ Firestore و Cloud Functions بعد التحقق من admins/{uid}
-import { db, me } from './store.js';
-import { el, btn, modal, toast, closeAll } from './dom.js';
-import { generateLevel, TOTAL_LEVELS } from '../core/levels.js';
-import { BLOCKERS } from '../core/defs.js';
-import { current } from './game-view.js';
-import { play } from './screens.js';
-import { openAccount, cloudState, cloudTopPlayers, isCloudAdmin } from './account.js';
-import { fetchSupportWhatsApp } from '../firebase/economy.js';
-import {
-  adminListGemOrders,
-  adminReviewGemOrder,
-  adminListReports,
-  adminResolveReport,
-  adminBanPlayer,
-  adminUnbanPlayer,
-  adminUpdatePublicConfig,
-  adminListTransactions,
-} from '../firebase/moderation.js';
-import { friendlyFirebaseError } from '../firebase/errors.js';
-import { t } from './i18n.js';
+import {community,getCloudState} from '../cloud/client.js';
+import {balanceAdjustment,balanceAdjustmentKey} from '../core/balance-adjustment.js';
+import {el,btn,modal as openModal,replaceContent} from './dom.js';
+import {createOwnedDialogs} from '../core/owned-dialogs.js';
+import {db} from './store.js';
+import {supabaseMessage} from '../supabase/client.js';
+export function openAdmin(){
+ const owner=getCloudState().user?.uid;if(!owner)return;const modal=createOwnedDialogs({owner,open:openModal,getOwner:()=>getCloudState().user?.uid});
+ const en=db.settings.lang==='en',t=(ar,english)=>en?english:ar,body=el('div',{class:'settings'}),m=modal(t('إدارة المملكة السحابية','Cloud kingdom administration'),body);let busy=false;const current=()=>m.root.isConnected&&owner&&getCloudState().user?.uid===owner;
+ const run=async(op,data)=>{if(busy||!current())return;busy=true;try{await community(op,data);if(!current())return;await draw();return true;}catch(e){if(current())body.prepend(el('p',{role:'alert'},supabaseMessage(e,en)));return false;}finally{busy=false;}};
+ async function section(title,load){
+  const box=el('section',{class:'admin-section','aria-label':title});body.append(box);let loading=false;
+  const retry=async()=>{if(loading||!box.isConnected||!current())return;loading=true;replaceContent(box,el('p',{role:'status'},t('جارٍ التحميل…','Loading…')));
+   try{await load(box);}catch(error){if(box.isConnected&&current())replaceContent(box,el('h3',{},title),el('p',{role:'alert'},supabaseMessage(error,en)),btn(t('إعادة تحميل هذا القسم','Retry this section'),retry,'blue small'));}finally{loading=false;}
+  };await retry();
+ }
+ function confirmChange(title,summary,op,data){
+  if(busy||!current())return;
+  // Capture the displayed payload now; later edits must not change what was approved.
+  const snapshot=JSON.parse(JSON.stringify(data)),status=el('p',{'aria-live':'polite'});
+  const panel=modal(title,[el('p',{},summary),btn(t('تأكيد التغيير','Confirm change'),async e=>{
+   if(busy||!current())return;const button=e.currentTarget;button.disabled=true;
+   if(await run(op,snapshot))panel.close();else{status.setAttribute('role','alert');status.textContent=t('لم يتأكد نجاح التغيير. راجع الحالة الحالية قبل إعادة المحاولة.','Change is unconfirmed. Review the current state before retrying.');if(button.isConnected)button.disabled=false;}
+  },'gold'),btn(t('إلغاء دون تغيير','Cancel without changes'),()=>panel.close(),'blue'),status]);
+ }
+ function saveConfig(phone,chat,clans){
+  const number=phone.value.replace(/[\s+()-]/g,'');
+  if(!/^[0-9]{0,18}$/.test(number)){body.prepend(el('p',{role:'alert'},t('رقم الدعم غير صالح؛ استخدم حتى 18 رقمًا فقط.','Invalid support number; use at most 18 digits.')));return;}
+  const on=value=>value?t('مفعّل','Enabled'):t('معطّل','Disabled');
+  confirmChange(t('تأكيد إعدادات الخدمة','Confirm service settings'),`${t('واتساب الدعم','Support WhatsApp')}: ${number||'—'} · ${t('الدردشة','Chat')}: ${on(chat.checked)} · ${t('التحالفات','Alliances')}: ${on(clans.checked)}`,'adminConfig',{whatsappPhone:number,chatEnabled:chat.checked,clansEnabled:clans.checked});
+ }
+ function saveProduct(product,cost,active){
+  const value=cost.value.trim(),price=Number(value);
+  if(!value||!Number.isInteger(price)||price<0||price>1000000){body.prepend(el('p',{role:'alert'},t('السعر يجب أن يكون عددًا صحيحًا من 0 إلى 1000000.','Price must be an integer from 0 to 1000000.')));return;}
+  confirmChange(t('تأكيد تعديل منتج المتجر','Confirm shop product change'),`${productName(product)} · ${t('السعر','Price')}: ${product.cost} → ${price} ${product.currency||''} · ${active.checked?t('مفعّل','Enabled'):t('معطّل','Disabled')}`,'adminCatalogSave',{id:product.id,cost:price,active:active.checked});
+ }
+ const field=(label,node)=>el('label',{class:'gui-control'},el('span',{},label),node);
+ async function draw(){if(!current())return;try{
+  const state=await community('adminState');if(!current())return;
+  const phone=el('input',{class:'field',type:'tel',value:state.config.whatsappPhone||'','aria-label':t('واتساب الدعم','Support WhatsApp')}),chat=el('input',{type:'checkbox',checked:state.config.chatEnabled}),clans=el('input',{type:'checkbox',checked:state.config.clansEnabled});
+  replaceContent(body,btn(t('الصلاحيات والقلوب وحالة الخدمة','Staff, hearts and service status'),async()=>{(await import('./staff-console.js')).openStaffConsole();},'blue'),el('h3',{},t('الإعدادات العامة','Public settings')),field(t('واتساب الدعم','Support WhatsApp'),phone),field(t('الدردشة','Chat enabled'),chat),field(t('التحالفات','Alliances enabled'),clans),btn(t('حفظ إعدادات السيرفر','Save server settings'),()=>saveConfig(phone,chat,clans),'gold'),el('h3',{},t('بلاغات اللاعبين','Player reports')),
+   ...state.reports.map(r=>el('article',{class:'community-card'},el('p',{},r.reason),el('small',{},r.status),el('div',{class:'social-actions'},btn(t('تم الحل','Resolve'),()=>run('adminReport',{id:r.id,status:'resolved'}),'gold small'),btn(t('تجاهل البلاغ','Dismiss'),()=>run('adminReport',{id:r.id,status:'dismissed'}),'blue small')))));
+  body.append(el('h3',{},t('إدارة اللاعبين','Player management')));
+  const search=el('input',{class:'field',placeholder:t('اسم اللاعب أو رقمه','Player name or ID'),'aria-label':t('البحث عن لاعب','Player search')}),list=el('div');body.append(search,btn(t('بحث','Search'),async()=>{try{const players=await community('adminPlayers',{search:search.value.trim()});if(!current()||!list.isConnected)return;replaceContent(list,...players.map(p=>el('article',{class:'community-card'},el('b',{},`${p.name} · ${p.playerId}`),el('p',{},`💎 ${p.gems} · 🪙 ${p.coins} · ★ ${p.stars}`),btn(t('تعديل الرصيد','Adjust balance'),()=>adjust(p),'gold small'),btn(p.banned?t('إلغاء الحظر','Unban'):t('حظر اللاعب','Ban player'),()=>{const confirm=modal(t('تأكيد تغيير حالة اللاعب؟','Confirm player status change?'),[btn(t('تأكيد','Confirm'),()=>{confirm.close();run('adminBan',{targetUid:p.uid,banned:!p.banned});},'gold')]);},'blue small'))));}catch(e){if(current()&&list.isConnected)list.textContent=supabaseMessage(e,en);}},'blue'),list);
+  await section(t('أسعار متجر الحساب','Account shop pricing'),async sectionBox=>{
+  const catalog=await community('adminCatalog');if(!sectionBox.isConnected||!current())return;sectionBox.replaceChildren();
+  const catalogBox=el('details',{class:'gui-section'},el('summary',{},t('أسعار متجر الحساب وتفعيل المنتجات','Account shop pricing and products')));sectionBox.append(catalogBox);
+  for(const product of catalog){const cost=el('input',{type:'number',class:'field',min:0,max:1000000,value:product.cost,'aria-label':t('السعر','Price')}),active=el('input',{type:'checkbox',checked:product.active,'aria-label':t('مفعّل','Enabled')});catalogBox.append(el('article',{class:'community-card'},el('b',{},productName(product)),field(t('السعر','Price'),cost),field(t('مفعّل','Enabled'),active),btn(t('حفظ','Save'),()=>saveProduct(product,cost,active),'blue small')));}
+  });
+  await section(t('سجل العمليات الإدارية','Administrative audit log'),async sectionBox=>{
+   const rows=await community('adminTransactions');if(!sectionBox.isConnected||!current())return;
+   sectionBox.replaceChildren(el('h3',{},t('سجل العمليات الإدارية','Administrative audit log')),el('p',{},t('آخر 50 عملية مسجلة على الخادم. السجل للقراءة فقط.','Latest 50 server-recorded operations. Read only.')),...rows.map(row=>el('article',{class:'community-card'},el('strong',{},row.operation),el('time',{},row.created_at||''),el('small',{dir:'ltr'},`${row.actor} → ${row.target||'—'}`),el('pre',{},JSON.stringify(row.data,null,2)))));
+  });
+  await section(t('طلبات شحن الجواهر','Gem top-up orders'),async sectionBox=>{
+  const orders=await community('adminOrders');if(!sectionBox.isConnected||!current())return;sectionBox.replaceChildren();
+  sectionBox.append(el('h3',{},t('طلبات شحن الجواهر','Gem top-up orders')),...orders.map(o=>el('article',{class:'community-card'},el('b',{},`${o.name} · ${o.gems} 💎 · $${(o.cents/100).toFixed(2)}`),el('p',{dir:'ltr'},o.phone),el('small',{},o.status),o.status==='pending'?el('div',{class:'social-actions'},btn(t('اعتماد بعد التحقق من الدفع','Approve after verifying payment'),()=>{const c=modal(t('هل تحققت فعليًا من وصول الدفع؟','Have you verified actual payment receipt?'),[btn(t('نعم، اعتماد وإضافة الرصيد','Yes, approve and credit'),()=>{c.close();run('reviewOrder',{id:o.id,decision:'approved'});},'gold')]);},'gold small'),btn(t('رفض','Reject'),()=>confirmChange(t('تأكيد رفض طلب الشحن','Confirm top-up rejection'),`${o.name} · ${o.gems} 💎 · ${o.id}`,'reviewOrder',{id:o.id,decision:'rejected'}),'blue small')):null)));
+  });
+ }catch(e){
+  if(!current())return;const denied=e?.code==='42501'&&/admin required/i.test(e?.message||'');
+  replaceContent(body,el('p',{role:'alert'},denied?t('هذا الحساب غير معتمد كمطوّر بعد. الاعتماد يُحفظ على السيرفر ويفتح الإدارة تلقائيًا بعد الموافقة.','This account is not an approved developer yet. Approval is stored on the server and unlocks administration automatically.'):supabaseMessage(e,en)),btn(t('إعادة المحاولة','Retry'),draw,'blue'));
+  if(denied){body.append(btn(t('دخول فريق الإدارة المفوض','Delegated staff access'),async()=>{(await import('./staff-console.js')).openStaffConsole();},'blue'));let requesting=false;const status=el('p',{'aria-live':'polite'}),request=btn(t('طلب صلاحية المطور لهذا الحساب','Request developer access for this account'),async()=>{
+   if(requesting||!current())return;requesting=true;request.disabled=true;
+   try{await community('requestAdmin');if(!current())return;status.setAttribute('role','status');status.textContent=t('طلبك مسجّل وينتظر الاعتماد. أرسل رقم اللاعب لمالك المشروع لتحديد حسابك؛ لا تُمنح الصلاحية لبقية اللاعبين تلقائيًا.','Your request is registered and awaits approval. Share your player ID with the project owner to identify your account; other players are not granted access automatically.');}
+   catch(error){if(current()){status.setAttribute('role','alert');status.textContent=supabaseMessage(error,en);request.disabled=false;}}
+   finally{requesting=false;}
+  },'gold');body.append(request,status);}
+ }}
+ function productName(p){const [kind,id]=p.id.split(':');return ({hammer:t('المطرقة','Hammer'),arrow:t('السهم','Arrow'),cannon:t('المدفع','Cannon'),shuffle:t('الخلط','Shuffle'),snow:t('صندوق الثلج','Snow chest'),royal:t('صندوق ملكي','Royal chest'),treasure:t('خزنة القصر','Palace vault')})[id]||(kind==='coin'?`${id.slice(1)} 🪙`:t('منتج متجر','Shop product'));}
+ function adjust(player){
+  if(!current())return;
+  const key=balanceAdjustmentKey(owner),legacyKey='arab-kingdom-admin-adjust-v1';let pending;
+  try{
+   // Legacy commands have no actor binding: never replay them under this account.
+   if(localStorage.getItem(legacyKey))throw Error('LEGACY_ADJUSTMENT');
+   const raw=localStorage.getItem(key);if(raw)pending=balanceAdjustment(JSON.parse(raw));
+  }catch{body.prepend(el('p',{role:'alert'},t('يوجد طلب رصيد محفوظ غير قابل للتحقق. لا يمكن إرساله تلقائيًا؛ راجع سجل الإدارة أولًا.','An unverifiable saved balance request exists. It cannot be replayed automatically; review the audit log first.')));return;}
+  if(pending&&pending.targetUid!==player.uid){body.prepend(el('p',{role:'alert'},t('أكمل تعديل اللاعب السابق أولًا.','Complete the previous player adjustment first.')));return;}
+  const coins=el('input',{class:'field',type:'number',step:1,min:-1000000,max:1000000,value:pending?.coins??0}),gems=el('input',{class:'field',type:'number',step:1,min:-1000000,max:1000000,value:pending?.gems??0}),reason=el('select',{class:'field'},el('option',{value:'development'},t('اختبار تطوير','Development test')),el('option',{value:'compensation'},t('تعويض موثّق','Verified compensation')),el('option',{value:'event reward'},t('مكافأة فعالية','Event reward'))),status=el('p',{'aria-live':'polite'});
+  if(pending)reason.value=pending.reason;
+  const freeze=()=>{coins.disabled=gems.disabled=reason.disabled=!!pending;};freeze();
+  const panel=modal(`${t('تعديل رصيد','Adjust balance')} · ${player.name} · ${player.playerId}`,[field(t('تغيير العملات (+ / −)','Coin change (+ / −)'),coins),field(t('تغيير الجواهر (+ / −)','Gem change (+ / −)'),gems),field(t('السبب','Reason'),reason),el('p',{},t('عند انقطاع الاتصال تُعاد نفس العملية المحفوظة، ولا يُنشأ تعديل جديد.','After a connection failure, retry the saved operation, not a new adjustment.')),btn(t('تأكيد وحفظ في سجل الإدارة','Confirm and audit adjustment'),async e=>{
+   if(busy||!current())return;const button=e.currentTarget;button.disabled=true;
+   try{
+    const payload=pending||balanceAdjustment({id:crypto.randomUUID(),targetUid:player.uid,coins:coins.value,gems:gems.value,reason:reason.value});
+    localStorage.setItem(key,JSON.stringify(payload));pending=payload;freeze();
+    if(await run('adminAdjust',payload)){localStorage.removeItem(key);panel.close();}
+    else status.textContent=t('لم يتأكد النجاح. احتُفظ بنفس الطلب لإعادة المحاولة.','Success is unconfirmed. The same request is retained for retry.');
+   }catch(error){status.setAttribute('role','alert');status.textContent=error.message==='INVALID_ADJUSTMENT'?t('أدخل تغييرًا صحيحًا غير صفري بأعداد صحيحة ضمن ±1000000.','Enter nonzero integer changes within ±1000000.'):t('تعذر حفظ الطلب بأمان؛ لم يُعلن نجاح العملية.','Could not safely save the request; no success is assumed.');}
+   finally{if(button.isConnected)button.disabled=false;}
+  },'gold'),status]);
+ }
 
-const fbLang = () => (db.settings.lang === 'en' ? 'en' : 'ar');
-const field = (value, label, type = 'text') => el('input', { class: 'field', type, value: String(value ?? ''), placeholder: label, 'aria-label': label });
-const row = (...k) => el('div', { class: 'row wrap' }, k);
-
-function cloudOrdersPage(box) {
-  box.replaceChildren(el('p', { class: 'note dim' }, t('loading')));
-  adminListGemOrders(40).then((orders) => {
-    const pending = orders.filter((o) => o.status === 'pending');
-    const totalUsd = pending.reduce((s, o) => s + Number(o.usd || 0), 0);
-    const list = orders.map((o) => {
-      const review = async (triggerBtn, decision) => {
-        triggerBtn.disabled = true;
-        try {
-          await adminReviewGemOrder({ orderId: o.id, decision });
-          toast(`✓ ${o.id} (${decision})`);
-          cloudOrdersPage(box);
-        } catch (err) {
-          toast(friendlyFirebaseError(err, fbLang()));
-          triggerBtn.disabled = false;
-        }
-      };
-      return el('div', { class: 'row wrap' },
-        el('span', {},
-          el('b', { dir: 'ltr' }, `#${o.id}`),
-          el('small', { dir: 'ltr' }, `${o.packId} · ${o.gems}💎 · $${Number(o.usd || 0).toFixed(2)}`),
-          el('small', {}, `${o.playerName || o.uid} · 📱 ${o.phone || '—'}`),
-          el('small', { dir: 'ltr' }, `uid: ${o.uid}`)),
-        el('b', { class: `status ${o.status}` }, o.status),
-        o.status === 'pending' ? btn('موافقة وإضافة الجواهر', (e) => review(e.currentTarget, 'approved'), 'gold small') : null,
-        o.status === 'pending' ? btn('رفض', (e) => review(e.currentTarget, 'rejected'), 'blue small') : null);
-    });
-    box.replaceChildren(
-      row(el('p', { class: 'note' }, `طلبات قيد الانتظار: ${pending.length} · $${totalUsd.toFixed(2)}`), btn('تحديث', () => cloudOrdersPage(box), 'blue small')),
-      ...(list.length ? list : [el('p', { class: 'note' }, 'لا توجد طلبات شحن بعد.')]),
-    );
-  }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
-}
-
-function cloudReportsPage(box) {
-  box.replaceChildren(el('p', { class: 'note dim' }, t('loading')));
-  adminListReports(40).then((reports) => {
-    const resolve = async (triggerBtn, reportId, status) => {
-      triggerBtn.disabled = true;
-      try {
-        await adminResolveReport({ reportId, status });
-        toast('✓ ' + status);
-        cloudReportsPage(box);
-      } catch (err) {
-        toast(friendlyFirebaseError(err, fbLang()));
-        triggerBtn.disabled = false;
-      }
-    };
-    const items = reports.map((r) => el('div', { class: 'row wrap' },
-      el('span', {},
-        el('b', { dir: 'ltr' }, `#${r.id} [${r.context || 'support'}]`),
-        el('small', { dir: 'ltr' }, `from: ${r.reporterUid}${r.targetUid ? ` → target: ${r.targetUid}` : ''}`),
-        el('small', {}, r.reason || '')),
-      el('b', { class: `status ${r.status}` }, r.status),
-      r.status === 'open' ? btn('حلّ', (e) => resolve(e.currentTarget, r.id, 'resolved'), 'gold small') : null,
-      r.status === 'open' ? btn('تجاهل', (e) => resolve(e.currentTarget, r.id, 'dismissed'), 'blue small') : null,
-      r.targetUid ? btn('حظر 24س', async (e) => {
-        e.currentTarget.disabled = true;
-        try {
-          await adminBanPlayer({ targetUid: r.targetUid, reason: r.reason || 'Report action', hours: 24 });
-          toast('✓ Banned 24h');
-        } catch (err) {
-          toast(friendlyFirebaseError(err, fbLang()));
-          e.currentTarget.disabled = false;
-        }
-      }, 'blue small') : null));
-
-    box.replaceChildren(
-      row(el('h3', {}, 'البلاغات السحابية'), btn('تحديث', () => cloudReportsPage(box), 'blue small')),
-      ...(items.length ? items : [el('p', { class: 'note' }, 'لا توجد بلاغات بعد.')]),
-    );
-  }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
-}
-
-function cloudTransactionsPage(box) {
-  box.replaceChildren(el('p', { class: 'note dim' }, t('loading')));
-  adminListTransactions(40).then((txs) => {
-    const items = txs.map((tx) => el('div', { class: 'row wrap' },
-      el('span', {},
-        el('b', {}, tx.summary || tx.type),
-        el('small', { dir: 'ltr' }, `${tx.uid} · ${tx.refId || tx.id}`)),
-      el('b', { dir: 'ltr' }, `${tx.deltaCoins ? `${tx.deltaCoins > 0 ? '+' : ''}${tx.deltaCoins}🪙 ` : ''}${tx.deltaGems ? `${tx.deltaGems > 0 ? '+' : ''}${tx.deltaGems}💎` : ''}`)));
-    box.replaceChildren(
-      row(el('h3', {}, 'سجل المعاملات'), btn('تحديث', () => cloudTransactionsPage(box), 'blue small')),
-      ...(items.length ? items : [el('p', { class: 'note' }, 'لا توجد معاملات بعد.')]),
-    );
-  }).catch((err) => box.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(err, fbLang()))));
-}
-
-function cloudModerationPage(box) {
-  const uidInput = field('', 'UID اللاعب');
-  const reasonInput = field('', 'سبب الحظر');
-  const hoursInput = field(24, 'ساعات (0 = دائم)', 'number');
-  const waInput = field('', 'رقم واتساب الدعم (مثال: 966501234567)');
-  waInput.dir = 'ltr';
-
-  fetchSupportWhatsApp().then((ph) => { if (ph) waInput.value = ph; }).catch(() => {});
-
-  box.replaceChildren(
-    el('h3', {}, 'الحظر السحابي'),
-    uidInput,
-    reasonInput,
-    hoursInput,
-    row(
-      btn('حظر اللاعب', async (e) => {
-        const targetUid = uidInput.value.trim();
-        if (!targetUid) return toast('أدخل UID');
-        e.currentTarget.disabled = true;
-        try {
-          await adminBanPlayer({ targetUid, reason: reasonInput.value.trim(), hours: Number(hoursInput.value) || 0 });
-          toast('✓ تم الحظر');
-        } catch (err) {
-          toast(friendlyFirebaseError(err, fbLang()));
-        } finally {
-          e.currentTarget.disabled = false;
-        }
-      }, 'gold small'),
-      btn('فك الحظر', async (e) => {
-        const targetUid = uidInput.value.trim();
-        if (!targetUid) return toast('أدخل UID');
-        e.currentTarget.disabled = true;
-        try {
-          await adminUnbanPlayer(targetUid);
-          toast('✓ تم فك الحظر');
-        } catch (err) {
-          toast(friendlyFirebaseError(err, fbLang()));
-        } finally {
-          e.currentTarget.disabled = false;
-        }
-      }, 'blue small'),
-    ),
-    el('h3', {}, 'إعداد واتساب الدعم'),
-    waInput,
-    btn('حفظ رقم الواتساب', async (e) => {
-      e.currentTarget.disabled = true;
-      try {
-        await adminUpdatePublicConfig({ whatsappPhone: waInput.value.trim() });
-        toast('✓ تم التحديث');
-      } catch (err) {
-        toast(friendlyFirebaseError(err, fbLang()));
-      } finally {
-        e.currentTarget.disabled = false;
-      }
-    }, 'gold small'),
-  );
-}
-
-function cloudPage(box) {
-  const st = cloudState();
-  const info = el('div', { class: 'note' });
-  const list = el('div');
-  info.textContent = st.configured
-    ? `Firebase: ${st.user?.email || '—'} · uid: ${st.user?.uid || '—'}`
-    : 'لم تُضبط Firebase.';
-  const load = async () => {
-    if (!st.configured || !st.user) { list.replaceChildren(el('p', { class: 'note' }, 'سجّل الدخول أولاً.')); return; }
-    list.replaceChildren(el('p', { class: 'note' }, '…'));
-    try {
-      const admin = await isCloudAdmin();
-      const rows = await cloudTopPlayers(25);
-      list.replaceChildren(
-        el('p', { class: 'note' }, admin ? '✓ حسابك مشرف موثّق' : '✗ حسابك ليس مشرفاً'),
-        el('h3', {}, 'أفضل اللاعبين'),
-        ...rows.map((r, i) => el('div', { class: 'row' },
-          el('b', {}, `#${i + 1}`),
-          el('span', {}, r.name || r.uid),
-          el('small', { dir: 'ltr' }, r.uid),
-          el('b', {}, `⭐ ${r.stars || 0} · Lv ${r.level || 1}`))),
-      );
-    } catch (e) { list.replaceChildren(el('p', { class: 'note err' }, friendlyFirebaseError(e, fbLang()))); }
-  };
-  box.append(el('h3', {}, '☁️ السحابة'), info,
-    row(btn('حساب Firebase', () => openAccount(), 'gold small'), btn('تحديث', load, 'blue small')),
-    list);
-  load();
-}
-
-function levels(box) {
-  const n = field(me().level, `رقم المرحلة 1..${TOTAL_LEVELS}`, 'number');
-  const pick = () => Math.max(1, Math.min(TOTAL_LEVELS, Number(n.value) || 1));
-  const type = el('select', { class: 'field', 'aria-label': 'عائق' }, Object.entries(BLOCKERS).map(([k, v]) => el('option', { value: k }, `${v.ar} (${v.from}+)`)));
-  box.append(n,
-    row(btn('اختبار المرحلة', () => play(pick(), { test: true }), 'gold small')),
-    type, btn('اختبار هذا العائق', () => { for (let i = 1; i <= TOTAL_LEVELS; i++) if (generateLevel(i).blockers.some((b) => b.type === type.value)) return play(i, { test: true }); }, 'blue small'),
-    row(btn('فوز اختباري', () => { if (!current) return toast('ابدأ مرحلة أولاً'); closeAll(); current.win(); }, 'gold small'),
-      btn('خسارة اختبارية', () => { if (!current) return toast('ابدأ مرحلة أولاً'); closeAll(); current.lose(); }, 'blue small')));
-}
-
-export async function openAdmin() {
-  const ok = await isCloudAdmin();
-  if (!ok) {
-    toast(t('cloudNoAdmin'));
-    return;
-  }
-  closeAll();
-  const box = el('div', { class: 'admin' });
-  const pages = {
-    'الطلبات': cloudOrdersPage,
-    'البلاغات': cloudReportsPage,
-    'المعاملات': cloudTransactionsPage,
-    'الحظر والإعدادات': cloudModerationPage,
-    'السحابة': cloudPage,
-    'المراحل': levels,
-  };
-  let active = 'الطلبات';
-  const draw = () => {
-    box.replaceChildren(el('div', { class: 'tabs' }, Object.keys(pages).map((k) => btn(k, () => { active = k; draw(); }, `tab ${k === active ? 'selected' : ''}`))));
-    const body = el('div');
-    box.append(body, el('small', { class: 'note' }, 'متصل بـ Firebase Admin (Firestore + Cloud Functions).'));
-    pages[active](body, draw);
-  };
-  draw();
-  modal('Admin · ☁️', box);
+ draw();return m;
 }

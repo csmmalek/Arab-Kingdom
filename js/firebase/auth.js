@@ -1,3 +1,4 @@
+import {createGoogleBridge} from '../native/google.js';
 // Firebase Authentication: Email/Password, Google Popup, Password Reset, Guest (Anonymous) & Account Linking
 import { getServices, getFirebaseState } from './client.js';
 import { sanitizeName } from './validators.js';
@@ -27,7 +28,8 @@ export function isCapacitorNative() {
   }
 }
 
-async function getCapacitorGoogleCredential(authMod) {
+const nativeGoogleToken=createGoogleBridge({getConfig:()=>getFirebaseState().config});
+async function getCapacitorGoogleCredential(authMod, options) {
   const nativeAuth = globalThis.Capacitor?.Plugins?.FirebaseAuthentication;
   if (typeof nativeAuth?.signInWithGoogle === 'function') {
     const res = await nativeAuth.signInWithGoogle();
@@ -36,15 +38,19 @@ async function getCapacitorGoogleCredential(authMod) {
       return authMod.GoogleAuthProvider.credential(idToken);
     }
   }
+  if(globalThis.Capacitor?.isPluginAvailable?.('SocialLogin')){
+    const token=await nativeGoogleToken(options);
+    return authMod.GoogleAuthProvider.credential(token);
+  }
   const err = new Error('Native Google Sign-In plugin is required on Android Capacitor.');
   err.code = 'auth/capacitor-google-native-plugin-required';
   throw err;
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(options) {
   const { authMod, auth } = await getServices();
   if (isCapacitorNative()) {
-    const credential = await getCapacitorGoogleCredential(authMod);
+    const credential = await getCapacitorGoogleCredential(authMod, options);
     return authMod.signInWithCredential(auth, credential);
   }
   const provider = new authMod.GoogleAuthProvider();

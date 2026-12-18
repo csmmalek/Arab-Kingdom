@@ -3,7 +3,7 @@ export const CONFIG = {
   version: '1.0.0',
   maxLives: 5,
   lifeMinutes: 25,
-  startCoins: 2000,
+  startCoins: 500,
   startGems: 50,
   winCoins: 50,
   prices: { hammer: 300, arrow: 400, cannon: 600, shuffle: 200, lives: 900, moves: 700 },
@@ -12,5 +12,5 @@ export const CONFIG = {
   extraSpinGems: 15,
   wheelHours: 4,
   startBoosters: { hammer: 3, arrow: 2, cannon: 2, shuffle: 3 },
-  flags: { shop: true, clans: true, leaderboard: true, idleHint: true },
+  flags: { socialPreview: false, localAccount: false, shop: true, clans: true, leaderboard: true, idleHint: true },
 };

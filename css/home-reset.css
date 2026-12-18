@@ -1,0 +1,62 @@
+/* First structural rebuild: a palace-led home, with real progress and no fake
+   event timers. This sheet only owns .home; gameplay geometry is independent. */
+.home .sunny-home>.scene-video{object-position:center 46%;object-fit:cover}
+.home .sunny-home>.scene-shade{background:linear-gradient(#22463518,transparent 28%,transparent 68%,#2f4d2166)}
+.home main{padding:76px 86px 12px!important;gap:9px}
+.home main>.brand,.home main>.level-banner{display:none}
+.home .home-region-progress{position:absolute;left:10px;right:10px;top:5px;width:calc(100% - 20px);min-height:58px;padding:5px 8px;display:flex;gap:8px;align-items:center;direction:ltr;border:3px solid #ffe2a0!important;border-bottom:4px solid #8b5325!important;border-radius:17px!important;background:linear-gradient(#ad763c99,#70401dbb),url('../assets/ui-kenney/wood.png') center/100% 100%!important;box-shadow:0 0 0 2px #8a5125,0 3px 6px #2e4b3155;z-index:4}
+.home-region-progress>img{width:38px;height:42px;object-fit:contain;flex:0 0 38px}
+.home-region-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.home-region-label{font-size:11px;line-height:1.4;color:#fff2c9;direction:rtl}
+.home-region-track{position:relative;display:block;height:20px;border-radius:8px;border:1px solid #ead589;background:#3c4523;overflow:hidden;box-shadow:inset 0 2px 3px #25381577}
+.home-region-track i{display:block;height:100%;background:linear-gradient(#cde97b,#70ac36);border-radius:7px;min-width:0}
+.home-region-track strong{position:absolute;inset:0;display:grid;place-items:center;font:bold 13px/1 system-ui;color:#fff8df;text-shadow:0 1px 2px #203518}
+.home main>.home-shortcuts{top:82px;bottom:142px;width:78px;padding:3px 2px 8px;gap:12px;scrollbar-width:none;justify-content:flex-start}
+.home main>.home-rail-left{left:4px}.home main>.home-rail-right{right:4px}
+.home .home-shortcuts>.feature-entry{width:72px;font-size:11px;gap:0;flex:0 0 auto;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.home .home-shortcuts .feature-disc{width:60px;height:60px;border:3px solid #ffe49c;background:radial-gradient(circle at 35% 20%,#b9d468,#5b8d39 58%,#304e29);box-shadow:inset 0 0 0 2px #a06a2c,0 3px 0 #855121,0 5px 7px #334e2d66;overflow:visible}
+.home .home-shortcuts .feature-art{width:85%;height:85%;filter:drop-shadow(0 2px 1px #3c381d66)}
+.home .home-shortcuts .feature-label{position:relative;z-index:1;width:72px;max-width:72px;min-height:22px;margin-top:-3px;padding:2px 3px;border:1px solid #eac47a;border-radius:6px 6px 10px 10px;background:linear-gradient(#a66a30,#6d3e1a);color:#fff2cf;font-size:10px;line-height:1.4;text-shadow:0 1px 1px #43270e;box-shadow:0 2px 1px #60401d55}
+.home .events-entry .feature-disc{background:radial-gradient(#edbf66,#a96c2a 65%,#704720)}
+.home .cards-entry .feature-disc{background:radial-gradient(#bf91de,#70418a 65%,#4c3465)}
+.home .season-entry .feature-disc{background:radial-gradient(#e8999c,#aa4560 65%,#6b3447)}
+.home .tasks-entry .feature-disc{background:radial-gradient(#c9db78,#839f3d 65%,#4d6b29)}
+.home .feature-disc::after{display:none}
+.home .castle{align-items:flex-end;justify-content:flex-start;min-height:60px;pointer-events:none}
+.home .castle .living-king{height:clamp(90px,17dvh,145px);width:92px;flex:0 0 92px;pointer-events:auto;align-self:flex-end;filter:drop-shadow(0 4px 3px #29402755)}
+.home .home-power-light{min-height:46px;max-width:232px;padding:3px 6px;gap:5px;border:2px solid #e6c37a;background:linear-gradient(#516b30ee,#334b27ee)}
+.home .power-light-art{width:40px;height:40px;flex-basis:40px}
+.home .power-light-copy b{font-size:11px}.home .power-light-copy small{font-size:9px}
+.home .play-row{grid-template-columns:32px minmax(0,220px) 32px;gap:6px;flex-shrink:0;max-width:100%;margin-bottom:4px}
+.home .play-row>.round{width:32px;height:38px;min-width:32px;padding:3px}
+.home .play-row>.btn.big.play{min-height:65px;padding:5px 6px;border-radius:18px;animation:none}
+.home .play-row>.play b{font-size:21px}.home .play-row>.play small{font-size:11px;line-height:1.4}
+.home .play-row>.play::after{animation:none;display:none}
+.home>.navbar{padding-top:8px;padding-bottom:max(5px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin:0}
+.home .garden-sprig{bottom:9%;width:60px}
+@media(max-height:700px){.home main{padding:65px 77px 9px!important;gap:6px}.home .home-region-progress{min-height:52px;top:3px}.home main>.home-shortcuts{top:65px;bottom:120px;width:70px;gap:9px}.home .home-shortcuts>.feature-entry{width:64px}.home .home-shortcuts .feature-disc{width:51px;height:51px}.home .home-shortcuts .feature-label{width:64px;font-size:9px;max-width:64px;min-height:19px}.home .castle .living-king{height:90px;width:70px;flex-basis:70px}.home .home-power-light{min-height:40px}.home .power-light-art{width:34px;height:34px;flex-basis:34px}.home .play-row>.btn.big.play{min-height:55px}.home .play-row>.play b{font-size:18px}}
+@media(max-width:350px){.home main{padding-inline:73px!important}.home main>.home-shortcuts{width:64px}.home .home-shortcuts>.feature-entry{width:60px}.home .home-shortcuts .feature-label{width:60px;max-width:60px}.home .play-row{grid-template-columns:28px minmax(0,1fr) 28px;gap:3px}.home .play-row>.round{width:28px;min-width:28px;height:34px}.home .play-row>.play b{font-size:16px}.home-region-label{font-size:10px}}
+@media(min-height:701px){.home main>.home-shortcuts{top:78px;bottom:124px;gap:5px;padding-bottom:4px}}
+
+/* Real restoration region navigation; 3 areas share the existing earned-star wallet. */
+.restoration-region-tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0;flex-shrink:0;scrollbar-width:thin}
+.restoration-region-tabs button{flex:1 0 95px;font-size:12px;min-height:46px;white-space:normal}
+.built-region-scene{overflow:hidden;border-radius:18px;border:3px solid #dbb36b;background:#d9bc88;max-height:390px;aspect-ratio:672/900;margin:auto}
+.built-region-scene canvas{display:block;width:100%;height:100%;object-fit:cover}
+.garden-art.estate-expanded .built-region-scene{max-height:none}
+@media(max-height:650px){.built-region-scene{max-height:240px}.restoration-region-tabs button{min-height:40px}}
+.round-brief-mode{color:#176a59;font-weight:800;text-align:center}
+.round-brief-moves{display:block;text-align:center;background:#fff0c1;border:2px solid #d5ad61;border-radius:20px;padding:8px;font-size:22px}
+.round-brief-goals{flex-wrap:wrap}.round-brief-goals .prep-goal{min-width:76px;flex-direction:column;gap:3px;font-size:12px}
+.round-brief-goals .prep-goal b{font-size:20px}
+/* Earned cloud chest inventory: server state, separate from card rarity. */
+.vault-summary{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#13584e;border:2px solid #dfbd6b;border-radius:18px;gap:10px;color:#fff2c9}
+.vault-summary b{font-size:26px}.vault-chest{border:2px solid var(--vault-color);border-radius:20px;background:linear-gradient(145deg,#144f48,#122b37);color:#fff1cd;padding:12px;margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.vault-chest h3,.vault-chest p{margin:2px}.vault-chest>.note{color:#f0dfb5}.vault-chest-art{width:94px;height:80px;object-fit:contain}.vault-chest>b{color:var(--vault-color)}
+.vault-clock{font-variant-numeric:tabular-nums;font-size:18px;color:#f6da88}.vault-chest button{width:100%;min-height:44px}
+@media(max-height:650px){.vault-chest-art{width:72px;height:62px}}
+.vault-chest-art{width:112px;height:112px;border-radius:16px;border:1px solid var(--vault-color)}
+@media(max-height:650px){.vault-chest-art{width:88px;height:88px}}
+.vault-keys{display:flex;align-items:center;gap:8px}.vault-key-icon{width:30px;height:36px;object-fit:contain}
+.kingdom-trial{padding:16px;border:2px solid #dfb56d;background:linear-gradient(145deg,#175f52,#123c42);border-radius:18px;margin:12px 0;color:#fff0c4;display:flex;flex-direction:column;gap:8px}
+.kingdom-trial h3,.kingdom-trial p{margin:0}.trial-record{color:#b8efb2}.atlas-tabs{flex-wrap:wrap}
