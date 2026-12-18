@@ -1,0 +1,29 @@
+{
+  "scope": "Production MatchBoard.cs and LevelCatalog.cs linked into a .NET 8 executable, C# 7.3 syntax. Not Unity Editor, KingdomApp compilation, rendering, Android, live accounts or human acceptance.",
+  "run": {
+    "databaseId": 50292951366,
+    "headSha": "28a9a9d6cfcfd66b325cd148e25385a67a5b479d",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50292951366"
+  },
+  "assertions": 289280,
+  "groups": [
+    "100 seeded initial boards stable and playable",
+    "single and parallel turn reservations and animation tracks",
+    "color goal accounting, ice damage and campaign round termination",
+    "dead board regeneration and stationary ice",
+    "win and loss deferred until turn presentation completes"
+  ],
+  "localNodeSuite": {
+    "tests": 364,
+    "passed": 364,
+    "failed": 0,
+    "scope": "Existing web tests and Unity source/asset contract checks; not Unity execution."
+  },
+  "earlierFailure": {
+    "runId": 50292730987,
+    "problem": "Unresolved horizontal match across active-column boundaries",
+    "resolution": "Inspect full-board matches and reject crossing reservations atomically; restore cells, ice and deterministic refill RNG on rejection."
+  }
+}
