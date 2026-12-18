@@ -13,8 +13,8 @@ namespace ArabKingdom
         readonly Image[,] tiles=new Image[8,8];
         readonly Image[,] iceTiles=new Image[8,8];
         readonly Text[,] iceLabels=new Text[8,8];
-        static readonly string[] KindNames={"LION","CROWN","DIAMOND","HEXAGON","PEARL"};
-        readonly Color[] colors={new Color(1,.72f,.16f),new Color(.94f,.22f,.29f),new Color(.2f,.77f,.98f),new Color(.66f,.36f,.95f),new Color(.35f,.88f,.6f)};
+        readonly Sprite[] powerArt=new Sprite[6];
+        readonly Color[] colors={new Color(1,.72f,.16f),new Color(.2f,.55f,.98f),new Color(.2f,.8f,.45f),new Color(.94f,.22f,.29f),new Color(.66f,.36f,.95f)};
         Text status; Sprite[] pieces; int generation; int playingLevel; bool resultShown;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartApp()
@@ -35,7 +35,8 @@ namespace ArabKingdom
             transient=new TransientImagePool(go.transform);
             audioCues=gameObject.AddComponent<KingdomAudio>();
             var names=new[]{"lion","crown","diamond","hexagon","pearl"};pieces=new Sprite[5];
-            for(int i=0;i<5;i++){var texture=Resources.Load<Texture2D>("Pieces/"+names[i]);if(texture!=null)pieces[i]=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);}
+            for(int i=0;i<5;i++)pieces[i]=LoadSprite(VisualCatalog.GemAsset(i))??LoadSprite("Pieces/"+names[i]);
+            for(int i=1;i<powerArt.Length;i++)powerArt[i]=LoadSprite(VisualCatalog.PowerAsset((MatchBoard.Power)i));
             Home();
         }
         GameObject Box(string name,Transform parent,Color color,Vector2 pos,Vector2 size)
@@ -90,7 +91,7 @@ namespace ArabKingdom
         }
         void Refresh()
         {
-            status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\n"+(model.TargetKind<0?"ANY PIECES":KindNames[model.TargetKind])+"  "+Mathf.Min(model.GoalCollected,model.Target)+" / "+model.Target+"\nICE LAYERS LEFT  "+model.IceRemaining;
+            status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\n"+(model.TargetKind<0?"ANY PIECES":VisualCatalog.GemLabel(model.TargetKind))+"  "+Mathf.Min(model.GoalCollected,model.Target)+" / "+model.Target+"\nICE LAYERS LEFT  "+model.IceRemaining;
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x)){Paint(x,y);PaintIce(x,y,model.IceAt(x,y));}
         }
         void PaintIce(int x,int y,int hp)
@@ -129,16 +130,23 @@ namespace ArabKingdom
             root.GetChild(root.childCount-1).SetParent(overlay.transform,false);
         }
         static Vector2 CellPosition(int x,int y) => new Vector2((x-3.5f)*49,(y-3.5f)*49);
+        static Sprite LoadSprite(string path)
+        {
+            var texture=Resources.Load<Texture2D>(path);
+            return texture==null?null:Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100);
+        }
         void SetKind(Image image,int kind,MatchBoard.Power power=MatchBoard.Power.None)
         {
-            image.sprite=pieces[kind];image.color=pieces[kind]!=null?Color.white:colors[kind];
+            bool illustrated=power!=MatchBoard.Power.None && powerArt[(int)power]!=null;
+            image.sprite=illustrated?powerArt[(int)power]:pieces[kind];image.preserveAspect=true;
+            image.color=image.sprite!=null?Color.white:colors[kind];
             var badge=image.GetComponentInChildren<Text>(true);
             if(badge==null && power!=MatchBoard.Power.None)
             {
                 badge=Label("",image.transform,new Vector2(0,-10),new Vector2(36,22),20);
                 badge.raycastTarget=false;badge.color=new Color(.9f,.12f,.4f);badge.fontStyle=FontStyle.Bold;
             }
-            if(badge!=null)badge.text=power==MatchBoard.Power.RowRocket?"H":power==MatchBoard.Power.ColumnRocket?"V":power==MatchBoard.Power.Bomb?"B":power==MatchBoard.Power.ColorBall?"L":power==MatchBoard.Power.Propeller?"P":"";
+            if(badge!=null)badge.text=illustrated?"":power==MatchBoard.Power.RowRocket?"H":power==MatchBoard.Power.ColumnRocket?"V":power==MatchBoard.Power.Bomb?"B":power==MatchBoard.Power.ColorBall?"L":power==MatchBoard.Power.Propeller?"P":"";
         }
         IEnumerator Present(MatchBoard.Turn turn,int version)
         {
@@ -171,13 +179,34 @@ namespace ArabKingdom
                     else size=Vector2.one*20;
                     Color tint=rocket?new Color(1,.83f,.25f,.8f):effect.Power==MatchBoard.Power.Bomb?new Color(1,.35f,.15f,.35f):new Color(.65f,.3f,1,.3f);
                     var beam=transient.Rent(boardRoot,"Booster effect",position,size,tint);beams.Add(beam);
+                    if(effect.Power==MatchBoard.Power.Propeller){beam.sprite=powerArt[(int)effect.Power];beam.preserveAspect=true;beam.color=Color.white;beam.rectTransform.sizeDelta=Vector2.one*42;}
                     if(effect.Power==MatchBoard.Power.Propeller && effect.Target>=0)flights[beam]=new[]{position,CellPosition(effect.Target%8,effect.Target/8)};
+                }
+                var sparks=new System.Collections.Generic.Dictionary<Image,Vector2[]>();int bursts=0;
+                foreach(int p in step.Removed)
+                {
+                    if(bursts++>=12)break;
+                    Vector2 origin=CellPosition(p%8,p/8);
+                    for(int i=0;i<3;i++)
+                    {
+                        float angle=(p*137+i*120)*Mathf.Deg2Rad;
+                        var spark=transient.Rent(boardRoot,"Gem shard",origin,Vector2.one*12,Color.white);
+                        spark.sprite=pieces[step.Before[p%8,p/8]];spark.preserveAspect=true;
+                        sparks[spark]=new[]{origin,origin+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*30};
+                    }
                 }
                 time=0;
                 while(time<.13f)
                 {
                     time+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(time/.13f);
-                    foreach(var flight in flights)flight.Key.rectTransform.anchoredPosition=Vector2.Lerp(flight.Value[0],flight.Value[1],t);
+                    foreach(var flight in flights){flight.Key.rectTransform.anchoredPosition=Vector2.Lerp(flight.Value[0],flight.Value[1],t);flight.Key.rectTransform.localRotation=Quaternion.Euler(0,0,-720*t);}
+                    foreach(var spark in sparks)
+                    {
+                        spark.Key.rectTransform.anchoredPosition=Vector2.Lerp(spark.Value[0],spark.Value[1],t);
+                        spark.Key.rectTransform.localRotation=Quaternion.Euler(0,0,120*t);
+                        spark.Key.color=new Color(1,1,1,1-t);spark.Key.rectTransform.localScale=Vector3.one*(1-.7f*t);
+                    }
+                    foreach(int p in step.Created)tiles[p%8,p/8].rectTransform.localScale=Vector3.one*(1+.25f*Mathf.Sin(t*Mathf.PI));
                     foreach(int p in step.Removed)
                     {
                         var image=tiles[p%8,p/8];image.transform.localScale=Vector3.one*(1-t);
@@ -186,6 +215,7 @@ namespace ArabKingdom
                     yield return null;
                 }
                 foreach(var beam in beams)transient.Return(beam);
+                foreach(var spark in sparks)transient.Return(spark.Key);
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++)PaintIce(x,y,step.IceAfter[x,y]);
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++){tiles[x,y].gameObject.SetActive(false);tiles[x,y].transform.localScale=Vector3.one;}
                 var moving=new System.Collections.Generic.List<Image>();
@@ -201,6 +231,8 @@ namespace ArabKingdom
                     for(int i=0;i<moving.Count;i++)
                     {
                         var fall=step.Falls[i];moving[i].rectTransform.anchoredPosition=Vector2.Lerp(CellPosition(fall.X,fall.FromY),CellPosition(fall.X,fall.ToY),ease);
+                        float squash=Mathf.Sin(Mathf.Clamp01((t-.8f)/.2f)*Mathf.PI);
+                        moving[i].rectTransform.localScale=new Vector3(1+.1f*squash,1-.1f*squash,1);
                     }
                     yield return null;
                 }
@@ -221,6 +253,7 @@ namespace ArabKingdom
         {
             if(canvas!=null){transient?.ReleaseAll();Destroy(canvas.gameObject);}
             if(pieces!=null)foreach(var sprite in pieces)if(sprite!=null)Destroy(sprite);
+            foreach(var sprite in powerArt)if(sprite!=null)Destroy(sprite);
         }
 
     }

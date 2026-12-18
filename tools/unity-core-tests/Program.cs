@@ -255,6 +255,13 @@ static class Program
             var clipped=ViewportLayout.Fit(430,932,-10,-10,500,1000);Check(clipped.Left==0&&clipped.Right==1&&clipped.Bottom==0&&clipped.Top==1,"Safe area not clamped");
             bool threw=false;try{ViewportLayout.Fit(0,100,0,0,0,0);}catch(ArgumentOutOfRangeException){threw=true;}Check(threw,"Invalid screen accepted");
         });
+        Run("user-provided gem and booster mappings preserve all simulation IDs",()=>{
+            var names=new[]{"GOLD","BLUE","GREEN","RED","PURPLE"};
+            for(int k=0;k<5;k++){Check(VisualCatalog.GemLabel(k)==names[k],"Wrong goal color label");Check(VisualCatalog.GemAsset(k).StartsWith("RoyalArt/"),"Wrong gem resource");}
+            Check(VisualCatalog.PowerAsset(MatchBoard.Power.None)==null,"Normal piece became booster");
+            foreach(MatchBoard.Power p in Enum.GetValues(typeof(MatchBoard.Power)))if(p!=MatchBoard.Power.None)Check(VisualCatalog.PowerAsset(p).StartsWith("RoyalArt/"),"Power image missing");
+            Check(VisualCatalog.PowerAsset(MatchBoard.Power.RowRocket)!=VisualCatalog.PowerAsset(MatchBoard.Power.ColumnRocket),"Rocket orientations share same unrotated asset");
+        });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
 }

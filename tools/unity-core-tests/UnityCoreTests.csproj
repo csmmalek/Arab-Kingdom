@@ -10,5 +10,6 @@
     <Compile Include="../../unity/ArabKingdom/Assets/ArabKingdom/Runtime/MatchBoard.cs" Link="Runtime/MatchBoard.cs" />
     <Compile Include="../../unity/ArabKingdom/Assets/ArabKingdom/Runtime/LevelCatalog.cs" Link="Runtime/LevelCatalog.cs" />
     <Compile Include="../../unity/ArabKingdom/Assets/ArabKingdom/Runtime/ViewportLayout.cs" Link="Runtime/ViewportLayout.cs" />
+    <Compile Include="../../unity/ArabKingdom/Assets/ArabKingdom/Runtime/VisualCatalog.cs" Link="Runtime/VisualCatalog.cs" />
   </ItemGroup>
 </Project>

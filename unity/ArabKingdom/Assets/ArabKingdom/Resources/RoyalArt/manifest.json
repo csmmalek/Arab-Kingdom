@@ -1,0 +1,190 @@
+{
+  "provenance": "User-uploaded reference sheets; ownership/license not independently verified. Not classified as Kenney or CC0.",
+  "method": "Explicit text-free crops; flood-connected near-black background alpha, unmatting, centering. No image generation. Source resolution is unchanged in detail; 256px canvases do not add detail.",
+  "files": [
+    {
+      "file": "gold.png",
+      "source": "gems-sheet.png",
+      "sourceSha256": "9c0a74b30787ae86a8b96999ad7ee694efc636c43000d2a9acf0fee724695346",
+      "crop": [
+        35,
+        330,
+        240,
+        550
+      ],
+      "rotation": 0,
+      "sha256": "911c39ce4585efc040f0310008ec4ccd78e8386c9f74dec7203edb45ed332340",
+      "bytes": 71458
+    },
+    {
+      "file": "blue.png",
+      "source": "gems-sheet.png",
+      "sourceSha256": "9c0a74b30787ae86a8b96999ad7ee694efc636c43000d2a9acf0fee724695346",
+      "crop": [
+        255,
+        330,
+        460,
+        550
+      ],
+      "rotation": 0,
+      "sha256": "30b07810ba53fc4f9e473e7f082bb26f311f3ea62622833fef9af410a5aecd48",
+      "bytes": 74963
+    },
+    {
+      "file": "green.png",
+      "source": "gems-sheet.png",
+      "sourceSha256": "9c0a74b30787ae86a8b96999ad7ee694efc636c43000d2a9acf0fee724695346",
+      "crop": [
+        475,
+        330,
+        680,
+        550
+      ],
+      "rotation": 0,
+      "sha256": "78b55e20aed96f904d7c10e5533b08aef962aa0d140f1d2e546c814e8d286a53",
+      "bytes": 77690
+    },
+    {
+      "file": "red.png",
+      "source": "gems-sheet.png",
+      "sourceSha256": "9c0a74b30787ae86a8b96999ad7ee694efc636c43000d2a9acf0fee724695346",
+      "crop": [
+        690,
+        330,
+        895,
+        550
+      ],
+      "rotation": 0,
+      "sha256": "5b5457e030b6cb6d25aba8775ed89843f882872a5d83f8b52c27fe0ea54412eb",
+      "bytes": 74983
+    },
+    {
+      "file": "purple.png",
+      "source": "gems-sheet.png",
+      "sourceSha256": "9c0a74b30787ae86a8b96999ad7ee694efc636c43000d2a9acf0fee724695346",
+      "crop": [
+        910,
+        330,
+        1110,
+        550
+      ],
+      "rotation": 0,
+      "sha256": "49767690a7249df100dc72c2afefbc655d8671827938bf764b526fe59be85986",
+      "bytes": 75106
+    },
+    {
+      "file": "propeller.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        100,
+        140,
+        365,
+        420
+      ],
+      "rotation": 0,
+      "sha256": "232908190d51ba100915b73fdbbb514d4bb808949b2e5f488a9641f501ab8de4",
+      "bytes": 78010
+    },
+    {
+      "file": "bomb.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        455,
+        135,
+        735,
+        420
+      ],
+      "rotation": 0,
+      "sha256": "6f391ce3837ac0e6631587297ab1b995af3f78ddf24c323e3e8b359171230d8f",
+      "bytes": 67669
+    },
+    {
+      "file": "tnt.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        815,
+        125,
+        1050,
+        420
+      ],
+      "rotation": 0,
+      "sha256": "9819cfa1533ea929d8b496ad887f0db244bb28c57d99650782130154f5035f39",
+      "bytes": 64083
+    },
+    {
+      "file": "rocket.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        80,
+        500,
+        365,
+        777
+      ],
+      "rotation": 0,
+      "sha256": "4232ae782823445c94cb1a58658919cbe9c2ae6d9d2b3aa235cd2259e94683a5",
+      "bytes": 62298
+    },
+    {
+      "file": "hammer.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        445,
+        495,
+        740,
+        777
+      ],
+      "rotation": 0,
+      "sha256": "06c5957a8e31cfd3243321a47c763bb22a2434cc4c95d31d403f3cc38d25c514",
+      "bytes": 72144
+    },
+    {
+      "file": "rainbow.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        795,
+        495,
+        1085,
+        777
+      ],
+      "rotation": 0,
+      "sha256": "48911b4e440b8bb26f65a59923a590b17f84a530701e83e5792e7aeed58a9fe6",
+      "bytes": 89532
+    },
+    {
+      "file": "rocket-row.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        80,
+        500,
+        365,
+        777
+      ],
+      "rotation": -45,
+      "sha256": "4992b1b4718e940296c7301ef45125a5eb633bfe540f2d7bcb730b4a84046557",
+      "bytes": 35381,
+      "derivedFrom": "rocket.png"
+    },
+    {
+      "file": "rocket-column.png",
+      "source": "boosters-sheet.png",
+      "sourceSha256": "72ebffd6650408fac172352e970ce0fd93e81ab7c541de11699a5edf6273c457",
+      "crop": [
+        80,
+        500,
+        365,
+        777
+      ],
+      "rotation": 45,
+      "sha256": "5e46ae2c6524b4994ff3ff67ed856819b4772bc4b43a62b204b317d29461fc9e",
+      "bytes": 35963,
+      "derivedFrom": "rocket.png"
+    }
+  ]
+}
