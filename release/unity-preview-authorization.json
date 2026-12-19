@@ -4,5 +4,11 @@
   "engine": "unity",
   "appId": "com.arabkingdom.unityprototype",
   "branch": "arena/07a1cce1-arab-kingdom",
-  "reason": "User explicitly requested an APK then continued work and selected Unity only, not the legacy Capacitor app. One incomplete preview is authorized; final acceptance remains blocked."
+  "reason": "User explicitly requested an APK then continued work and selected Unity only, not the legacy Capacitor app. One incomplete preview is authorized; final acceptance remains blocked.",
+  "lastAttempt": {
+    "run": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50433605371",
+    "commit": "1e1253f86f7e3d77ff0e0a9271c36e17304bc96a",
+    "result": "blocked-license-preflight",
+    "apkBuilt": false
+  }
 }

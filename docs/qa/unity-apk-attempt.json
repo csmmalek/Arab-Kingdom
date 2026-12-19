@@ -1,0 +1,21 @@
+{
+  "databaseId": 50433605371,
+  "headSha": "1e1253f86f7e3d77ff0e0a9271c36e17304bc96a",
+  "status": "completed",
+  "conclusion": "failure",
+  "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50433605371",
+  "requestedEngine": "unity",
+  "result": "blocked-license-preflight",
+  "editorStarted": false,
+  "apkBuilt": false,
+  "artifactCount": 0,
+  "legacyApkSubstituted": false,
+  "blockedStep": "Check Unity license availability without exposing values",
+  "evidence": "No Unity license value or licensing server was supplied to this workflow run. Repository-wide secret enumeration was denied; not a claim about all other scopes.",
+  "nextStep": "Owner configures valid Unity CI licensing securely in GitHub Actions, then manually reruns Unity preview. Never send licensing credentials in chat.",
+  "localNodeSuite": {
+    "passed": 376,
+    "failed": 0
+  },
+  "finalReleaseHoldStillActive": true
+}
