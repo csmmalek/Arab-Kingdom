@@ -2,12 +2,12 @@
   "scope": "Production MatchBoard.cs, LevelCatalog.cs, ViewportLayout.cs and VisualCatalog.cs linked into .NET 8 with C# 7.3 syntax. Does not compile or run Unity UI, sprite importer, animation, audio, pooling or Android.",
   "run": {
     "conclusion": "success",
-    "databaseId": 50306231955,
-    "headSha": "f26b31efc434325d5cefb6c7d403cbbaef9b26a1",
+    "databaseId": 50431109661,
+    "headSha": "b216a35c2141be2da64e36438d97332b395b3486",
     "status": "completed",
-    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50306231955"
+    "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50431109661"
   },
-  "assertions": 403889,
+  "assertions": 407553,
   "groups": [
     "100 seeded initial boards stable and playable",
     "single and parallel turn reservations and animation tracks",
@@ -22,13 +22,16 @@
     "bomb area, ice-prioritizing propeller and partner-color light activation",
     "25 ordered booster combinations: masks, payload destinations, unique targets and once-per-wave ice damage",
     "safe-area layout math for four portrait sizes, cutouts, landscape, empty/out-of-bounds safe areas and invalid screen size",
-    "user-provided visual catalog maps five gem IDs, goal labels and five power IDs including distinct rocket orientation assets"
+    "user-provided visual catalog maps five gem IDs, goal labels and five power IDs including distinct rocket orientation assets",
+    "training hammer and TNT consume local charges only after accepted resolution; invalid and exhausted uses do not spend moves",
+    "locked tool targets are rejected without cost and hammer activates an existing rocket",
+    "TNT blast overlapping an in-flight neighboring reservation restores cells, powers, RNG, budgets and progress"
   ],
   "localNodeSuite": {
-    "tests": 373,
-    "passed": 373,
+    "tests": 374,
+    "passed": 374,
     "failed": 0,
-    "scope": "Web tests plus Unity source/asset contracts. User images decoded as RGBA PNG, hashes verified, transparent borders and opaque/soft body pixels checked. Not Unity rendering."
+    "scope": "Web tests and Unity source/asset contracts only. Does not compile or render KingdomApp, tool targeting UI or strike animation."
   },
   "earlierFailure": {
     "runId": 50292730987,
@@ -75,6 +78,16 @@
         "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50303184031"
       },
       "assertions": 403872
+    },
+    {
+      "run": {
+        "conclusion": "success",
+        "databaseId": 50306231955,
+        "headSha": "f26b31efc434325d5cefb6c7d403cbbaef9b26a1",
+        "status": "completed",
+        "url": "https://github.com/csmmalek/Arab-Kingdom/actions/runs/50306231955"
+      },
+      "assertions": 403889
     }
   ],
   "combinationMatrix": {
