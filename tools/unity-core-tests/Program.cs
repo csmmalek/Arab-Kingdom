@@ -292,6 +292,23 @@ static class Program
             Check(turn.Steps[0].Removed.Count==8,"Hammered rocket must clear its row");Tracks(turn);b.Complete(turn);Stable(b);
             Check(VisualCatalog.ToolAsset(MatchBoard.Tool.Hammer)=="RoyalArt/hammer"&&VisualCatalog.ToolAsset(MatchBoard.Tool.Tnt)=="RoyalArt/tnt","Tool art mapping missing");
         });
+        Run("TNT overlapping an in-flight neighbor rolls back the whole attempted blast",()=>{
+            bool exercised=false;
+            for(int seed=0;seed<100&&!exercised;seed++)
+            {
+                var b=new MatchBoard(seed);var first=Move(b);if(first==null)continue;
+                int target=-1;
+                for(int x=0;x<8&&target<0;x++)if(!b.Locked(x))for(int other=0;other<8;other++)if(b.Locked(other)&&Math.Abs(other-x)<=2){target=x;break;}
+                if(target<0){b.Complete(first);continue;}
+                var snapshot=Snapshot(b);var powers=(MatchBoard.Power[,])Powers(b).Clone();uint rng=(uint)RandomState.GetValue(b);int moves=b.Moves,goal=b.GoalCollected;
+                Check(!b.TryUseTool(MatchBoard.Tool.Tnt,target,3,out var rejected),"Crossing TNT accepted");Check(rejected==null,"Rejected TNT leaked animation turn");
+                Same(b,snapshot);Check((uint)RandomState.GetValue(b)==rng,"Rejected TNT changed RNG");
+                Check(b.TntCharges==1&&b.HammerCharges==2&&b.Moves==moves&&b.GoalCollected==goal,"Rejected TNT changed charges or progress");
+                for(int y=0;y<8;y++)for(int x=0;x<8;x++)Check(b.PowerAt(x,y)==powers[x,y],"Rejected TNT changed powers");
+                b.Complete(first);Check(!b.HasActiveTurns,"Rejected TNT left reservation");exercised=true;
+            }
+            Check(exercised,"Crossing TNT fixture never exercised");
+        });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
 }

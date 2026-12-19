@@ -137,6 +137,7 @@ namespace ArabKingdom
                 {
                     selectedTool=MatchBoard.Tool.None;StartCoroutine(Present(strike,generation));Refresh();
                 }
+                else toolHint.text="Target busy or unavailable · choose another cell or cancel";
                 return;
             }
             if(delta.magnitude<18)
@@ -207,10 +208,10 @@ namespace ArabKingdom
             var first=tiles[turn.AX,turn.AY].rectTransform;
             var second=tiles[turn.BX,turn.BY].rectTransform;
             Vector2 from=CellPosition(turn.AX,turn.AY),to=CellPosition(turn.BX,turn.BY);
-            float time=0;
-            while(time<.12f)
+            float time=0,swapDuration=turn.UsedTool==MatchBoard.Tool.None ? .12f : 0;
+            while(time<swapDuration)
             {
-                time+=Time.unscaledDeltaTime;float t=Mathf.SmoothStep(0,1,time/.12f);
+                time+=Time.unscaledDeltaTime;float t=Mathf.SmoothStep(0,1,time/swapDuration);
                 first.anchoredPosition=Vector2.Lerp(from,to,t);second.anchoredPosition=Vector2.Lerp(to,from,t);yield return null;
             }
             first.anchoredPosition=from;second.anchoredPosition=to;
