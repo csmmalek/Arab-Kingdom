@@ -1,0 +1,75 @@
+name: Unity Android preview (not legacy app)
+on:
+  workflow_call:
+    inputs:
+      preview_build:
+        type: boolean
+        required: true
+    secrets:
+      UNITY_LICENSE:
+        required: false
+      UNITY_LICENSING_SERVER:
+        required: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce Unity-only preview authorization
+        env:
+          PREVIEW_BUILD: ${{ inputs.preview_build }}
+        run: node tools/check-unity-preview.mjs
+      - name: Check Unity license availability without exposing values
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_LICENSING_SERVER: ${{ secrets.UNITY_LICENSING_SERVER }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_LICENSING_SERVER" ]; then
+            echo "::error::Unity preview blocked: configure a valid Unity license via UNITY_LICENSE or an authorized UNITY_LICENSING_SERVER in GitHub Actions secrets. No Unity APK was built. The legacy app will not be substituted."
+            echo 'Unity-only preview blocked before editor startup: no usable license configuration was supplied to this run. Configure licensing in GitHub, never in chat. No APK produced.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify production simulation before editor build
+        run: dotnet run --project tools/unity-core-tests/UnityCoreTests.csproj --configuration Release
+      - name: Build actual Unity Android APK
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4, pinned
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: unity/ArabKingdom
+          unityVersion: 2022.3.36f1
+          targetPlatform: Android
+          buildName: Arab-Kingdom-Unity
+          buildsPath: build/unity-preview
+          buildMethod: ArabKingdom.Editor.UnityPreviewBuild.Build
+          versioning: Custom
+          version: 0.1.${{ github.run_number }}
+          androidVersionCode: ${{ github.run_number }}
+          unityLicensingServer: ${{ secrets.UNITY_LICENSING_SERVER }}
+          customParameters: -authorizedUnityPreview true -sourceCommit ${{ github.sha }}
+      - name: Verify Unity app identity and APK signature
+        run: |
+          set -euo pipefail
+          APK=$(find build/unity-preview -name 'Arab-Kingdom-Unity.apk' -print -quit)
+          test -n "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" > build/unity-preview/apk-identity.txt
+          grep -q "package: name='com.arabkingdom.unityprototype'" build/unity-preview/apk-identity.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > build/unity-preview/apk-signature.txt
+          sha256sum "$APK" > build/unity-preview/Arab-Kingdom-Unity.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arab-Kingdom-Unity-preview
+          path: |
+            build/unity-preview/**/*.apk
+            build/unity-preview/**/unity-preview-build.json
+            build/unity-preview/*.txt
+            build/unity-preview/*.sha256
+          if-no-files-found: error

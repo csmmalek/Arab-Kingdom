@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "active": true,
+  "engine": "unity",
+  "appId": "com.arabkingdom.unityprototype",
+  "branch": "arena/07a1cce1-arab-kingdom",
+  "reason": "User explicitly requested an APK then continued work and selected Unity only, not the legacy Capacitor app. One incomplete preview is authorized; final acceptance remains blocked."
+}

@@ -4,6 +4,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      engine:
+        description: 'Choose the actual engine; Unity never falls back to the legacy app'
+        type: choice
+        options: [capacitor, unity]
+        default: capacitor
       preview_build:
         description: 'Explicitly authorized incomplete preview APK (not final acceptance)'
         type: boolean
@@ -12,7 +17,18 @@ on:
 permissions:
   contents: write
 jobs:
+  unity-preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.engine == 'unity'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/unity-preview.yml
+    with:
+      preview_build: ${{ inputs.preview_build }}
+    secrets:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSING_SERVER: ${{ secrets.UNITY_LICENSING_SERVER }}
   apk:
+    if: inputs.engine != 'unity'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
