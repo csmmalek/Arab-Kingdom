@@ -8,6 +8,9 @@ namespace ArabKingdom
     {
         public const int Width = 8, Height = 8, Kinds = 5;
         readonly int[,] cells = new int[Width, Height];
+        public enum Tool { None, Hammer, Tnt }
+        public int HammerCharges { get; private set; } = 2;
+        public int TntCharges { get; private set; } = 1;
         public enum Power { None, RowRocket, ColumnRocket, Bomb, ColorBall, Propeller }
         readonly Power[,] powers = new Power[Width, Height];
         public Power PowerAt(int x,int y) => powers[x,y];
@@ -64,6 +67,7 @@ namespace ArabKingdom
         public sealed class Turn
         {
             internal MatchBoard Source;
+            public Tool UsedTool { get; internal set; }
             public int Id { get; internal set; }
             public int Cleared { get; internal set; }
             public int GoalCredit { get; internal set; }
@@ -306,20 +310,35 @@ namespace ArabKingdom
             }
             return found;
         }
-        public bool TrySwap(int ax,int ay,int bx,int by,out Turn turn)
+        public bool TrySwap(int ax,int ay,int bx,int by,out Turn turn) => TryAction(ax,ay,bx,by,Tool.None,out turn);
+        public bool TryUseTool(Tool tool,int x,int y,out Turn turn)
         {
             turn=null;
+            if(tool!=Tool.Hammer&&tool!=Tool.Tnt)return false;
+            if((tool==Tool.Hammer&&HammerCharges==0)||(tool==Tool.Tnt&&TntCharges==0))return false;
+            return TryAction(x,y,x,y,tool,out turn);
+        }
+        bool TryAction(int ax,int ay,int bx,int by,Tool tool,out Turn turn)
+        {
+            turn=null;
+            bool toolUse=tool!=Tool.None;
             bool tap=ax==bx && ay==by;
-            if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||(!tap && Math.Abs(ax-bx)+Math.Abs(ay-by)!=1) || (tap && powers[ax,ay]==Power.None))return false;
+            if(!AcceptingInput || !Inside(ax,ay)||!Inside(bx,by)||Locked(ax)||Locked(bx)||(!tap && Math.Abs(ax-bx)+Math.Abs(ay-by)!=1) || (tap && !toolUse && powers[ax,ay]==Power.None))return false;
             uint randomBefore=randomState;
             var before=(int[,])cells.Clone();
             var iceBefore=(int[,])ice.Clone();
             var powersBefore=(Power[,])powers.Clone();
             Swap(ax,ay,bx,by);
-            var matches=Matches(true);
+            var matches=toolUse?new HashSet<int>():Matches(true);
+            if(toolUse)
+            {
+                int radius=tool==Tool.Tnt?2:0;
+                for(int y=Math.Max(0,ay-radius);y<=Math.Min(Height-1,ay+radius);y++)
+                    for(int x=Math.Max(0,ax-radius);x<=Math.Min(Width-1,ax+radius);x++)matches.Add(y*Width+x);
+            }
             bool activate=powers[ax,ay]!=Power.None || powers[bx,by]!=Power.None;
             if(!activate && !matches.Contains(ay*Width+ax) && !matches.Contains(by*Width+bx)){Swap(ax,ay,bx,by);return false;}
-            var initialRewards=MatchRewards(matches,by*Width+bx);
+            var initialRewards=toolUse?new Dictionary<int,Power>():MatchRewards(matches,by*Width+bx);
             if(activate){if(powers[ax,ay]!=Power.None)matches.Add(ay*Width+ax);if(powers[bx,by]!=Power.None)matches.Add(by*Width+bx);}
             var combo=Combination(ay*Width+ax,by*Width+bx);
             // Light + ordinary piece clears the color of the ordinary piece after swapping.
@@ -328,13 +347,14 @@ namespace ArabKingdom
                 if(powers[ax,ay]==Power.ColorBall&&powers[bx,by]==Power.None)combo[ay*Width+ax]=new List<Effect>{new Effect{Power=Power.ColorBall,Cell=ay*Width+ax,Color=cells[bx,by]}};
                 if(powers[bx,by]==Power.ColorBall&&powers[ax,ay]==Power.None)combo[by*Width+bx]=new List<Effect>{new Effect{Power=Power.ColorBall,Cell=by*Width+bx,Color=cells[ax,ay]}};
             }
-            var result=new Turn {Source=this,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
+            var result=new Turn {Source=this,UsedTool=tool,Id=++nextId,AX=ax,AY=ay,BX=bx,BY=by};
             var columns=new HashSet<int>{ax,bx};
             // Resolve synchronously, then reserve every touched column until presentation completes.
             // Other turns may animate concurrently in disjoint columns; no global input lock.
             while(matches.Count>0 && result.Cascades<64)
             {
                 var step=new Step {Before=(int[,])cells.Clone(),IceBefore=(int[,])ice.Clone(),PowersBefore=(Power[,])powers.Clone()};
+                if(tool==Tool.Tnt && result.Steps.Count==0)step.Effects.Add(new Effect {Power=Power.Bomb,Cell=ay*Width+ax,Radius=2});
                 var rewards=result.Steps.Count==0?initialRewards:MatchRewards(matches,-1);
                 var protectedCells=new HashSet<int>(rewards.Keys);
                 ExpandPowers(matches,protectedCells,step,result.Steps.Count==0?combo:null);
@@ -392,7 +412,8 @@ namespace ArabKingdom
             foreach(int x in reserved)if(Locked(x)){Array.Copy(before,cells,before.Length);Array.Copy(iceBefore,ice,iceBefore.Length);Array.Copy(powersBefore,powers,powersBefore.Length);randomState=randomBefore;return false;}
             foreach(int x in reserved){owners[x]=result.Id;result.ReservedColumns.Add(x);}
             foreach(int x in columns)result.Columns.Add(x);
-            Moves--;Collected+=result.Cleared;GoalCollected+=result.GoalCredit;turn=result;return true;
+            if(tool==Tool.Hammer)HammerCharges--;else if(tool==Tool.Tnt)TntCharges--;else Moves--;
+            Collected+=result.Cleared;GoalCollected+=result.GoalCredit;turn=result;return true;
         }
         public void Complete(Turn turn)
         {

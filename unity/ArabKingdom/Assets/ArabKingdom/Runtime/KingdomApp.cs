@@ -14,6 +14,9 @@ namespace ArabKingdom
         readonly Image[,] iceTiles=new Image[8,8];
         readonly Text[,] iceLabels=new Text[8,8];
         readonly Sprite[] powerArt=new Sprite[6];
+        readonly Sprite[] toolArt=new Sprite[3];
+        MatchBoard.Tool selectedTool;
+        Text toolHint,hammerCount,tntCount;Button hammerButton,tntButton;
         readonly System.Collections.Generic.List<Sprite> generatedSprites=new System.Collections.Generic.List<Sprite>();
         readonly Color[] colors={new Color(1,.72f,.16f),new Color(.2f,.55f,.98f),new Color(.2f,.8f,.45f),new Color(.94f,.22f,.29f),new Color(.66f,.36f,.95f)};
         Text status; Sprite[] pieces; int generation; int playingLevel; bool resultShown;
@@ -38,6 +41,7 @@ namespace ArabKingdom
             var names=new[]{"lion","crown","diamond","hexagon","pearl"};pieces=new Sprite[5];
             for(int i=0;i<5;i++)pieces[i]=LoadSprite(VisualCatalog.GemAsset(i))??LoadSprite("Pieces/"+names[i]);
             for(int i=1;i<powerArt.Length;i++)powerArt[i]=LoadSprite(VisualCatalog.PowerAsset((MatchBoard.Power)i));
+            for(int i=1;i<toolArt.Length;i++)toolArt[i]=LoadSprite(VisualCatalog.ToolAsset((MatchBoard.Tool)i));
             Home();
         }
         GameObject Box(string name,Transform parent,Color color,Vector2 pos,Vector2 size)
@@ -71,7 +75,7 @@ namespace ArabKingdom
         }
         void Play()
         {
-            Clear();resultShown=false;playingLevel=LocalCampaign.CurrentLevel;
+            Clear();selectedTool=MatchBoard.Tool.None;resultShown=false;playingLevel=LocalCampaign.CurrentLevel;
             var level=LevelCatalog.Get(playingLevel);
             model=level.CreateBoard();
             status=Label("",root,new Vector2(0,300),new Vector2(410,110),22);
@@ -88,12 +92,33 @@ namespace ArabKingdom
                 var g=Box("Cell "+x+","+y,boardRoot,Color.white,new Vector2((x-3.5f)*49,(y-3.5f)*49),new Vector2(44,44));tiles[x,y]=g.GetComponent<Image>();
                 var input=g.AddComponent<TileGesture>();input.App=this;input.X=x;input.Y=y;
             }
-            Button("HOME",new Vector2(0,-330),Home);Label("Swipe pieces · Tap H/V/B/L/P boosters\nFree columns remain playable during animation",root,new Vector2(0,-245),new Vector2(410,65),18);Refresh();
+            toolHint=Label("",root,new Vector2(0,-225),new Vector2(410,30),14);
+            MakeToolButton(MatchBoard.Tool.Hammer,new Vector2(-85,-275),out hammerButton,out hammerCount);
+            MakeToolButton(MatchBoard.Tool.Tnt,new Vector2(85,-275),out tntButton,out tntCount);
+            Button("HOME",new Vector2(0,-350),Home);Refresh();
         }
         void Refresh()
         {
             status.text="LEVEL "+playingLevel+"   MOVES "+model.Moves+"\n"+(model.TargetKind<0?"ANY PIECES":VisualCatalog.GemLabel(model.TargetKind))+"  "+Mathf.Min(model.GoalCollected,model.Target)+" / "+model.Target+"\nICE LAYERS LEFT  "+model.IceRemaining;
             for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(!model.Locked(x)){Paint(x,y);PaintIce(x,y,model.IceAt(x,y));}
+            RefreshTools();
+        }
+        void MakeToolButton(MatchBoard.Tool tool,Vector2 position,out Button button,out Text count)
+        {
+            var panel=Box(tool.ToString(),root,new Color(.12f,.27f,.38f),position,new Vector2(150,54));
+            var icon=Box("Icon",panel.transform,Color.white,new Vector2(-46,0),new Vector2(46,46)).GetComponent<Image>();
+            icon.sprite=toolArt[(int)tool];icon.preserveAspect=true;icon.raycastTarget=false;
+            count=Label("",panel.transform,new Vector2(24,0),new Vector2(96,48),18);count.raycastTarget=false;
+            button=panel.AddComponent<Button>();button.onClick.AddListener(()=>{selectedTool=selectedTool==tool?MatchBoard.Tool.None:tool;audioCues.Click();RefreshTools();});
+        }
+        void RefreshTools()
+        {
+            hammerCount.text="HAMMER ×"+model.HammerCharges;tntCount.text="TNT ×"+model.TntCharges;
+            hammerButton.interactable=model.AcceptingInput&&model.HammerCharges>0;
+            tntButton.interactable=model.AcceptingInput&&model.TntCharges>0;
+            toolHint.text=selectedTool==MatchBoard.Tool.None?"Swipe gems · Tap a booster · Training tools below":selectedTool+": tap target · tap tool again to cancel";
+            hammerButton.GetComponent<Image>().color=selectedTool==MatchBoard.Tool.Hammer?new Color(.6f,.4f,.1f):new Color(.12f,.27f,.38f);
+            tntButton.GetComponent<Image>().color=selectedTool==MatchBoard.Tool.Tnt?new Color(.6f,.4f,.1f):new Color(.12f,.27f,.38f);
         }
         void PaintIce(int x,int y,int hp)
         {
@@ -105,6 +130,15 @@ namespace ArabKingdom
         public void Swipe(int x,int y,Vector2 delta)
         {
             delta/=Mathf.Max(.01f,canvas.scaleFactor*root.localScale.x);
+            if(selectedTool!=MatchBoard.Tool.None)
+            {
+                if(delta.magnitude>=18)return; // Targeting is a tap, never a dragged tool strike.
+                if(model.TryUseTool(selectedTool,x,y,out var strike))
+                {
+                    selectedTool=MatchBoard.Tool.None;StartCoroutine(Present(strike,generation));Refresh();
+                }
+                return;
+            }
             if(delta.magnitude<18)
             {
                 if(model.TrySwap(x,y,x,y,out var tapped)){StartCoroutine(Present(tapped,generation));Refresh();}
@@ -153,7 +187,22 @@ namespace ArabKingdom
         }
         IEnumerator Present(MatchBoard.Turn turn,int version)
         {
-            audioCues.Swap();
+            if(turn.UsedTool!=MatchBoard.Tool.None)
+            {
+                Vector2 target=CellPosition(turn.AX,turn.AY);
+                var toolImage=transient.Rent(boardRoot,"Tool strike",target+Vector2.up*70,Vector2.one*88,Color.white);
+                toolImage.sprite=toolArt[(int)turn.UsedTool];toolImage.preserveAspect=true;
+                float approach=0;
+                while(approach<.22f)
+                {
+                    approach+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(approach/.22f);
+                    toolImage.rectTransform.anchoredPosition=Vector2.Lerp(target+Vector2.up*70,target,t*t);
+                    toolImage.rectTransform.localRotation=Quaternion.Euler(0,0,turn.UsedTool==MatchBoard.Tool.Hammer?Mathf.Lerp(-65,15,t):-12*(1-t));
+                    yield return null;
+                }
+                transient.Return(toolImage);
+            }
+            else audioCues.Swap();
             // Only this transaction's images are changed. Other column animations remain independent.
             var first=tiles[turn.AX,turn.AY].rectTransform;
             var second=tiles[turn.BX,turn.BY].rectTransform;
@@ -168,7 +217,7 @@ namespace ArabKingdom
             foreach(var step in turn.Steps)
             {
                 foreach(int x in turn.Columns)for(int y=0;y<8;y++){SetKind(tiles[x,y],step.Before[x,y],step.PowersBefore[x,y]);PaintIce(x,y,step.IceBefore[x,y]);tiles[x,y].gameObject.SetActive(true);}
-                audioCues.Clear(step.Effects.Count>0);
+                audioCues.Clear(step.Effects.Count>0||turn.UsedTool!=MatchBoard.Tool.None);
                 var beams=new System.Collections.Generic.List<Image>();
                 var flights=new System.Collections.Generic.Dictionary<Image,Vector2[]>();
                 foreach(var effect in step.Effects)

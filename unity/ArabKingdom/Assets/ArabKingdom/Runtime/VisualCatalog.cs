@@ -28,7 +28,15 @@ namespace ArabKingdom
                 default:throw new ArgumentOutOfRangeException(nameof(power));
             }
         }
-        // Prepared assets, not implemented gameplay tools or inventory promises.
-        public const string HammerPreview="RoyalArt/hammer",TntPreview="RoyalArt/tnt";
+        public static string ToolAsset(MatchBoard.Tool tool)
+        {
+            switch(tool)
+            {
+                case MatchBoard.Tool.None:return null;
+                case MatchBoard.Tool.Hammer:return "RoyalArt/hammer";
+                case MatchBoard.Tool.Tnt:return "RoyalArt/tnt";
+                default:throw new ArgumentOutOfRangeException(nameof(tool));
+            }
+        }
     }
 }

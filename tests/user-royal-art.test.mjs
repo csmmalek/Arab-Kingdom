@@ -24,9 +24,9 @@ test('all user sprite crops retain exact source/output hashes and transparent pa
   assert.ok(solid>1000,`${f.file} lost opaque body`);assert.ok(soft>100,`${f.file} lost antialias/glow`);
  }
 });
-test('royal art runtime mapping uses supplied sprites and does not invent hammer or TNT mechanics',()=>{
+test('royal art separates board powers from local training tools',()=>{
  const ui=fs.readFileSync('unity/ArabKingdom/Assets/ArabKingdom/Runtime/KingdomApp.cs','utf8');assert.match(ui,/VisualCatalog\.GemAsset\(i\)/);assert.match(ui,/VisualCatalog\.PowerAsset/);assert.match(ui,/illustrated\?powerArt/);assert.match(ui,/illustrated\?""/);
  const core=fs.readFileSync('unity/ArabKingdom/Assets/ArabKingdom/Runtime/MatchBoard.cs','utf8');assert.doesNotMatch(core,/enum Power[^\n]*(Hammer|Tnt)/);
- const doc=fs.readFileSync(root+'README.md','utf8');assert.match(doc,/NOT CC0/);assert.match(doc,/NOT implemented gameplay tools/);
+ const doc=fs.readFileSync(root+'README.md','utf8');assert.match(doc,/NOT CC0/);assert.match(doc,/local training tools/);
 });
 test('Royal art importer preserves alpha and uses imported sprites before runtime fallback',()=>{const importer=fs.readFileSync('unity/ArabKingdom/Assets/ArabKingdom/Editor/RoyalArtImporter.cs','utf8');assert.match(importer,/TextureImporterType.Sprite/);assert.match(importer,/alphaIsTransparency=true/);assert.match(importer,/mipmapEnabled=false/);assert.match(importer,/TextureImporterCompression.Uncompressed/);const ui=fs.readFileSync('unity/ArabKingdom/Assets/ArabKingdom/Runtime/KingdomApp.cs','utf8');assert.match(ui,/Resources.Load<Sprite>\(path\)/);assert.match(ui,/foreach\(var sprite in generatedSprites\)/);assert.doesNotMatch(ui,/foreach\(var sprite in powerArt\).*Destroy/);});

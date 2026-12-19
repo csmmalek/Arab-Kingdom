@@ -262,6 +262,36 @@ static class Program
             foreach(MatchBoard.Power p in Enum.GetValues(typeof(MatchBoard.Power)))if(p!=MatchBoard.Power.None)Check(VisualCatalog.PowerAsset(p).StartsWith("RoyalArt/"),"Power image missing");
             Check(VisualCatalog.PowerAsset(MatchBoard.Power.RowRocket)!=VisualCatalog.PowerAsset(MatchBoard.Power.ColumnRocket),"Rocket orientations share same unrotated asset");
         });
+        Run("training hammer and TNT consume only local tool charges after accepted resolution",()=>{
+            var ice=new int[8,8];ice[3,3]=2;var b=new MatchBoard(94,24,int.MaxValue,-1,ice);FillFixture(Cells(b));
+            Check(b.TryUseTool(MatchBoard.Tool.Hammer,3,3,out var turn),"Hammer rejected");
+            Check(turn.UsedTool==MatchBoard.Tool.Hammer&&turn.Steps[0].Removed.Count==1,"Hammer should remove one target");
+            Check(turn.Steps[0].IceBefore[3,3]-turn.Steps[0].IceAfter[3,3]==1,"Hammer should hit one ice layer");
+            Check(b.Moves==24&&b.HammerCharges==1&&b.TntCharges==1,"Hammer charged normal move or wrong tool");
+            Tracks(turn);b.Complete(turn);Stable(b);
+            Check(b.TryUseTool(MatchBoard.Tool.Hammer,7,7,out turn),"Second hammer rejected");b.Complete(turn);
+            var before=Snapshot(b);uint rng=(uint)RandomState.GetValue(b);
+            Check(!b.TryUseTool(MatchBoard.Tool.Hammer,0,0,out _),"Exhausted hammer accepted");Same(b,before);Check((uint)RandomState.GetValue(b)==rng,"Exhausted hammer changed RNG");
+            b=new MatchBoard(95);FillFixture(Cells(b));
+            Check(b.TryUseTool(MatchBoard.Tool.Tnt,3,3,out turn),"TNT rejected");
+            Check(turn.UsedTool==MatchBoard.Tool.Tnt&&turn.Steps[0].Removed.Count==25,"TNT area should be 5x5");
+            Check(turn.Steps[0].Created.Count==0,"Tool blast must not manufacture match rewards");
+            Check(b.Moves==24&&b.TntCharges==0&&b.HammerCharges==2,"TNT charged wrong budget");Tracks(turn);b.Complete(turn);Stable(b);
+            Check(!b.TryUseTool(MatchBoard.Tool.Tnt,0,0,out _),"Exhausted TNT accepted");
+            Check(!b.TryUseTool(MatchBoard.Tool.None,0,0,out _),"None tool accepted");
+            Check(!b.TryUseTool(MatchBoard.Tool.Hammer,-1,0,out _),"Out-of-bounds tool accepted");Check(b.HammerCharges==2,"Invalid target spent hammer");
+        });
+        Run("locked tool targets are free to reject and hammer triggers existing boosters",()=>{
+            var b=new MatchBoard(96);var first=Move(b);Check(first!=null,"Missing locking move");
+            int locked=first.ReservedColumns[0];var snapshot=Snapshot(b);int moves=b.Moves;
+            Check(!b.TryUseTool(MatchBoard.Tool.Hammer,locked,0,out _),"Locked hammer accepted");
+            Check(!b.TryUseTool(MatchBoard.Tool.Tnt,locked,0,out _),"Locked TNT accepted");
+            Check(b.HammerCharges==2&&b.TntCharges==1&&b.Moves==moves,"Rejected tool consumed budget");Same(b,snapshot);b.Complete(first);
+            b=new MatchBoard(97);FillFixture(Cells(b));Powers(b)[3,3]=MatchBoard.Power.RowRocket;
+            Check(b.TryUseTool(MatchBoard.Tool.Hammer,3,3,out var turn),"Hammer over rocket rejected");Check(turn.Steps[0].Activated.Contains(27),"Hammer did not trigger rocket");
+            Check(turn.Steps[0].Removed.Count==8,"Hammered rocket must clear its row");Tracks(turn);b.Complete(turn);Stable(b);
+            Check(VisualCatalog.ToolAsset(MatchBoard.Tool.Hammer)=="RoyalArt/hammer"&&VisualCatalog.ToolAsset(MatchBoard.Tool.Tnt)=="RoyalArt/tnt","Tool art mapping missing");
+        });
         Console.WriteLine("::notice::PASS "+checks+" assertions. Pure C# only; not Unity UI, Android, live accounts or human acceptance.");
     }
 }
