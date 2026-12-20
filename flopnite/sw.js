@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flopnite-arena-v4';
+const CACHE_NAME = 'flopnite-arena-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +7,10 @@ const APP_SHELL = [
   './js/assets.js',
   './js/game.js',
   './js/leaderboard.js',
+  './js/three-scene.js',
+  './js/vendor/three.module.min.js',
+  './js/vendor/three.core.min.js',
+  './js/vendor/THREE-LICENSE.txt',
   './assets/kenney/topdown-shooter/Soldier 1/soldier1_stand.png',
   './assets/kenney/topdown-shooter/Soldier 1/soldier1_gun.png',
   './assets/kenney/topdown-shooter/Tiles/tile_01.png',

@@ -8,6 +8,14 @@ The bundled Kenney images and sound effects are licensed under **CC0 1.0 Univers
 
 The battle, menu, alternate, victory and defeat audio are CC0 1.0 works from the OpenGameArt/Kenney sources listed in `assets/kenney/SOURCES.md` and `assets/audio/LICENSES.md`. No `Winter_season.mp3` or other unlicensed music is included in the runtime manifest.
 
+## Three.js
+
+- Version: r180 (`three@0.180.0`)
+- Source: https://github.com/mrdoob/three.js
+- License: MIT License, Copyright © 2010-2025 three.js authors
+- Bundled locally: `js/vendor/three.module.min.js`, `js/vendor/three.core.min.js`, and `js/vendor/THREE-LICENSE.txt`.
+- The runtime does not fetch Three.js from a CDN; the complete license text is included beside the bundled modules.
+
 ## Flopnite UE4
 
 - Source: https://github.com/chris-gong/flopnite-ue4

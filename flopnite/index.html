@@ -13,7 +13,9 @@
 <body>
   <main id="app">
     <canvas id="game-canvas" aria-label="ساحة اللعب"></canvas>
+    <canvas id="game-canvas-3d" class="hidden" aria-label="معاينة Three.js ثلاثية الأبعاد"></canvas>
     <div class="screen-shade" aria-hidden="true"></div>
+    <div id="aim-crosshair" class="hidden" aria-hidden="true"></div>
 
     <header id="hud" class="hidden" aria-live="polite">
       <div class="hud-top">
@@ -22,6 +24,7 @@
         <div class="hud-stat"><strong id="kill-count">0</strong><span>إقصاءات</span></div>
         <div class="hud-stat score-stat"><strong id="score-count">0</strong><span>النقاط</span></div>
         <div class="hud-actions">
+          <button id="view-mode-button" class="icon-button" type="button" aria-label="تبديل إلى Three.js">3D</button>
           <button id="sound-button" class="icon-button" type="button" aria-label="كتم الصوت">SND</button>
           <button id="pause-button" class="icon-button" type="button" aria-label="إيقاف مؤقت">II</button>
         </div>
@@ -129,6 +132,7 @@
         <div class="dialog-heading"><div><p class="eyebrow">ASSET CREDITS</p><h2>الأصول والحقوق</h2></div><button id="close-credits-button" class="icon-button" type="button" aria-label="إغلاق">×</button></div>
         <p>تم البحث وتنسيق أصول حقيقية مرخّصة للعب، وليست رسومًا مولدة.</p>
         <ul>
+          <li><b>Three.js r180</b><br>عرض ثنائي وثلاثي الأبعاد محلي دون CDN. <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noreferrer">مصدر GitHub</a> · رخصة MIT، النص في <code>js/vendor/THREE-LICENSE.txt</code>.</li>
           <li><b>Kenney — Topdown Shooter, Desert Shooter, Explosion Pack, Shooting Gallery, Tiny Dungeon, Block Pack</b><br>شخصيات، وضعيات حركة وإطلاق، أسلحة، بلاطات خرائط ومباني ومؤثرات. <a href="https://github.com/shorepine/kenney" target="_blank" rel="noreferrer">مصدر GitHub</a> · CC0</li>
           <li><b>Kenney — Board Game Icons, Brick Pack, Emote Pack, Cartography Pack, Abstract Platformer</b><br>أيقونات الذخيرة والخشب والحجر والحديد والصحة والدرع والمواد. <a href="https://github.com/shorepine/kenney" target="_blank" rel="noreferrer">مصدر GitHub</a> · CC0</li>
           <li><b>آليات Flopnite UE4 v1</b><br>فأس، ذخيرة وإعادة تعبئة، علاج، عاصفة وأنواع بناء مستوحاة من <a href="https://github.com/chris-gong/flopnite-ue4" target="_blank" rel="noreferrer">المصدر الأصلي</a> · MIT. هذه نسخة HTML5 وليست محرك Unreal.</li>

@@ -14,7 +14,10 @@ import { fetchLeaderboard, submitScore } from './leaderboard.js';
 import { AudioManager, loadGameAssets } from './assets.js';
 
 const $ = (selector) => document.querySelector(selector);
+const app = $('#app');
 const canvas = $('#game-canvas');
+const canvas3d = $('#game-canvas-3d');
+const aimCrosshair = $('#aim-crosshair');
 const ctx = canvas.getContext('2d');
 const hud = $('#hud');
 const touchControls = $('#touch-controls');
@@ -28,6 +31,11 @@ const queued = { build: false, reload: false, heal: null, switchWeapon: null, ju
 let game = null;
 let paused = false;
 let resultShown = false;
+let viewMode = 'canvas';
+let preferredViewMode = '3d';
+let threeScene = null;
+let threeScenePromise = null;
+let modeSwitchPromise = null;
 let lastFrame = performance.now();
 let soundOn = true;
 let toastTimer = null;
@@ -80,6 +88,66 @@ function resizeCanvas() {
   view.dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(view.width * view.dpr);
   canvas.height = Math.round(view.height * view.dpr);
+  threeScene?.resize(view.width, view.height, view.dpr);
+}
+
+function updateViewModeUI() {
+  const active3d = viewMode === '3d' && Boolean(game) && Boolean(threeScene);
+  app.classList.toggle('mode-3d', active3d);
+  canvas3d.classList.toggle('hidden', !active3d);
+  const button = $('#view-mode-button');
+  button.textContent = viewMode === '3d' ? '2D' : '3D';
+  button.setAttribute('aria-label', viewMode === '3d' ? 'تبديل إلى Canvas ثنائي الأبعاد' : 'تبديل إلى Three.js ثلاثي الأبعاد');
+  button.setAttribute('aria-pressed', String(viewMode === '3d'));
+}
+
+function updateAimCrosshair() {
+  const visible = viewMode === '3d' && mouse.active && !isTouchDevice() && Boolean(game) && !paused;
+  aimCrosshair.classList.toggle('hidden', !visible);
+  if (visible) {
+    aimCrosshair.style.left = `${mouse.x}px`;
+    aimCrosshair.style.top = `${mouse.y}px`;
+  }
+}
+
+async function ensureThreeScene() {
+  if (threeScene) return threeScene;
+  if (!threeScenePromise) {
+    threeScenePromise = import('./three-scene.js')
+      .then(({ ThreeScene }) => {
+        threeScene = new ThreeScene(canvas3d);
+        threeScene.resize(view.width, view.height, view.dpr);
+        return threeScene;
+      })
+      .catch((error) => {
+        console.warn('Three.js unavailable; using Canvas renderer.', error);
+        threeScenePromise = null;
+        return null;
+      });
+  }
+  return threeScenePromise;
+}
+
+function setViewMode(mode, { announce = true } = {}) {
+  if (modeSwitchPromise) return modeSwitchPromise;
+  modeSwitchPromise = (async () => {
+    const requestedMode = mode === '3d' ? '3d' : 'canvas';
+    if (requestedMode === '3d') {
+      const scene = await ensureThreeScene();
+      viewMode = scene ? '3d' : 'canvas';
+      if (!scene && announce) showToast('تعذر تشغيل Three.js؛ تم استخدام Canvas');
+    } else {
+      viewMode = 'canvas';
+    }
+    try { localStorage.setItem('flopnite_view_mode', viewMode); } catch { /* optional */ }
+    updateViewModeUI();
+    resizeCanvas();
+    if (announce && viewMode === '3d') showToast('وضع Three.js ثلاثي الأبعاد');
+    return viewMode;
+  })().finally(() => {
+    modeSwitchPromise = null;
+  });
+  return modeSwitchPromise;
 }
 
 function getCamera() {
@@ -93,6 +161,7 @@ function getCamera() {
 }
 
 function screenToWorld(x, y) {
+  if (viewMode === '3d' && threeScene && game) return threeScene.screenToWorld(x, y);
   const camera = getCamera();
   return {
     x: camera.x + (x - view.width / 2) / camera.scale,
@@ -174,6 +243,8 @@ async function startGame() {
     game.mapTheme = $('#map-select').value || 'city';
     try { localStorage.setItem('flopnite_map', game.mapTheme); } catch { /* optional */ }
     mapCache = null;
+    threeScene?.reset();
+    await setViewMode(preferredViewMode, { announce: false });
     paused = false;
     resultShown = false;
     effects = [];
@@ -259,6 +330,8 @@ function goToMenu() {
   paused = false;
   resultShown = false;
   effects = [];
+  threeScene?.reset();
+  updateViewModeUI();
   resetQueuedActions();
   hud.classList.add('hidden');
   touchControls.classList.add('hidden');
@@ -611,6 +684,13 @@ function drawPlayers(camera) {
 }
 
 function render() {
+  updateAimCrosshair();
+  const now = performance.now() / 1000;
+  effects = effects.filter((effect) => now - effect.started < effect.duration);
+  if (viewMode === '3d' && threeScene && game) {
+    threeScene.render(game, view, effects);
+    return;
+  }
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.clearRect(0, 0, view.width, view.height);
   if (!game) {
@@ -639,6 +719,19 @@ function render() {
   if (mouse.active && !isTouchDevice()) drawImageCentered(images.effects.crosshair, mouse.x, mouse.y, 34, 34, 0, 0.85);
 }
 
+function addEventEffect(type, event, duration, now) {
+  const player = game.players.find((candidate) => candidate.id === event.playerId);
+  const x = event.x ?? player?.x;
+  const y = event.y ?? player?.y;
+  if (x == null || y == null) return;
+  effects.push({
+    type, x, y,
+    angle: event.angle ?? player?.angle ?? 0,
+    started: now,
+    duration,
+  });
+}
+
 function consumeEvents() {
   if (!game) return;
   const events = game.events.splice(0);
@@ -647,26 +740,48 @@ function consumeEvents() {
     if (event.type === 'shot') {
       const sound = event.weapon === 'rifle' ? 'laser2' : event.weapon === 'shotgun' ? 'laser3' : 'laser1';
       playSound(sound, event.playerId === game.players[0].id ? 0.28 : 0.12);
-    } else if (event.type === 'melee') playSound('zap', 0.2);
-    else if (event.type === 'hit') {
+      addEventEffect('shot', event, 0.18, now);
+    } else if (event.type === 'melee') {
+      playSound('zap', 0.2);
+      addEventEffect('melee', event, 0.28, now);
+    } else if (event.type === 'hit') {
       playSound('hit', 0.2);
-      effects.push({ type: 'hit', x: event.x, y: event.y, started: now, duration: 0.35 });
+      addEventEffect('hit', event, 0.35, now);
     } else if (event.type === 'death') {
       playSound('explosion', 0.32);
-      effects.push({ type: 'death', x: event.x, y: event.y, started: now, duration: 0.85 });
+      addEventEffect('death', event, 0.85, now);
     } else if (event.type === 'build') {
       playSound('build', 0.35);
-      effects.push({ type: 'build', x: event.x, y: event.y, started: now, duration: 0.45 });
-    } else if (event.type === 'pickup') playSound('pickup', 0.35);
-    else if (event.type === 'reload') playSound('select', 0.25);
-    else if (event.type === 'reloadComplete') playSound('confirm', 0.25);
-    else if (event.type === 'heal') playSound('powerUp', 0.35);
-    else if (event.type === 'healComplete') playSound('powerUp2', 0.3);
-    else if (event.type === 'resourceDestroyed') {
+      addEventEffect('build', event, 0.45, now);
+    } else if (event.type === 'pickup') {
+      playSound('pickup', 0.35);
+      addEventEffect('pickup', event, 0.5, now);
+    } else if (event.type === 'reload') {
+      playSound('select', 0.25);
+      addEventEffect('reload', event, 0.35, now);
+    } else if (event.type === 'reloadComplete') {
+      playSound('confirm', 0.25);
+      addEventEffect('reloadComplete', event, 0.4, now);
+    } else if (event.type === 'heal') {
+      playSound('powerUp', 0.35);
+      addEventEffect('heal', event, 0.5, now);
+    } else if (event.type === 'healComplete') {
+      playSound('powerUp2', 0.3);
+      addEventEffect('healComplete', event, 0.5, now);
+    } else if (event.type === 'resourceDestroyed') {
       playSound('metalHit', 0.25);
-      effects.push({ type: 'resource', x: event.x, y: event.y, started: now, duration: 0.4 });
-    } else if (event.type === 'wallHit') playSound('metalHit', 0.12);
-    else if (event.type === 'stormShrink') showToast('العاصفة تنكمش! انتقل إلى المنطقة الآمنة');
+      addEventEffect('resource', event, 0.4, now);
+    } else if (event.type === 'resourceHit') {
+      addEventEffect('resourceHit', event, 0.18, now);
+    } else if (event.type === 'wallHit') {
+      playSound('metalHit', 0.12);
+      addEventEffect('wallHit', event, 0.18, now);
+    } else if (event.type === 'structureDestroyed') {
+      playSound('explosion', 0.2);
+      addEventEffect('structureDestroyed', event, 0.65, now);
+    } else if (event.type === 'jump') {
+      addEventEffect('jump', event, 0.35, now);
+    } else if (event.type === 'stormShrink') showToast('العاصفة تنكمش! انتقل إلى المنطقة الآمنة');
   }
 }
 
@@ -820,6 +935,10 @@ $('#pause-button').addEventListener('click', pauseGame);
 $('#resume-button').addEventListener('click', resumeGame);
 $('#pause-menu-button').addEventListener('click', goToMenu);
 $('#result-menu-button').addEventListener('click', goToMenu);
+$('#view-mode-button').addEventListener('click', async () => {
+  preferredViewMode = viewMode === '3d' ? 'canvas' : '3d';
+  await setViewMode(preferredViewMode);
+});
 $('#menu-leaderboard-button').addEventListener('click', () => openLeaderboard('menu'));
 $('#credits-button').addEventListener('click', () => showOverlay('credits-screen'));
 $('#close-credits-button').addEventListener('click', () => showOverlay('menu'));
@@ -854,6 +973,8 @@ try {
   if (savedName) $('#player-name').value = savedName;
   const savedMap = localStorage.getItem('flopnite_map');
   if (['city', 'desert', 'dungeon'].includes(savedMap)) $('#map-select').value = savedMap;
+  const savedViewMode = localStorage.getItem('flopnite_view_mode');
+  if (['canvas', '3d'].includes(savedViewMode)) preferredViewMode = savedViewMode;
 } catch { /* optional */ }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -861,6 +982,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 
 resizeCanvas();
+updateViewModeUI();
 showOverlay('menu');
 refreshOnlineStatus();
 requestAnimationFrame(frame);
