@@ -138,7 +138,8 @@ export function boosterFX(layer, board, size = 8) {
     if (f.type === 'fly') {
       if (reduced()) { later(() => { ring(f.to); sound.play('propellerStop'); }, FX_TIME.flight); return FX_TIME.flight + 100; }
       const node = at('boost-propeller', f.from);
-      node.append(img('new-boosters/propeller-body.webp', 'flight-body'), img('new-boosters/propeller-rotor.webp', 'flight-rotor'));
+      // The supplied propeller is a single raster, not separate body/rotor layers.
+      node.append(img('new-boosters/propeller.webp', 'flight-body'));
       if (f.carry) node.append(img(`new-boosters/${f.carry === 'tnt' ? 'barrel' : f.carry === 'rocketH' ? 'rocket-h' : 'rocket-v'}.webp`, 'flight-cargo'));
       const [x, y] = point(f.from), [tx, ty] = point(f.to);
       const dx = (tx - x) * board.clientWidth / 100, dy = (ty - y) * board.clientHeight / 100;

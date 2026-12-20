@@ -1,0 +1,26 @@
+{
+  "scope": "Isolated Chromium 390x844; locally injected test level, all remote traffic blocked. No cloud writes. Not physical Android acceptance.",
+  "boardAssets": [
+    "/assets/pieces-user-royal/red.png",
+    "/assets/pieces-user-royal/green.png",
+    "/assets/pieces-user-royal/gold.png",
+    "/assets/pieces-user-royal/blue.png",
+    "/assets/pieces-user-royal/rocket-row.png",
+    "/assets/pieces-user-royal/rocket-column.png",
+    "/assets/pieces-user-royal/propeller.png",
+    "/assets/pieces-user-royal/tnt.png",
+    "/assets/pieces-user-royal/rainbow.png"
+  ],
+  "pageErrors": [],
+  "allFivePowersRendered": true,
+  "screenshot": "art-review/web-user-art/board-preview.png",
+  "flightPresenterProbe": {
+    "sources": [
+      "/assets/pieces-user-royal/propeller.png",
+      "/assets/pieces-user-royal/tnt.png"
+    ],
+    "decoded": true,
+    "rotors": 0
+  },
+  "flightVisualAcceptance": false
+}

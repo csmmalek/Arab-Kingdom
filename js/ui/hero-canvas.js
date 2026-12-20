@@ -1,9 +1,11 @@
+import {A} from './dom.js';
 // الصاروخ وTNT في سطح رسم واحد: لا عقد DOM/مؤقتات لكل خلية أو شظية.
 import {visibleFxJobs} from '../core/fx-render-budget.js';
 import { frameBudget, isLowPower, prefs } from './prefs.js';
 import { FX_TIME, zapTargets, zapRelease, zapPulse } from './fx-timeline.js';
 const cache = new Map();
 function image(src) {
+  if(src.startsWith('assets/new-boosters/'))src=A(src.slice('assets/'.length));
   if (!cache.has(src)) {
     const img = new Image(); img.decoding = 'async';
     if (src.includes('/explosion_')) {
@@ -22,7 +24,7 @@ function image(src) {
   return cache.get(src);
 }
 export function warmHeroAssets() {
-  for (const file of ['rocket-h.webp','rocket-v.webp','light.webp','propeller-body.webp','propeller-rotor.webp']) image(`assets/new-boosters/${file}`);
+  for (const file of ['rocket-h.webp','rocket-v.webp','light.webp','propeller.webp']) image(`assets/new-boosters/${file}`);
   for (let i = 0; i < 3; i++) image(`assets/relics/fx/explosion_${i}.webp`);
 }
 export function heroCanvas(layer, size = 8) {
